@@ -14,8 +14,7 @@
 
 | Agent | Tasks | Done | Fail | Done% | Rework | Loop | Latency avg | Tools/task | Note |
 |---|---|---|---|---|---|---|---|---|---|
-| orchestrator | ... | ... | ... | ...% | ... | ... | ... | ... | {status} |
-| brainstorm | ... | ... | ... | ...% | ... | ... | ... | ... | ... |
+| brainstorm | ... | ... | ... | ...% | ... | ... | ... | ... | {status} |
 | ...
 
 ## 1a. By tier and run_mode

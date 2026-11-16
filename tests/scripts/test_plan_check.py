@@ -92,7 +92,7 @@ class CheckTests(Case):
 
     def test_missing_key_fails_check_1(self):
         put(self.change / 'tasks.md', TASKS.replace('  Test: unit, pytest tests/test_a.py\n', ''))
-        self.assertEqual(self.failed(), [1])
+        self.assertEqual(self.failed(), [1, 4])   # the stamp is not computed while check 1 fails
 
     def test_unknown_scenario_fails_check_2(self):
         put(self.change / 'tasks.md', TASKS.replace('Covers: Valid login', 'Covers: Valid login, Ghost scenario'))
@@ -148,6 +148,55 @@ class CheckTests(Case):
     def test_block_without_the_data_heading_fails_check_5(self):
         put(self.change / 'plan.vi.md', PLAN_VI.replace('#### Dữ liệu và màn hình bị ảnh hưởng\n\nBảng users.\n', 'Bảng users.\n'))
         self.assertEqual(self.failed(), [5])
+
+    def test_duplicate_task_id_fails_check_1_and_names_the_id(self):
+        put(self.change / 'tasks.md', TASKS + "\n- [ ] 1.2 Again\n  Files: docs/z.md\n  Covers: none\n  Done when: x\n  Test: none\n")
+        res = {n: (ok, d) for n, ok, d in PC.run_checks(self.change)}
+        self.assertIs(res[1][0], False)
+        self.assertIn('duplicate task id 1.2', res[1][1])
+
+    def test_duplicate_task_id_keeps_the_stamp_uncomputed(self):
+        put(self.change / 'tasks.md', TASKS + "\n- [ ] 1.2 Again\n  Files: docs/z.md\n  Covers: none\n  Done when: x\n  Test: none\n")
+        res = {n: (ok, d) for n, ok, d in PC.run_checks(self.change)}
+        self.assertIs(res[4][0], False)
+        self.assertIn('not computed', res[4][1])
+        self.assertEqual(PC.main(['stamp', str(self.change), '--words', str(self.root / 'words.txt')]), 1)
+
+    def test_task_line_before_any_wave_fails_check_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('## Wave 1\n', ''))
+        res = {n: (ok, d) for n, ok, d in PC.run_checks(self.change)}
+        self.assertIs(res[1][0], False)
+        self.assertIn('1.1', res[1][1])
+        self.assertIn('outside', res[1][1])
+
+    def test_task_under_a_malformed_wave_heading_fails_check_1(self):
+        for bad in ('## Wave', '### Wave 1', '## Wave one', '## Notes'):
+            put(self.change / 'tasks.md', TASKS.replace('## Wave 1', bad))
+            self.assertIn(1, self.failed(), bad)
+
+    def test_wave_heading_with_a_title_is_accepted(self):
+        put(self.change / 'tasks.md', TASKS.replace('## Wave 1', '## Wave 1: login'))
+        self.assertNotIn(1, self.failed())
+
+    def test_duplicate_block_in_plan_vi_fails_check_3(self):
+        put(self.change / 'plan.vi.md', PLAN_VI + '\n### 1.2 Lặp\n\nKhông có dữ liệu\n')
+        res = {n: (ok, d) for n, ok, d in PC.run_checks(self.change)}
+        self.assertIs(res[3][0], False)
+        self.assertIn('duplicate task id 1.2 in plan.vi.md', res[3][1])
+
+    def test_prose_mentioning_the_heading_does_not_satisfy_check_5(self):
+        put(self.change / 'plan.vi.md', PLAN_VI.replace('#### Dữ liệu và màn hình bị ảnh hưởng\n\nBảng users.\n',
+                                                         'Xem mục #### Dữ liệu và màn hình bị ảnh hưởng ở dưới.\n'))
+        self.assertEqual(self.failed(), [5])
+
+    def test_deeper_heading_does_not_satisfy_check_5(self):
+        put(self.change / 'plan.vi.md', PLAN_VI.replace('#### Dữ liệu', '##### Dữ liệu', 1))
+        self.assertEqual(self.failed(), [5])
+
+    def test_nfd_heading_satisfies_check_5(self):
+        import unicodedata
+        put(self.change / 'plan.vi.md', unicodedata.normalize('NFD', PLAN_VI))
+        self.assertNotIn(5, self.failed())
 
     def test_cli_last_line_and_exit_code(self):
         run = lambda: subprocess.run([sys.executable, str(SCRIPT), str(self.change)], capture_output=True, text=True)

@@ -57,7 +57,7 @@ Not sources: broad repo scans outside `binding_scope`, web search, anything on a
 
 ## Running the checks
 
-- **Checks by kind, once before the spawn's first edit and once after its last, never between.** A code task lints its changed files, type-checks, runs the tests related to them (`vitest related --run --passWithNoTests=false <files>`, or the runner's own mode; the full suite when that finds 0 tests); the spawn's end runs full lint, type check and suite (a fix-round spawn too). A docs-only task runs its `test_cases[]` and, in `~/.claude`, `tools/check ruleset (package repo only)`.
+- **Checks by kind, once before the spawn's first edit and once after its last, never between.** A code task lints its changed files, type-checks, runs the tests related to them (`vitest related --run --passWithNoTests=false <files>`, or the runner's own mode; the full suite when that finds 0 tests); the spawn's end runs full lint, type check and suite (a fix-round spawn too). A docs-only task runs its `test_cases[]` and, in `~/.claude`, `python3 tools/check.py ruleset` (agent-hub repo only).
 - Every command goes into `extra.test_results.commands` and `result.commands[]` with its real exit code read from the run, never inferred, and `tc_id` (TC-<task>-<n>, null if no case names it).
 - A red check of your own is fixed in place and re-run (outside the error-loop cap; the Three-Fail Rule caps it).
 

@@ -4,6 +4,7 @@ import contextlib
 import io
 import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO = Path(__file__).resolve().parents[2]
@@ -37,6 +38,27 @@ class MatchTest(unittest.TestCase):
     def test_no_signal_prints_nothing(self):
         r = match('empty_repo')
         self.assertEqual((r.returncode, r.stdout), (0, ''))
+
+    def test_manifest_that_is_not_a_json_object_is_skipped(self):
+        for body in ('[]', '"text"', '3', 'null'):
+            with tempfile.TemporaryDirectory(prefix='sm-') as d:
+                (Path(d) / 'package.json').write_text(body, encoding='utf-8')
+                (Path(d) / 'tsconfig.json').write_text('{}', encoding='utf-8')
+                r = subprocess.run([sys.executable, '-I', str(SCRIPT), 'match', '--catalog', str(CATALOG), '--repo', d],
+                                   capture_output=True, text=True, env={'PYTHONDONTWRITEBYTECODE': '1'})
+                self.assertEqual(r.returncode, 0, (body, r.stderr))
+                self.assertNotIn('Traceback', r.stderr)
+                self.assertIn('typescript-pro', r.stdout)
+
+    def test_missing_or_non_directory_repo_exits_2(self):
+        with tempfile.TemporaryDirectory(prefix='sm-') as d:
+            f = Path(d) / 'file.txt'
+            f.write_text('x', encoding='utf-8')
+            for p in (Path(d) / 'nope', f):
+                r = subprocess.run([sys.executable, '-I', str(SCRIPT), 'match', '--catalog', str(CATALOG), '--repo', str(p)],
+                                   capture_output=True, text=True, env={'PYTHONDONTWRITEBYTECODE': '1'})
+                self.assertEqual((r.returncode, r.stdout), (2, ''))
+                self.assertEqual(r.stderr.strip(), f'store match: {p} is not a directory')
 
     def test_header_signal(self):
         self.assertEqual(ids('wp_repo'), ['wordpress-pro'])

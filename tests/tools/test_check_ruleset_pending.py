@@ -1,4 +1,4 @@
-"""The PENDING rule of tools/check-ruleset.sh (j1-rulings section 3), run on a throwaway repo.
+"""The PENDING rule of tools/check-ruleset.sh, run on a throwaway repo: WP_DONE unset means ALL; PENDING only for an explicit subset.
 
 The script is copied into a temp repo whose manifest names one package (Q) that has not landed, so no real tree is
 read. Check `test_modes_in_description` declares package H as a need and fails on an empty plugin."""
@@ -39,10 +39,17 @@ class PendingRule(unittest.TestCase):
             "plugins/agent-hub/agents/implement.md\tNEW\tx\tH\n"
             "plugins/agent-hub/agents/test.md\tNEW\tx\tH\n", encoding="utf-8")
 
-    def test_unlanded_need_prints_pending(self):
-        code, out = run(self.root)
+    def test_explicit_subset_keeps_the_pending_path_and_still_exits_nonzero(self):
+        code, out = run(self.root, "Q")
         self.assertRegex(line_of(out, CHECK), r"^PENDING H\b")
         self.assertNotIn("FATAL", out)
+        self.assertEqual(code, 1)
+
+    def test_wp_done_unset_means_all(self):
+        code, out = run(self.root)
+        self.assertRegex(line_of(out, CHECK), r"^FAIL\b")
+        self.assertNotIn("PENDING", out)
+        self.assertEqual(code, 1)
 
     def test_wp_done_all_makes_the_same_failure_fail(self):
         code, out = run(self.root, "ALL")
@@ -56,13 +63,19 @@ class PendingRule(unittest.TestCase):
         code, out = run(self.root, "H")
         self.assertRegex(line_of(out, CHECK), r"^FAIL\b")
 
-    def test_rows_on_disk_count_as_landed_when_wp_done_unset(self):
-        for name in ("implement", "test"):
-            p = self.root / "plugins" / "agent-hub" / "agents" / f"{name}.md"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text("---\nname: x\n---\n", encoding="utf-8")
-        code, out = run(self.root)
-        self.assertRegex(line_of(out, CHECK), r"^FAIL\b")
+
+class DeletedFile(unittest.TestCase):
+    def test_deleting_a_manifest_file_exits_nonzero_with_wp_done_unset(self):
+        tmp = Path(tempfile.mkdtemp(prefix="wd-del-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        shutil.copytree(REPO, tmp, ignore=shutil.ignore_patterns("__pycache__", ".git"), dirs_exist_ok=True)
+        (tmp / "plugins" / "agent-hub" / "refs" / "gates.md").unlink()
+        code, out = run(tmp)
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("PENDING", out)
+        line = line_of(out, "tree_matches_manifest")
+        self.assertRegex(line, r"^FAIL\b")
+        self.assertIn("missing: plugins/agent-hub/refs/gates.md", out)
 
 
 if __name__ == "__main__":

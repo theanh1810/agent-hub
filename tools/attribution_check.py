@@ -13,7 +13,7 @@ Marker format (blueprint 3.9):
 Data: tools/upstream/manifest.yaml (rows: origin, pin, upstream_path, local, sha256, status pinned|owed, optional
 quoted_in: paths or globs that already quote the source without markers).
 Usage: attribution_check.py [--root DIR]    exit 0 clean, 1 problems (one per line on stdout), 2 bad input.
-Wiring: tools/check-ruleset.sh runs `python3 -I tools/attribution_check.py` and treats a non-zero exit as a failed check."""
+Wiring: tools/check-ruleset.sh imports this module and calls quoted_passages_attributed(); by hand run `python3 -B -I tools/attribution_check.py`."""
 import fnmatch
 import hashlib
 import os

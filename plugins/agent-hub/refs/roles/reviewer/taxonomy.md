@@ -4,7 +4,7 @@
 
 ---
 
-Checked on **every** pass, whatever the mode. The **fourteen** `##` anchors below are the cross-mode categories; the `category` enum in `agents/reviewer.md` § Output holds **twenty-six** values (`tools/check ruleset (package repo only)::reviewer_categories_anchored` counts both from this file). Each anchor carries name, severity and trigger on one line, then criteria, signals and exclusions.
+Checked on **every** pass, whatever the mode. The **fourteen** `##` anchors below are the cross-mode categories; the `category` enum in `agents/reviewer.md` § Output holds **twenty-six** values (`python3 tools/check.py ruleset` (agent-hub repo only), check `reviewer_categories_anchored`, counts both from this file). Each anchor carries name, severity and trigger on one line, then criteria, signals and exclusions.
 
 The other **twelve** are raised by a `review-checklist` section or a section of this file, which titles them in prose, not snake_case, so use the table below rather than grepping the enum. A value with no anchor is not a category; a finding fitting none of the twenty-six needs a rule before a label. "Raised from" is not "checked in one mode only": `code_comments` and `commit_message` are read on every pass, and only `commit_message` narrows itself, to `mode=merge`. A category is mode-scoped only where its anchor names a mode section of `review-checklist`; § Universal checklist is every mode, so `spec_debt_missing` anchors there and is checked on every pass.
 
@@ -104,14 +104,14 @@ An `ac_check` entry whose `met: true` the diff contradicts (the cited line does 
 
 No push hook exists (step 1 is the only reindex): a handoff citing a hook for any closeout step is the finding.
 
-## `artifact_litter` — 🟠 major — the last net for `refs/artifact-layout.md`, four signals, read against `refs/artifact-layout.md § Where writing is allowed` rather than judged from memory. Also that `.cm-tmp/` and any `~/.claude-backups/{task_id}` were cleaned
+## `artifact_litter` — 🟠 major — the last net for `refs/artifact-layout.md`, four signals, read against `refs/artifact-layout.md § Where writing is allowed` rather than judged from memory. Also that `.cm-tmp/` and any `~/.claude-backups/{plan_id}/{task_id}` were cleaned
 
 1. A new file outside the `refs/artifact-layout.md § Where writing is allowed` table (read the table).
 2. An image, log or dump under `docs/changes/**`, at a **sub-repo root**, or at `{workspace_root}` outside the folders that table lists. Two different places: the first is inside the code, the second one level above.
 3. A filename containing `$`, `{`, `}`, or shaped like `test-N` / `screenshot-N`.
 4. A **new** `plan_id`, or the `{slug}` of `docs/brainstorm/` or `docs/changes/adhoc/`, with no repo prefix (`refs/artifact-layout.md § Where the workspace root is`, *Paths stay flat*). Existing `plan_id`s are never renamed: flagging one is a false positive.
 
-Also check `.cm-tmp/` and `~/.claude-backups/{task_id}` (`refs/artifact-layout.md § Ephemeral output`) were cleaned and the handoff has its `cleanup:` line. In a plan's closeout or merge review, a `.cm-tmp/{task_id}` (or `.cm-tmp/{plan_id}`) of the closing plan still present and not named as kept is this finding (the *Closeout sweep* of `refs/artifact-layout.md` § The cleanup gate missed it); the folder this review writes, and any folder of a run with no plan (the `cmtmp_sweep` spawn deletes it: `refs/roles/orchestrator/gates.md`), are not.
+Also check `.cm-tmp/` and `~/.claude-backups/{plan_id}/{task_id}` (`refs/artifact-layout.md § Ephemeral output`) were cleaned and the handoff has its `cleanup:` line. In a plan's closeout or merge review, a `.cm-tmp/{task_id}` (or `.cm-tmp/{plan_id}`) of the closing plan still present and not named as kept is this finding (the *Closeout sweep* of `refs/artifact-layout.md` § The cleanup gate missed it); the folder this review writes, and any folder of a run with no plan (main thread sweeps it: `refs/artifact-layout.md § The cleanup gate`), are not.
 
 ## `redundant_read` — minor — more than two `Read` calls on one file in a session with no `Edit` between them. Warn only, log the waste; auditor tracks the trend
 

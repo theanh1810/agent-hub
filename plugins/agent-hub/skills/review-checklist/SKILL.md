@@ -15,7 +15,7 @@ allowed-tools:
   - mcp__mcp_gitlab__list_pipelines
   - mcp__mcp_gitlab__get_pipeline
   - mcp__mcp_gitlab__list_commits
-  - Bash(tools/check ruleset (package repo only))
+  - Bash(python3 tools/check.py ruleset)
 model: inherit
 ---
 

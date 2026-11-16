@@ -11,8 +11,8 @@ A check right after the waves a plan calls risky, with no reviewer spawn. It is 
 
 ## Procedure
 
-1. From `{workspace_root}` run `tools/check ruleset (package repo only)` only when the diff touches `~/.claude` (as `refs/closeout.md` step 2), and `agent-hub check plan {plan_dir}` once each.
-2. Run every `test_cases[]` entry of each task in `task_ids` (each read per `refs/plan-files.md § Reading one task`) as part (a) does (`two-pass.md`).
+1. From `{workspace_root}` run `python3 tools/check.py ruleset` (agent-hub repo only) only when the diff touches `~/.claude` (as `refs/closeout.md` step 2), and `agent-hub check plan {plan_dir}` once each.
+2. Run every `test_cases[]` entry of each task in `task_ids` (each read per `refs/plan-lane.md § tasks.md shape`) as part (a) does (`two-pass.md`).
 3. Record every command in `commands[]` as `{cmd, exit, evidence_path, tc_id}` (exit read from the shell; `tc_id` null for check-ruleset and `agent-hub check plan`). GREEN needs at least one executed command.
 4. Put each command's output and a short `report.md` under `.cm-tmp/{plan_id}-{wave_id}-checkpoint/` (= `report_path`). RED keeps the folder (brainstorm `mode=error-batch` reads it); GREEN deletes it before returning.
 5. No exploratory part, no second pass: one pass over the commands above.

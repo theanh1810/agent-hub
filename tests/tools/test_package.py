@@ -1,10 +1,12 @@
 """Tests for tools/package.py: builds go to a temp tree, never into plugins/. The release ships the seven agent files only."""
 import importlib.util
+import os
 import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -63,6 +65,64 @@ class PackageTest(unittest.TestCase):
         code, _ = package.build(out=str(self.out), validate=False)
         self.assertEqual(code, 0)
         self.assertFalse(stray.exists())
+
+
+class OutGuard(unittest.TestCase):
+    """--out names a folder the tool deletes: it refuses what it did not build, and what holds the repo or the home."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="m7-package-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.repo = self.tmp / "work" / "repo"
+        (self.repo / "plugins" / "agent-hub" / ".claude-plugin").mkdir(parents=True)
+        (self.repo / "plugins" / "agent-hub" / ".claude-plugin" / "plugin.json").write_text('{"version": "0.0.1"}\n')
+        (self.repo / ".claude-plugin").mkdir()
+        (self.repo / ".claude-plugin" / "marketplace.json").write_text("{}\n")
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            shutil.copy2(REPO / name, self.repo / name)
+
+    def build(self, out):
+        return package.build(repo=str(self.repo), out=str(out), validate=False)
+
+    def test_existing_non_empty_folder_without_the_marker_is_refused(self):
+        out = self.tmp / "mine"
+        out.mkdir()
+        (out / "keep.txt").write_text("precious")
+        code, msg = self.build(out)
+        self.assertEqual(code, 2, msg)
+        self.assertEqual((out / "keep.txt").read_text(), "precious")
+
+    def test_empty_folder_and_a_folder_this_tool_built_are_replaced(self):
+        out = self.tmp / "release"
+        out.mkdir()
+        self.assertEqual(self.build(out)[0], 0)
+        (out / "stray.txt").write_text("x")
+        self.assertEqual(self.build(out)[0], 0)
+        self.assertFalse((out / "stray.txt").exists())
+
+    def test_repo_root_its_ancestors_and_home_are_refused(self):
+        home = self.tmp / "home"
+        home.mkdir()
+        (home / "keep.txt").write_text("precious")
+        for out in (self.repo, self.repo.parent, self.tmp, home):
+            marker = out / package.MARKER
+            marker.write_text("x")   # even a marker never unlocks these
+            with mock.patch.dict(os.environ, {"HOME": str(home)}):
+                code, msg = self.build(out)
+            self.assertEqual(code, 2, (str(out), msg))
+            self.assertTrue((self.repo / "plugins").is_dir(), str(out))
+            marker.unlink()
+        self.assertEqual((home / "keep.txt").read_text(), "precious")
+
+    def test_missing_licence_leaves_an_existing_release_untouched(self):
+        out = self.tmp / "release"
+        self.assertEqual(self.build(out)[0], 0)
+        (out / "VERSION").write_text("old\n")
+        (self.repo / "LICENSE").unlink()
+        code, msg = self.build(out)
+        self.assertEqual(code, 2, msg)
+        self.assertIn("LICENSE", msg)
+        self.assertEqual((out / "VERSION").read_text(), "old\n")
 
 
 if __name__ == "__main__":

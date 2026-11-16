@@ -30,11 +30,11 @@ infra ≤15k (before the first host command) · docs ≤10k
 | brainstorm | ≈11,600 | scout | ≈5,200 |
 | designer | ≈8,600 | implement | ≈15,000 |
 | reviewer | ≈14,100 | test | ≈11,500 |
-| devops | ≈10,400 | | |
+| devops | ≈10,500 | | |
 
 Floor status: targets
 
-**These figures are derived, not measured (HARD).** The hard number is the byte count; tokens come from dividing it by 2.733 B/token (12 opus first calls, `docs/plan/ruleset-refactor/W9-evidence.md`; sonnet ran 2.57-2.69). Treat every figure as **±10%**, cite bytes when precision matters, never re-quote as a direct measurement. Rule files only (`omitClaudeMd: true` counts no core view); the harness adds ≈34k before the first tool call.
+**These figures are derived, not measured (HARD).** They are targets set from the live byte counts of the v2 files (agent file + subagent view of the core + eager skills) on 2026-11-16, measured by `tools/check-ruleset.sh` check `bootstrap_floor_current`. The hard number is the byte count; tokens come from dividing it by 2.733 B/token. Treat every figure as **±10%**, cite bytes when precision matters, never re-quote as a direct measurement. Rule files only (`omitClaudeMd: true` counts no core view); the harness adds ≈34k before the first tool call.
 
 Put the task's most important material last and standing rules and spec first: the start and end are recalled better than the middle.
 

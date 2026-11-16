@@ -24,5 +24,11 @@ allow_paths:
   - plugins/agent-hub/store/*
   - plugins/agent-hub/refs/vendored/*
   - plugins/agent-hub-auditor/refs/vendored/*
+  # v2 requires Vietnamese text: the plan.vi.md template, its heading rules and test, the dropped-rule ledger.
+  - plugins/agent-hub/templates/plan/plan.vi-template.md
+  - plugins/agent-hub/refs/plan-lane.md
+  - plugins/agent-hub/refs/closeout.md
+  - tests/scripts/test_plan_check.py
+  - tools/v2-dropped.tsv
 # Binary files that may stay unscanned (glob on the repo-relative path).
 allow_binary_paths: []

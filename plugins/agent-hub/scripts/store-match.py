@@ -41,6 +41,8 @@ def read_deps(root):
             doc = json.loads(p.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             continue
+        if not isinstance(doc, dict):
+            continue
         for key in DEP_KEYS:
             if isinstance(doc.get(key), dict):
                 deps.update(doc[key])
@@ -119,6 +121,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     entries = load_catalog(a.catalog)
     if a.cmd == 'match':
+        if not Path(a.repo).is_dir():
+            print(f'store match: {a.repo} is not a directory', file=sys.stderr)
+            return 2
         for line in match(entries, a.repo, a.files, a.role):
             print(line)
     elif a.cmd == 'list':

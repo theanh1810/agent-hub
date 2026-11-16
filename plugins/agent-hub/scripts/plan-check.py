@@ -7,21 +7,27 @@ usage: plan-check.py CHANGE_DIR [--stamped]             run the five checks; las
                                                         before each wave and at closeout) an absent stamp fails; a stale one fails in both modes.
        plan-check.py stamp CHANGE_DIR --words FILE      write approval.md with the stamp and the user's words verbatim
 
-Checks: (1) every task has Files, Covers, Done when, Test; (2) every Covers names a scenario in the change's spec deltas or the live
-specs; (3) task ids of tasks.md and plan.vi.md are the same set; (4) approval.md holds a stamp that matches the folder now (absent: pending before the gate, a failure with --stamped);
-(5) every task block of plan.vi.md holds the section `#### Dữ liệu và màn hình bị ảnh hưởng`.
-The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it."""
+Checks: (1) every task has Files, Covers, Done when, Test, no task id appears twice and every task line sits under a `## Wave <n>` heading; (2) every Covers names a scenario in the change's spec deltas or the live
+specs; (3) task ids of tasks.md and plan.vi.md are the same set, each once in plan.vi.md; (4) approval.md holds a stamp that matches the folder now (absent: pending before the gate, a failure with --stamped);
+(5) every task block of plan.vi.md holds the data-and-screens section heading (DATA_HEADING) on a line of its own.
+The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it.
+It is computed only when check 1 passes: a duplicated id would otherwise hide a task's Files from it."""
 import argparse
 import hashlib
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # python3 -I leaves the script folder off sys.path
 import plan_paths as P
 
 KEYS = ('Files', 'Covers', 'Done when', 'Test')
-DATA_HEADING = '#### Dữ liệu và màn hình bị ảnh hưởng'
+DATA_HEADING = '#### Dữ liệu và màn hình bị ảnh hưởng'  # scrub-allow: the Vietnamese heading the check matches
+DATA_LINE = re.compile(r'^' + re.escape(unicodedata.normalize('NFC', DATA_HEADING)) + r'\s*$', re.M)
+WAVE_HEADING = re.compile(r'^## Wave \d+\b')
+ANY_WAVE_WORD = re.compile(r'^#{1,6}\s*Wave\b', re.I)
+H2 = re.compile(r'^## \S')
 TASK_LINE = re.compile(r'^- \[[ xX]\] (\d+\.\d+) (.+?)\s*$')
 KEY_LINE = re.compile(r'^\s+(Files|Covers|Done when|Test):[ \t]*(.*?)\s*$')
 SCENARIO = re.compile(r'^#### Scenario:\s*(.+?)\s*$', re.M)
@@ -33,18 +39,34 @@ def id_key(tid):
     return tuple(int(n) for n in tid.split('.'))
 
 
-def parse_tasks(text):
-    """-> {task id: {key: value}} from tasks.md; a key that is absent is absent from the dict"""
-    tasks, current = {}, None
+def scan_tasks(text):
+    """-> ({task id: {key: value}}, [structure problem]) from tasks.md; a key that is absent is absent from the dict.
+    Problems: a duplicated task id (the first block is kept), a task line outside any `## Wave <n>` section."""
+    tasks, problems, current, wave, seen = {}, [], None, None, set()   # wave: None, 'ok' or 'malformed'
     for line in text.splitlines():
+        if ANY_WAVE_WORD.match(line) or H2.match(line):
+            wave = 'ok' if WAVE_HEADING.match(line) else 'malformed' if ANY_WAVE_WORD.match(line) else None
+            continue
         m = TASK_LINE.match(line)
         if m:
-            current = tasks.setdefault(m.group(1), {})
+            tid = m.group(1)
+            if wave != 'ok':
+                problems.append(f'task {tid} is outside a `## Wave <n>` section' + (' (malformed wave heading)' if wave else ''))
+            if tid in seen:
+                problems.append(f'duplicate task id {tid} in tasks.md')
+                current = {}   # the second block never overwrites the first
+                continue
+            seen.add(tid)
+            current = tasks.setdefault(tid, {})
             continue
         k = KEY_LINE.match(line)
         if k and current is not None:
             current[k.group(1)] = k.group(2)
-    return tasks
+    return tasks, problems
+
+
+def parse_tasks(text):
+    return scan_tasks(text)[0]
 
 
 def csv(value):
@@ -60,7 +82,8 @@ def scenarios(folder):
 
 
 def compute_stamp(folder):
-    """-> first 12 hex of sha256 over sorted (task id, sorted Files) pairs and the bytes of specs/** by sorted path"""
+    """-> first 12 hex of sha256 over sorted (task id, sorted Files) pairs and the bytes of specs/** by sorted path.
+    The caller computes it only after check 1 passed (unique ids, every task under a wave)."""
     h = hashlib.sha256()
     tasks = parse_tasks((folder / P.TASKS).read_text(encoding='utf-8'))
     for tid in sorted(tasks, key=id_key):
@@ -71,43 +94,62 @@ def compute_stamp(folder):
     return h.hexdigest()[:12]
 
 
-def blocks(text):
-    """-> {task id: block text} of plan.vi.md, one block per `### <id>` heading"""
+def scan_blocks(text):
+    """-> ({task id: block text}, [duplicated task id]) of plan.vi.md, one block per `### <id>` heading (the first of a duplicate is kept)"""
     marks = list(BLOCK.finditer(text))
-    return {m.group(1): text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)] for i, m in enumerate(marks)}
+    out, dups = {}, []
+    for i, m in enumerate(marks):
+        body = text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)]
+        if m.group(1) in out:
+            dups.append(m.group(1))
+        else:
+            out[m.group(1)] = body
+    return out, dups
+
+
+def blocks(text):
+    return scan_blocks(text)[0]
 
 
 def run_checks(folder, stamped=False):
     """-> [(number, passed, detail)] for the five checks; passed is None for a stamp not written yet when stamped is False"""
     folder = Path(folder)
-    tasks = parse_tasks((folder / P.TASKS).read_text(encoding='utf-8')) if (folder / P.TASKS).is_file() else {}
-    vi = blocks((folder / P.PLAN_VI).read_text(encoding='utf-8')) if (folder / P.PLAN_VI).is_file() else {}
+    tasks, problems = scan_tasks((folder / P.TASKS).read_text(encoding='utf-8')) if (folder / P.TASKS).is_file() else ({}, [])
+    vi, vi_dups = scan_blocks((folder / P.PLAN_VI).read_text(encoding='utf-8')) if (folder / P.PLAN_VI).is_file() else ({}, [])
     out = []
-    gaps = [f'{t} lacks {k}' for t in sorted(tasks, key=id_key) for k in KEYS if not tasks[t].get(k)]
-    out.append((1, bool(tasks) and not gaps, '; '.join(gaps) or ('no task found in tasks.md' if not tasks else 'ok')))
+    gaps = problems + [f'{t} lacks {k}' for t in sorted(tasks, key=id_key) for k in KEYS if not tasks[t].get(k)]
+    check1 = bool(tasks) and not gaps
+    out.append((1, check1, '; '.join(gaps) or ('no task found in tasks.md' if not tasks else 'ok')))
     known = scenarios(folder)
     unknown = [f'{t}: {n}' for t in sorted(tasks, key=id_key) for n in csv(tasks[t].get('Covers', ''))
                if n.lower() != 'none' and n not in known]
     out.append((2, not unknown, 'unknown scenario ' + '; '.join(unknown) if unknown else 'ok'))
     only_t, only_v = sorted(set(tasks) - set(vi), key=id_key), sorted(set(vi) - set(tasks), key=id_key)
-    out.append((3, not only_t and not only_v, f'only in tasks.md: {only_t}; only in plan.vi.md: {only_v}' if only_t or only_v else 'ok'))
+    drift = ([f'only in tasks.md: {only_t}; only in plan.vi.md: {only_v}'] if only_t or only_v else []) + [f'duplicate task id {t} in plan.vi.md' for t in vi_dups]
+    out.append((3, not drift, '; '.join(drift) or 'ok'))
     approval = folder / P.APPROVAL
     found = STAMP_LINE.search(approval.read_text(encoding='utf-8')) if approval.is_file() else None
-    if not tasks:
-        out.append((4, False, 'no tasks to stamp'))
+    if not check1:
+        out.append((4, False, 'stamp not computed: check 1 failed'))
     elif not found:
         out.append((4, False, f'{P.APPROVAL} has no stamp line') if stamped else (4, None, 'not stamped yet (pending)'))
     else:
         now = compute_stamp(folder)
         out.append((4, found.group(1) == now, 'ok' if found.group(1) == now else f'stamp {found.group(1)} is stale (now {now})'))
-    bare = [t for t in sorted(vi, key=id_key) if DATA_HEADING not in vi[t]]
+    bare = [t for t in sorted(vi, key=id_key) if not DATA_LINE.search(unicodedata.normalize('NFC', vi[t]))]
     out.append((5, not bare, f'no data section in {bare}' if bare else 'ok'))
     return out
 
 
 def write_stamp(folder, words):
+    """Writes approval.md; returns False (nothing written) when check 1 fails, since the stamp would hide a task's Files."""
+    ok, detail = run_checks(folder)[0][1:]
+    if not ok:
+        print(f'plan-check: no stamp, check 1 failed: {detail}', file=sys.stderr)
+        return False
     text = f"# Approval\n\nstamp: {compute_stamp(folder)}\n\n## User's words\n\n{Path(words).read_text(encoding='utf-8').strip()}\n"
     (Path(folder) / P.APPROVAL).write_text(text, encoding='utf-8')
+    return True
 
 
 def main(argv):
@@ -125,7 +167,8 @@ def main(argv):
         if not a.words or not Path(a.words).is_file():
             print('plan-check: stamp needs --words FILE with the user\'s words', file=sys.stderr)
             return 2
-        write_stamp(folder, a.words)
+        if not write_stamp(folder, a.words):
+            return 1
         print(f'plan-check: wrote {folder / P.APPROVAL}')
         return 0
     results = run_checks(folder, stamped=a.stamped)

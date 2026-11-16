@@ -8,8 +8,10 @@ CHANGE_DIR is openspec/changes/<change> holding tasks.md. The packet is <root>/.
 (2) a task | covers | test table from tasks.md, (3) one unified diff per path any task lists in Files:.
 --diff-only-out writes section (3) alone: no task id, scenario or plan text, and none of the change folder's own files.
 
-The base of a path is <backups>/<first task id>/<path> (default $AGENT_HUB_BACKUPS, else ~/.claude-backups), else `git show <REF>:<path>`
-when --base-ref is given and <root> is a git work tree, else NO BASE (the diff is skipped). An absolute path is looked up relative to <root>.
+The base of a path is `git show <REF>:<path>` when --base-ref is given and <root> is a git work tree (backups are then ignored; a REF that is
+not a commit is exit 2), else <backups>/<plan id>/<first task id>/<path> (default $AGENT_HUB_BACKUPS, else ~/.claude-backups; the plan id is
+the change folder's name, so another plan's backup never matches), else NO BASE (the diff is skipped). An absolute path is looked up
+relative to <root>. A path that resolves outside <root> is never read: one `NO BASE: outside workspace` row.
 --base-dir DIR (a fix round) replaces the task paths: it diffs every file under DIR, plus every file the last errors.yaml round
 names in analysis.fix_list, against its copy DIR/<path>, or against empty when it has none. A missing DIR or no changed path is one NO BASE row.
 A glob path (`*`, `?`, `[`) prints `glob: not expanded` and is skipped, not a NO BASE row. A deleted file under node_modules/ is one
@@ -98,16 +100,25 @@ def base_text(root, name, kind, ref):
     return read_text(p) if os.path.isfile(p) else ''
 
 
-def pick_base(root, backups, path, task_id, base_ref, is_git):
+def inside(root, name):
+    """True when root/name (or the absolute name) resolves to root or below it"""
+    top = Path(root).resolve()
+    live = Path(os.path.join(root, name)).resolve()
+    return live == top or top in live.parents
+
+
+def pick_base(root, backups, plan_id, path, task_id, base_ref, is_git):
     """-> (kind, ref, detail): kind backup|git|glob|none"""
     if any(c in path for c in '*?['):
         return 'glob', None, 'glob: not expanded'
-    ref = os.path.join(backups, task_id)
+    if not inside(root, path):
+        return 'none', None, 'NO BASE: outside workspace'
+    if base_ref and is_git:
+        return 'git', base_ref, f'git {base_ref}'
+    ref = os.path.join(backups, plan_id, task_id)
     copy = under(ref, root, path)
     if os.path.exists(copy):
         return 'backup', ref, f'backup {copy}'
-    if base_ref and is_git:
-        return 'git', base_ref, f'git {base_ref}'
     return 'none', None, f'NO BASE: no backup at {copy}'
 
 
@@ -139,6 +150,9 @@ def collect_fix(root, base_dir, extra):
         return [dict(path=base_dir, files=[(base_dir, None)], detail='NO BASE: fix-round base dir missing', none=True)]
     rows = []
     for name in sorted(set(list_files(base_dir)) | set(extra)):
+        if not inside(root, name):
+            rows.append(dict(path=name, files=[(name, None)], detail='NO BASE: outside workspace', none=True))
+            continue
         copy, live = os.path.join(base_dir, name), os.path.join(root, name)
         old = read_text(copy) if os.path.isfile(copy) else ''
         new = read_text(live) if os.path.isfile(live) else ''
@@ -148,12 +162,14 @@ def collect_fix(root, base_dir, extra):
     return rows or [dict(path='(fix round)', files=[('(fix round)', None)], detail='NO BASE: empty fix diff', none=True)]
 
 
-def collect(root, backups, tasks, base_ref):
-    """-> rows [dict(path, files [(name, diff|None)], detail, none)] in first-touch order"""
+def collect(root, backups, plan_id, tasks, base_ref):
+    """-> rows [dict(path, files [(name, diff|None)], detail, none)] in first-touch order; ValueError when base_ref is not a commit"""
     is_git = (run_git(root, 'rev-parse', '--is-inside-work-tree') or '').strip() == 'true'
+    if base_ref and is_git and run_git(root, 'rev-parse', '--verify', '--quiet', f'{base_ref}^{{commit}}') is None:
+        raise ValueError(f'--base-ref {base_ref}: not a commit in {root}')
     rows = []
     for path, tid in first_touch(tasks).items():
-        kind, ref, detail = pick_base(root, backups, path, tid, base_ref, is_git)
+        kind, ref, detail = pick_base(root, backups, plan_id, path, tid, base_ref, is_git)
         files = []
         for name in ([path] if kind in ('glob', 'none') else expand(root, path, kind, ref)):
             if kind == 'glob':
@@ -230,7 +246,11 @@ def main(argv):
         print(f'review-packet: {e}', file=sys.stderr)
         return 2
     plan_id = os.path.basename(os.path.abspath(a.change_dir))
-    rows = collect_fix(root, a.base_dir, fix_round_paths(a.change_dir, root)) if a.base_dir else collect(root, a.backups, tasks, a.base_ref)
+    try:
+        rows = collect_fix(root, a.base_dir, fix_round_paths(a.change_dir, root)) if a.base_dir else collect(root, a.backups, plan_id, tasks, a.base_ref)
+    except ValueError as e:
+        print(f'review-packet: {e}', file=sys.stderr)
+        return 2
     folder = a.out_dir or str(ephemeral_dir(root, plan_id))
     write(os.path.join(folder, f'review-packet-r{a.rnd}.md'), packet(plan_id, tasks, rows, a.rnd))
     if a.diff_only_out:

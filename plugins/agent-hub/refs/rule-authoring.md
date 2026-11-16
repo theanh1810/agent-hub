@@ -9,7 +9,7 @@ This file is the only home of authoring rules: skill and agent files, wording, t
 No file has a line or token ceiling; each added sentence earns its place.
 
 - A line in an agent file is a rule the agent acts on every run, or a pointer to the tier-3 ref that holds it; text needed only on a trigger goes to that ref.
-- Each rule has one home. Every other file points to it; `tools/check ruleset (package repo only)` N1 (`rule_no_duplicate_passage`) reports a passage stated in two files.
+- Each rule has one home. Every other file points to it; `python3 tools/check.py ruleset` (agent-hub repo only) N1 (`rule_no_duplicate_passage`) reports a passage stated in two files.
 - A section whose body is a `refs/` pointer holds that one line (N2, `pointer_section_one_line`); every ref and reference is named by path in another rule file (N3, the existing `no_orphan_ref_files`).
 - Prune test, applied to every sentence a diff adds: delete it and ask whether an agent would act differently; if not, the sentence is prunable and the diff drops it. The reviewer applies this on each rule diff.
 - One line states one rule; the sentence stays as long as that rule needs, split at the rule's boundary and not packed to reach a count.

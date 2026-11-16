@@ -1,16 +1,31 @@
 #!/usr/bin/env python3
 """Bootstrap floor per role in bytes: agent file + core + eager skills.
 
-S0 = today; S1 = subagents other than orchestrator skip the main-thread
-sections of rules/core.md; S2 = S1 minus the eager-skill trim. Roles whose
-agent file is absent are skipped. Frontmatter is parsed by hand (runs under
-python3 -I). Reads <plugin-root>; writes only to --out."""
-import argparse, os, re, sys
+S0 = the whole core; S1 = a subagent gets the subagent view of rules/core.md
+(hooks/rules_inject.view_text: the main-only fenced blocks dropped, as the hook
+injects it); S2 = S1 minus the eager-skill trim. Roles whose agent file is
+absent are skipped. Frontmatter is parsed by hand (runs under python3 -I).
+Reads <plugin-root>; writes only to --out."""
+import argparse, importlib.util, os, sys
 
 RATIO = 2.733
-MAIN_ONLY = ("# 0. ", "## 0.1 ", "# 2. ", "## 2.1 ", "## 2.2 ", "# 3. ", "# 4. ", "# 5. ", "# 12. ", "# 14. ")
 TRIM = {'scout': ['context-memory'], 'implement': ['gitnexus-flow'], 'reviewer': ['gitnexus-flow']}
 ROLES = ['reviewer', 'implement', 'test', 'brainstorm', 'devops', 'designer', 'scout']
+
+
+def subagent_view(root, core):
+    """The core as the SubagentStart hook injects it, before the install-root substitution; the whole core when the plugin has no hook."""
+    hook = os.path.join(root, 'hooks', 'rules_inject.py')
+    if not os.path.isfile(hook):
+        return core
+    sys.path.insert(0, os.path.join(root, 'hooks'))
+    try:
+        spec = importlib.util.spec_from_file_location('rules_inject', hook)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path.pop(0)
+    return mod.view_text(core, 'subagent')
 
 
 def main(argv=None):
@@ -20,9 +35,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = a.plugin_root
     core = open(os.path.join(root, 'rules/core.md'), encoding='utf-8').read()
-    blocks = [b for b in re.split(r'(?m)^(?=#{1,2} )', core) if b]
-    kept = ''.join(b for b in blocks if not b.startswith(MAIN_ONLY))
-    dropped = [(b.splitlines()[0][:40], len(b.encode())) for b in blocks if b.startswith(MAIN_ONLY)]
+    kept = subagent_view(root, core)
     core_b, sub_b = len(core.encode()), len(kept.encode())
     size = lambda p: os.path.getsize(os.path.join(root, p))
 
@@ -38,8 +51,7 @@ def main(argv=None):
                 on = False
         return skills, 'omitClaudeMd: true' in t
 
-    out = [f"core.md {core_b} B; subagent view {sub_b} B; dropped {core_b - sub_b} B in {len(dropped)} blocks"]
-    out += [f"   - {h!r} {n} B" for h, n in dropped]
+    out = [f"core.md {core_b} B; subagent view {sub_b} B; dropped {core_b - sub_b} B in {core.count('<!-- main-only:begin -->')} blocks"]
     out.append(f"{'role':<13}{'agent':>7}{'skills':>8} | {'S0 B':>7}{'tok':>7} | {'S1 B':>7}{'tok':>7} | {'S2 B':>7}{'tok':>7} | S0->S2")
     tot = [0, 0, 0]
     for role in ROLES:

@@ -24,7 +24,7 @@ A rule is listed only from: a UC acceptance criterion or the change's spec delta
 
 ## The record
 
-Brainstorm writes the rules at plan-write, at `change_design` level beside `wave_order_evidence`, never as a top-level task key (`agent-hub check plan` rejects it):
+Brainstorm writes the rules at plan-write, in `design.md ## Decisions` or the spec delta:
 
 ```yaml
 business_rules:

@@ -43,7 +43,7 @@ def put(path, text):
 
 
 class Fixture:
-    """root/openspec/changes/demo with tasks 1.1 (edits a.txt and b.txt) and 1.2 (c.txt); backups in root/bk/1.1"""
+    """root/openspec/changes/demo with tasks 1.1 (edits a.txt and b.txt) and 1.2 (c.txt); backups in root/bk/demo/1.1"""
 
     def __init__(self, where='openspec/changes/demo'):
         self.tmp = tempfile.TemporaryDirectory(prefix='review-packet-')
@@ -51,9 +51,9 @@ class Fixture:
         self.plan = self.root / where
         self.bk = self.root / 'bk'
         put(self.plan / 'tasks.md', TASKS)
-        put(self.bk / '1.1/a.txt', 'one\ntwo\n')
-        put(self.bk / '1.1/b.txt', 'alpha\nbeta\n')
-        put(self.bk / '1.2/c.txt', '')
+        put(self.bk / 'demo/1.1/a.txt', 'one\ntwo\n')
+        put(self.bk / 'demo/1.1/b.txt', 'alpha\nbeta\n')
+        put(self.bk / 'demo/1.2/c.txt', '')
         put(self.root / 'a.txt', 'one\nTWO\n')
         put(self.root / 'b.txt', 'alpha\nBETA\n')
         put(self.root / 'c.txt', 'new\n')
@@ -84,7 +84,7 @@ class PacketTests(unittest.TestCase):
         self.assertEqual(oct((self.fx.out / 'review-packet-r0.md').stat().st_mode & 0o777), '0o666' if os.name == 'nt' else '0o644')
 
     def test_missing_base_prints_no_base_and_exits_1(self):
-        (self.fx.bk / '1.1/a.txt').unlink()
+        (self.fx.bk / 'demo/1.1/a.txt').unlink()
         self.assertEqual(self.fx.run(), 1)
         self.assertIn('NO BASE', self.fx.packet())
 
@@ -135,7 +135,7 @@ class PacketTests(unittest.TestCase):
         self.assertIn('is not inside an openspec/ workspace', err.getvalue())
 
     def test_deleted_node_modules_file_is_one_line_in_both_outputs(self):
-        put(self.fx.bk / '1.1/node_modules/pkg/index.js', 'BODY-ONE\nBODY-TWO\nBODY-THREE\n')
+        put(self.fx.bk / 'demo/1.1/node_modules/pkg/index.js', 'BODY-ONE\nBODY-TWO\nBODY-THREE\n')
         put(self.fx.plan / 'tasks.md', TASKS.replace('a.txt, b.txt', 'a.txt, node_modules/pkg/index.js'))
         self.fx.run()
         for text in (self.fx.packet(), self.fx.only.read_text(encoding='utf-8')):
@@ -149,7 +149,7 @@ class PacketTests(unittest.TestCase):
         self.assertNotIn('NO BASE', self.fx.packet())
 
     def test_directory_path_expands_to_its_files(self):
-        put(self.fx.bk / '1.1/d/x.txt', 'x1\n')
+        put(self.fx.bk / 'demo/1.1/d/x.txt', 'x1\n')
         put(self.fx.root / 'd/x.txt', 'x2\n')
         put(self.fx.root / 'd/y.txt', 'y\n')
         put(self.fx.plan / 'tasks.md', TASKS.replace('a.txt, b.txt', 'a.txt, d'))
@@ -173,6 +173,58 @@ class PacketTests(unittest.TestCase):
         self.assertIn(f'git {sha}', self.fx.packet())
         self.assertIn('-g1', self.fx.packet())
         self.assertIn('+g2', self.fx.packet())
+
+    def test_a_backup_of_another_plan_with_the_same_task_id_is_ignored(self):
+        shutil.rmtree(self.fx.bk / 'demo')
+        put(self.fx.bk / '1.1/a.txt', 'stale from another plan\n')
+        self.assertEqual(self.fx.run(), 1)
+        self.assertNotIn('stale from another plan', self.fx.packet())
+        self.assertIn('NO BASE', self.fx.packet())
+
+    def _git_repo(self):
+        root = self.fx.root
+        git = ['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@t']
+        subprocess.run(git + ['init', '-q'], check=True)
+        put(root / 'g.txt', 'g1\n')
+        subprocess.run(git + ['add', 'g.txt'], check=True)
+        subprocess.run(git + ['commit', '-q', '-m', 'base'], check=True)
+        sha = subprocess.run(git + ['rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
+        put(root / 'g.txt', 'g2\n')
+        put(self.fx.plan / 'tasks.md', TASKS.replace('a.txt, b.txt', 'g.txt'))
+        return sha
+
+    def test_base_ref_in_a_git_work_tree_beats_a_backup(self):
+        if shutil.which('git') is None:
+            self.skipTest('git missing')
+        sha = self._git_repo()
+        put(self.fx.bk / 'demo/1.1/g.txt', 'backup body\n')
+        self.fx.run('--base-ref', sha)
+        self.assertIn(f'git {sha}', self.fx.packet())
+        self.assertIn('-g1', self.fx.packet())
+        self.assertNotIn('backup body', self.fx.packet())
+
+    def test_invalid_base_ref_exits_2_and_writes_nothing(self):
+        if shutil.which('git') is None:
+            self.skipTest('git missing')
+        self._git_repo()
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = RP.main([str(self.fx.plan), '--round', '0', '--backups', str(self.fx.bk), '--out-dir', str(self.fx.out), '--base-ref', 'mian'])
+        self.assertEqual(code, 2)
+        self.assertIn('mian', err.getvalue())
+        self.assertFalse(self.fx.out.exists())
+
+    def test_path_outside_the_workspace_is_never_read(self):
+        outside = Path(tempfile.mkdtemp(prefix='rp-outside-'))
+        self.addCleanup(shutil.rmtree, outside, True)
+        put(outside / 'secret.txt', 'TOP-SECRET-BODY\n')
+        for name in (str(outside / 'secret.txt'), '../' + outside.name + '/secret.txt'):
+            put(self.fx.plan / 'tasks.md', TASKS.replace('a.txt, b.txt', name))
+            put(self.fx.bk / 'demo/1.1/placeholder', '')
+            code = self.fx.run()
+            self.assertEqual(code, 1, name)
+            self.assertNotIn('TOP-SECRET-BODY', self.fx.packet(), name)
+            self.assertIn('NO BASE: outside workspace', self.fx.packet(), name)
 
     def test_default_packet_goes_to_cm_tmp_and_leaves_the_change_folder_alone(self):
         with redirect_stderr(io.StringIO()):

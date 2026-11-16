@@ -174,7 +174,6 @@ Binds a plan whose `validation_strategy` carries `state_case_standard: 1`.
 - A screen's states are 1-2 table-shaped cases, one row per state (`refs/roles/test/levels.md`, table-driven cases).
 - A behaviour a lower layer can check gets no `e2e` case.
 - One case may cover several ACs and states, listed in `covers_acceptance` and `states`.
-- `agent-hub check plan` WARNs on a duplicate (`chk_duplicate_cases`) and never blocks.
 
 ## Business rules
 

@@ -38,7 +38,7 @@ Brainstorm scores every request it takes and returns `tier`; before it returns, 
 | Value | I Integration | D Data / state | O Operational | V Verification |
 |---|---|---|---|---|
 | 0 | none | stateless | the local tree only, `~/.claude` included | visible by eye |
-| 1 | one internal service | UI state | app code through the normal pipeline | lint, typecheck, `tools/check ruleset (package repo only)` |
+| 1 | one internal service | UI state | app code through the normal pipeline | lint, typecheck, `python3 tools/check.py ruleset` (agent-hub repo only) |
 | 2 | DB or Redis | application state | build or staging config | unit test |
 | 3 | DB + cache + queue | persistent DB | CI/CD, Dockerfile, deploy config | integration |
 | 4 | several services + an external API | shared or distributed state | production infra, a customer host | concurrency or failure; or only a real agent run shows the behaviour |

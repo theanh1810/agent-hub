@@ -1,4 +1,5 @@
 .claude-plugin/marketplace.json	PORT+EDIT	.claude-plugin/marketplace.json	L
+.gitattributes	NEW	final review fix round 1	FIX-R1
 .github/workflows/ci.yml	PORT+EDIT	.github/workflows/ci.yml	B
 .gitignore	PORT	.gitignore	A
 .secret-scan-allow	PORT	.secret-scan-allow	A
@@ -14,7 +15,7 @@ plugins/agent-hub-auditor/refs/roles/auditor/spec-debt.md	PORT	plugins/agent-hub
 plugins/agent-hub-auditor/refs/vendored/retro.md	NEW	R/src/H22a	J
 plugins/agent-hub-auditor/scripts/error_stats.py	PORT	plugins/agent-hub-auditor/scripts/error_stats.py	A
 plugins/agent-hub-auditor/scripts/run_auditor.py	PORT	plugins/agent-hub-auditor/scripts/run_auditor.py	A
-plugins/agent-hub-auditor/templates/audit/AUDIT-template.md	PORT	plugins/agent-hub-auditor/templates/audit/AUDIT-template.md	A
+plugins/agent-hub-auditor/templates/audit/AUDIT-template.md	PORT+EDIT	plugins/agent-hub-auditor/templates/audit/AUDIT-template.md	FIX-R1
 plugins/agent-hub-integrations/.claude-plugin/plugin.json	PORT+EDIT	plugins/agent-hub-integrations/.claude-plugin/plugin.json	L
 plugins/agent-hub-integrations/scripts/mcp/lark.sh	PORT	plugins/agent-hub-integrations/scripts/mcp/lark.sh	A
 plugins/agent-hub-integrations/skills/lark-task/PROCESS.md	PORT	plugins/agent-hub-integrations/skills/lark-task/PROCESS.md	A
@@ -191,7 +192,7 @@ plugins/agent-hub/skills/design-ui/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/d
 plugins/agent-hub/skills/design-ui/references/ux-rules-core.md	PORT	plugins/agent-hub/skills/design-ui/references/ux-rules-core.md	A
 plugins/agent-hub/skills/design-ui/references/ux-rules-flow.md	PORT+EDIT	plugins/agent-hub/skills/design-ui/references/ux-rules-flow.md	J3
 plugins/agent-hub/skills/devops-deploy/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/devops-deploy/SKILL.md	F5
-plugins/agent-hub/skills/devops-deploy/references/integration.md	PORT	plugins/agent-hub/skills/devops-deploy/references/integration.md	A
+plugins/agent-hub/skills/devops-deploy/references/integration.md	PORT+EDIT	plugins/agent-hub/skills/devops-deploy/references/integration.md	FIX-R1
 plugins/agent-hub/skills/devops-deploy/references/migration.md	PORT	plugins/agent-hub/skills/devops-deploy/references/migration.md	A
 plugins/agent-hub/skills/devops-deploy/references/mobile.md	PORT+EDIT	plugins/agent-hub/skills/devops-deploy/references/mobile.md	F5
 plugins/agent-hub/skills/devops-deploy/references/observability.md	PORT	plugins/agent-hub/skills/devops-deploy/references/observability.md	A
@@ -220,7 +221,7 @@ plugins/agent-hub/skills/review-checklist/references/security-domain-supply-chai
 plugins/agent-hub/skills/review-checklist/references/security-domain-web-auth.md	PORT	plugins/agent-hub/skills/review-checklist/references/security-domain-web-auth.md	A
 plugins/agent-hub/skills/review-checklist/references/security-surfaces.md	PORT	plugins/agent-hub/skills/review-checklist/references/security-surfaces.md	A
 plugins/agent-hub/skills/review-checklist/references/security.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/references/security.md	F6
-plugins/agent-hub/skills/review-checklist/references/task.md	PORT	plugins/agent-hub/skills/review-checklist/references/task.md	A
+plugins/agent-hub/skills/review-checklist/references/task.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/references/task.md	FIX-R1
 plugins/agent-hub/skills/testing-e2e/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/SKILL.md	O
 plugins/agent-hub/skills/testing-e2e/references/a11y.md	PORT	plugins/agent-hub/skills/testing-e2e/references/a11y.md	A
 plugins/agent-hub/skills/testing-e2e/references/browser.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/browser.md	F6
@@ -322,6 +323,7 @@ tests/scripts/fixtures/store_match/mono_repo/packages/web/package.json	NEW	bluep
 tests/scripts/fixtures/store_match/mono_repo/packages/web/src/a.txt	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/ts_repo/tsconfig.json	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/wp_repo/demo.php	NEW	blueprint 5 row M	M1
+tests/scripts/test_agent_hub_bin.py	NEW	final review fix round 1	FIX-R1
 tests/scripts/test_lesson_ledger.py	PORT	tests/scripts/test_lesson_ledger.py	A
 tests/scripts/test_plan_check.py	NEW	blueprint 2.3	I
 tests/scripts/test_plan_paths.py	PORT+EDIT	tests/scripts/test_plan_paths.py	I
@@ -332,6 +334,7 @@ tests/scripts/test_worktree_sweep.py	PORT	tests/scripts/test_worktree_sweep.py	A
 tests/tools/test_attribution_check.py	NEW	WP-D pinned upstream / attribution	D
 tests/tools/test_check_ruleset_pending.py	NEW	WP-B part 2	B
 tests/tools/test_context_mode_patch.py	PORT	tests/tools/test_context_mode_patch.py	A
+tests/tools/test_gitattributes.py	NEW	final review fix round 1	FIX-R1
 tests/tools/test_measure_first_call.py	NEW	-	C
 tests/tools/test_measure_floors.py	NEW	-	C
 tests/tools/test_measure_tool_use.py	NEW	-	C

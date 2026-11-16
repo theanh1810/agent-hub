@@ -81,10 +81,10 @@ A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`
   "stack_skills": [{ "path": "string", "read_when": "string" }],
   "recommend_scan": [{ "sub_question": "…", "file_shortlist": [], "out_of_scope": [], "patterns": [], "doc_sources": [], "objective": "…" }],
   "binding_scope": { "files_allowed": [], "symbols_allowed": [], "files_forbidden": [], "research_complete": true },
-  "user_questions": [{ "id": "…", "question": "…", "why_blocking": "…", "options": [] }],   // shape: refs/option-explanation.md
+  "user_questions": [{ "id": "…", "question": "…", "why_blocking": "…", "options": [] }],   // refs/option-explanation.md
   "candidates": [{ "id": "…", "approach": "…", "files_estimate": 0, "risk": "…", "tradeoffs": "…", "confidence": 0.0 }],
-  "recommended_candidate": "string|null", "alternatives_rejected": ["string"], "spec_required": false,
-  "design_brief_request": {}, "log_fetch_request": {}, "repro_request": {}, "prototype_question": "string|null",   // shapes: agents/designer.md, agents/devops.md, agents/test.md Inputs
+  "recommended_candidate": "string|null", "alternatives_rejected": ["string"], "spec_required": false, "requirement_text": "string|null",
+  "design_brief_request": {}, "log_fetch_request": {}, "repro_request": {}, "prototype_question": "string|null",   // shapes: each agent's Inputs
   "handoff": { "understanding": "…", "files_touched_or_referenced": [], "changes_or_findings": "…", "validation_done": "…", "risks": [], "next_step": "…" }
 }
 ```

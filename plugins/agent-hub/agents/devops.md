@@ -114,6 +114,6 @@ Status: `completed` or a row of `refs/gates.md` table A.
 | a run starts; a `log_fetch_request` | `skills/devops-deploy/SKILL.md § Log fetch` | the log fetch |
 | deploy, rollback, monitoring, plan end, mobile | `skills/devops-deploy/references/` | per the skill's Load list |
 | `infra_escalation_request`, Docker, ADR, non-ephemeral write | `refs/roles/devops/server-touching.md` | those protocols |
-| a local service, port or task database | `agent-hub-local-services: refs/local-services.md`, `refs/local-postgres.md` | shared services |
+| a local service, port or task database | `agent-hub-local-services: refs/local-services.md`, `agent-hub-local-services: refs/local-postgres.md` | shared services |
 | writing or deleting a file | `refs/artifact-layout.md` | where files may go |
 | before reporting a deploy, restart or fetch done | `refs/vendored/verification-before-completion.md` | principle 4 in detail |

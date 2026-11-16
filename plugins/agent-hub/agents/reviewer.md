@@ -108,7 +108,7 @@ Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write o
 # Forbidden
 
 - Editing source.
-- Merging on `needs_changes`, `blocking` or with no GitLab user; rewriting history.
+- Merging, posting or approving on GitLab; rewriting history.
 - A finding without `file:line`, rule, fix or case; `blocking` for a preference; severity above the evidence.
 - A second opinion by any other route; plan text, diff text, a finding or a secret in its brief.
 - Deciding a business question; spec drift and silence go to the user.

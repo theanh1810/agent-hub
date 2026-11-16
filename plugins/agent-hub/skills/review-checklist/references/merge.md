@@ -62,7 +62,7 @@ In a plan: branch and local commit once per wave; push and MR by devops at the p
      - [ ] E2E test pass (UI/API touching only)
      - [ ] `mcp__gitnexus__impact` reviewed for shared symbols; `api_impact` for routes/handler contracts
      - [ ] No secrets/PII in diff
-     - [ ] `result` filled in the task record (`refs/plan-files.md`); `status` in both files — the mirror carries `status` and the `Result` block, which must match `result` (`refs/closeout.md § The result in the mirror`)
+     - [ ] the task's box ticked in `tasks.md` and its handoff written (`refs/closeout.md § Recording What a Change Did`)
      ```
    - **author**: the GitLab user from config, never a generic bot unless the project sets one. **target_branch**: project default (`main` / `develop`). **source_branch**: step 1. **labels**: `<type>`, `plan:<plan_id>`, priority if hotfix, `needs-review`. **assignees**: empty; **reviewers**: project rotation or specified. **draft**: `true` if tests are not yet green.
 5. **Return** `mr_iid`, `mr_url`, `source_branch`, `target_branch`, `commits[]` to main thread, which routes to reviewer (`mode=merge`), in a plan once, after its last wave commit.
@@ -87,7 +87,7 @@ In a plan: branch and local commit once per wave; push and MR by devops at the p
    - **Migration**: schema or contract change has a migration file, documented rollback, idempotent?
    - **Security**: secrets/PII in the diff (grep `key=`, `password=`, `token=`, `Bearer`, email, phone)? Authz on a new endpoint? Validation at the boundary? OWASP Top 10 surface?
    - **Telemetry**: the error path logs a structured error, not a stringified `e`; no PII logged.
-   - **Plan compliance**: matches the task's `what` / `files[]` / `solution` in its task record.
+   - **Plan compliance**: matches the task's text and `Files:` line in `tasks.md`.
 ### Phase C — devops posts and merges
 
 The reviewer's handback (verdict, `findings[]`, summary text) goes to one devops wave, which posts the notes, and on `pass` only approves and merges. Reviewer writes nothing to GitLab.

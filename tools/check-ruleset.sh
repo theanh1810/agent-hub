@@ -9,9 +9,9 @@
 # Repo layout: ROOT is the plugin folder plugins/agent-hub; the injected core is rules/core.md.
 # Run it as `python3 tools/check.py ruleset` or `bash tools/check-ruleset.sh [PLUGIN_ROOT]`.
 # A check whose declared need is a package that has not landed prints PENDING <pkgs> instead of FAIL.
-# `WP_DONE` (space-separated package letters, or ALL) says which packages have landed; unset, a package has
-# landed when every one of its rows in tools/v2-manifest.tsv exists on disk. With WP_DONE=ALL nothing can be
-# pending, so the acceptance line is the literal `N/N checks passed`.
+# `WP_DONE` (space-separated package letters, or ALL) says which packages have landed; unset it is ALL, so
+# nothing is pending, a deleted rule file is a FAIL, and the acceptance line is the literal `N/N checks passed`.
+# Only an explicit subset (WP_DONE="A B") keeps the PENDING path, and a pending check still exits non-zero.
 set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="${1:-$REPO/plugins/agent-hub}"
@@ -85,14 +85,10 @@ PLUGIN_REL = os.path.relpath(os.path.abspath(ROOT), os.path.abspath(REPO)).repla
 _landed = {}
 
 def landed(pkg):
-    """WP_DONE set: pkg is listed (or ALL is). Unset: every manifest row of pkg exists on disk."""
+    """pkg is landed when WP_DONE lists it or ALL; WP_DONE unset means ALL."""
     if pkg not in _landed:
-        done = os.environ.get('WP_DONE')
-        if done is not None:
-            toks = done.split()
-            _landed[pkg] = 'ALL' in toks or pkg in toks
-        else:
-            _landed[pkg] = all(os.path.exists(os.path.join(REPO, r[0])) for r in MANIFEST if r[3] == pkg)
+        toks = os.environ.get('WP_DONE', 'ALL').split()
+        _landed[pkg] = 'ALL' in toks or pkg in toks
     return _landed[pkg]
 
 def unlanded(needs):
@@ -1486,7 +1482,7 @@ def tree_matches_manifest():
 @check('D')
 def quoted_passages_attributed():
     """Package D's check (tools/attribution_check.py): every vendored block equals its pinned upstream lines and
-    its origin is credited in THIRD_PARTY_NOTICES.md, and no 12-line run of a pinned upstream file stands
+    its origin is credited in THIRD_PARTY_NOTICES.md, and no run of 3 or more identical lines (at least 60 stripped characters) of a pinned upstream file stands
     uncredited outside markers. The module is imported when present."""
     sys.path.insert(0, os.path.join(REPO, 'tools'))
     try:
@@ -1554,5 +1550,5 @@ for fn in CHECKS:
     print(f"{tag}  {fn.__name__:<24} measured: {measured}\n"
           f"{'':30}expected: {expected}")
 print(f"\n{passed}/{len(CHECKS)} checks passed" + (f", {npend} pending ({' '.join(sorted(pkgs))})" if npend else ''))
-sys.exit(1 if fails else 0)
+sys.exit(1 if fails or npend else 0)
 PY

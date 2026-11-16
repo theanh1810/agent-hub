@@ -75,6 +75,13 @@ class LocateTests(RootCase):
         put(self.root, 'openspec/changes/archive/p2/tasks.md')
         self.assertTrue(PL.locate(self.root, 'p2')['archived'])
 
+    def test_a_workspace_path_named_archive_does_not_archive_a_live_change(self):
+        shop = self.root / 'archive' / 'shop'
+        put(shop, 'openspec/changes/live-one/tasks.md')
+        put(shop, 'openspec/changes/archive/done-one/tasks.md')
+        self.assertFalse(PL.locate(shop, 'live-one')['archived'])
+        self.assertTrue(PL.locate(shop, 'done-one')['archived'])
+
     def test_a_folder_without_tasks_md_and_an_unknown_id_raise(self):
         put(self.root, 'openspec/changes/p3/proposal.md')
         for cid in ('p3', 'zzz'):

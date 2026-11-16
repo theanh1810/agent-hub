@@ -25,7 +25,7 @@ The user cue `design carefully`, `deep ux` or `redesign everything` forces `exte
 
 | # | Source | Why |
 |---|---|---|
-| 1 | brainstorm machine record and `design.md` (`refs/change-files.md`) | the problem as framed, `binding_scope` |
+| 1 | brainstorm machine record and `design.md` (`refs/plan-lane.md`) | the problem as framed, `binding_scope` |
 | 2 | live UC and the change's spec delta in `uc_ids[]` | the agreed flow; read before drawing any flow |
 | 3 | `specs/entities/<context>.md` | screens and components take names from the Entity Model |
 | 4 | the repo's theme, tokens, component library | read-only; match house style, never a parallel scale |

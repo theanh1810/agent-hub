@@ -53,7 +53,7 @@ Parallel when `depends_on` is empty, all in one message; sequential otherwise.
 
 # Reviewer exemptions
 
-Every run with an `implement` spawn gets one code review beside `test`, after the last implement spawn. Three exemptions, none inferred: (1) `skip_review: true`, set by brainstorm from the kind of edit; in `~/.claude` only for at most 3 changed lines (python `difflib`, each non-equal opcode counting max(removed, added)) that are a spelling fix, a path, a pointed-to line number or a number `tools/check ruleset (package repo only)` checks; a change to who does what, must / must not / only when, or a rule added or removed is reviewed at any size; (2) docs-only with no code surface (in `~/.claude`, files under `docs/`); (3) a hotfix where the user said "ship without review", phrase verbatim. A taken exemption is a bypass record.
+Every run with an `implement` spawn gets one code review beside `test`, after the last implement spawn. Three exemptions, none inferred: (1) `skip_review: true`, set by brainstorm from the kind of edit; in `~/.claude` only for at most 3 changed lines (python `difflib`, each non-equal opcode counting max(removed, added)) that are a spelling fix, a path, a pointed-to line number or a number `python3 tools/check.py ruleset` (agent-hub repo only) checks; a change to who does what, must / must not / only when, or a rule added or removed is reviewed at any size; (2) docs-only with no code surface (in `~/.claude`, files under `docs/`); (3) a hotfix where the user said "ship without review", phrase verbatim. A taken exemption is a bypass record.
 
 # Edge cases
 

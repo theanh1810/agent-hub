@@ -70,14 +70,14 @@ Then the `closeout` block in the handoff, with `ruleset_gate`.
 
 ## Cleanup
 
-`rm -rf {workspace_root}/.cm-tmp/{task_id}`; the `closeout` task also runs the closeout sweep of `refs/artifact-layout.md` § The cleanup gate. Then `git status --short` in each sub-repo this task changed: remove or gitignore every `??` line this task created outside its `Files:` (a planned new file is `git add -N`, intent-to-add, shown ` A`). With no git, `~/.claude-backups/{task_id}/` is cleared too.
+`rm -rf {workspace_root}/.cm-tmp/{task_id}`; the `closeout` task also runs the closeout sweep of `refs/artifact-layout.md` § The cleanup gate. Then `git status --short` in each sub-repo this task changed: remove or gitignore every `??` line this task created outside its `Files:` (a planned new file is `git add -N`, intent-to-add, shown ` A`). With no git, `~/.claude-backups/{plan_id}/{task_id}/` is cleared too.
 
 ## Freeze for review
 
 After its checks and before commit, a task freezes a snapshot its review reads while the next task runs, handed to main as `snapshot: {base, tip}`. A snapshot holds its own task alone.
 
 - **Git tree.** a temporary copy of the index (`GIT_INDEX_FILE`), `git add -A -- <Files paths>`, `git write-tree` prints `tip`. `base` is `git rev-parse HEAD^{tree}`, or for a fix the reviewed task's last `tip`.
-- **No git** (`~/.claude`). `cp -c` each file to `~/.claude-backups/{task_id}/tip/<path>` (a fix to `tip-fix<k>/`); `base` is the task's pre-edit backup in `~/.claude-backups/{task_id}/`, or for a fix the last `tip`.
+- **No git** (`~/.claude`). `cp -c` each file to `~/.claude-backups/{plan_id}/{task_id}/tip/<path>` (a fix to `tip-fix<k>/`); `base` is the task's pre-edit backup in `~/.claude-backups/{plan_id}/{task_id}/`, or for a fix the last `tip`.
 
 ## One spawn, one wave
 

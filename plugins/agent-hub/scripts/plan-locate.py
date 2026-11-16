@@ -15,7 +15,7 @@ def locate(root, plan_id):
         raise ValueError(f'{plan_id}: expected one change folder with {P.TASKS}, found none')
     return {'plan_id': plan_id, 'change_dir': str(folder), 'tasks_ref': str(folder / P.TASKS),
             'plan_vi_ref': str(folder / P.PLAN_VI), 'design_ref': str(folder / P.DESIGN),
-            'archived': P.ARCHIVE_DIR.split('/')[-1] in folder.parts}
+            'archived': folder.parent.name == 'archive' and folder.parent.parent.name == 'changes'}
 
 
 if __name__ == '__main__':

@@ -104,6 +104,12 @@ class RealCore(unittest.TestCase):
             self.assertEqual(heads[0], "## Four principles (HARD)")
         self.assertNotIn("## Coding principles", core_text())
 
+    def test_both_views_fit_a_92_char_root(self):
+        root = "/" + "r" * 91
+        self.assertEqual(len(root), 92)
+        self.assertLessEqual(len(ri.render(core_text(), root, "en", "subagent")), 6000)
+        self.assertLessEqual(len(ri.render(core_text(), root, "en", "main")), 12000)
+
     def test_subagent_view_fits_a_90_char_root(self):
         root = "/" + "r" * 89
         self.assertLessEqual(len(ri.render(core_text(), root, "en", "subagent")), 6000)

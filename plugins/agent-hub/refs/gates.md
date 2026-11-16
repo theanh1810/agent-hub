@@ -9,7 +9,7 @@
 | Status | Returned by | Main thread does |
 |---|---|---|
 | `needs_user_input` | brainstorm · designer · devops · implement · reviewer · test | `AskUserQuestion` with `user_questions[]`, re-spawn the asker with `user_answers[]` (brainstorm: `mode=clarify-followup`) |
-| `awaiting_user_choice` | brainstorm | surface `candidates[]` + `recommended_candidate`, re-spawn brainstorm with `chosen_candidate_id` (L3: `mode=plan-write`) |
+| `awaiting_user_choice` | brainstorm | surface `candidates[]` + `recommended_candidate`, re-spawn brainstorm with `chosen_candidate_id` (L3: `mode=plan-write`). With `spec_only: true` (`/spec new`): show `requirement_text`, ask "Add to the live specs?"; yes: `openspec archive spec-<name> --yes`; no: the folder stays a draft (`refs/roles/brainstorm/spec-layer.md § spec-only draft`) |
 | `needs_design` | brainstorm | spawn designer, re-spawn brainstorm `mode=design-followup` |
 | `needs_prototype` | brainstorm | implement `mode=prototype` in a throwaway worktree, re-spawn brainstorm with the result; once per change |
 | `needs_more_context` | designer | hand over the named artifact, re-spawn; never let it proceed on a guess |
@@ -69,4 +69,4 @@ made in secret.
 
 ## Bypass record
 
-A gate that applies and is skipped (a review exemption of `refs/lanes.md`, or the user's words) makes main append one entry to the nearest `{plan_dir}/errors.yaml` (else `docs/errors/{session_id}.yaml`): `source: gate-bypass`, `pattern` (`review-layers` | `final-user-review` | `orchestrator-first` | `approval-gate` | `plan-review` | `test-pass` | `fast-lane`), `when` (ISO date), `by` (the user's words verbatim, or the exemption id), `task_ids[]`, `wave` (or null). A gate that does not apply writes nothing; implement appends `fast-lane` itself, `by` naming the conditions met. Main thread doing a worker's work appends `source: main-thread-violation`, `pattern: orchestrator-bypass` there too.
+A gate that applies and is skipped (a review exemption of `refs/lanes.md`, or the user's words) makes main append one entry to the nearest `{plan_dir}/errors.yaml` (else `docs/errors/{session_id}.yaml`): `source: gate-bypass`, `pattern` (`review-layers` | `final-user-review` | `orchestrator-first` | `approval-gate` | `test-pass` | `fast-lane`), `when` (ISO date), `by` (the user's words verbatim, or the exemption id), `task_ids[]`, `wave` (or null). A gate that does not apply writes nothing; implement appends `fast-lane` itself, `by` naming the conditions met. Main thread doing a worker's work appends `source: main-thread-violation`, `pattern: orchestrator-bypass` there too.

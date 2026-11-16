@@ -45,20 +45,23 @@ def run_script(root, script, argv, prog):
 
 
 def check_plan(root, argv):
-    """openspec validate --strict when the binary is on PATH, then the five checks; exit 0 only when both pass."""
+    """openspec validate --strict when the binary is on PATH, then always the five checks; exit 0 only when both pass.
+    The folder is the first argument that is not a flag (`check plan --stamped <dir>` is valid)."""
     import shutil
     import subprocess
-    if not argv:
-        print("usage: agent-hub check plan <change-dir>", file=sys.stderr)
+    names = [a for a in argv if not a.startswith("--")]
+    if not names:
+        print("usage: agent-hub check plan [--stamped] <change-dir>", file=sys.stderr)
         return 2
     from pathlib import Path
-    folder = Path(argv[0])
+    folder = Path(names[0])
     code = 0
     if shutil.which("openspec"):
         code = subprocess.run(["openspec", "validate", folder.name, "--strict"], cwd=str(folder.parent.parent.parent), env={**os.environ, "OPENSPEC_TELEMETRY": "0"}).returncode
     else:
         print(OPENSPEC_ABSENT)
-    return code or run_script(root, "plan-check.py", argv, "agent-hub check plan")
+    checks = run_script(root, "plan-check.py", argv, "agent-hub check plan")
+    return code or checks
 
 
 def run_store(root, argv):
