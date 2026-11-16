@@ -17,6 +17,7 @@ ARCHIVE_DIR = 'openspec/changes/archive'
 LIVE_SPECS_DIR = 'openspec/specs'
 DEBT_FILE = 'openspec/_debt.md'          # (owed to probe P-OS)
 GLOSSARY_FILE = 'openspec/glossary.md'   # (owed to probe P-OS)
+SCOPE_FILE = 'openspec/scope.md'         # (owed to probe P-OS)
 
 # files of a change folder; the last five are (owed to probe P-OS)
 PROPOSAL = 'proposal.md'

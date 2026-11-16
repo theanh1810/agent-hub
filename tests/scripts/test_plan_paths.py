@@ -33,6 +33,7 @@ class ConstantTests(unittest.TestCase):
     def test_the_location_constants(self):
         self.assertEqual((PP.CHANGES_DIR, PP.LIVE_SPECS_DIR, PP.DEBT_FILE, PP.GLOSSARY_FILE),
                          ('openspec/changes', 'openspec/specs', 'openspec/_debt.md', 'openspec/glossary.md'))
+        self.assertEqual(PP.SCOPE_FILE, 'openspec/scope.md')
         self.assertEqual((PP.TASKS, PP.PLAN_VI, PP.APPROVAL, PP.ERRORS, PP.QUESTIONS, PP.REVIEWS_DIR),
                          ('tasks.md', 'plan.vi.md', 'approval.md', 'errors.yaml', 'questions.md', 'reviews'))
 

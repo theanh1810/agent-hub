@@ -40,4 +40,4 @@ A resumed agent reads its checkpoint, skips `done`, starts at the first `remaini
 
 ## Pass mark
 
-Per role and tier, auditor measures `cap_hit_rate` (`agents/auditor.md`): first segments at the cap ≤5%, median resumes per spawn 0, stuck stops 0 or explained. Over 5% → raise that file's cap by 10; under 1% with p90 below half the cap → lower it by 10. Each change goes through brainstorm and the approval gate (`refs/effort-routing.md § Calibration data`).
+Per role and tier, auditor measures `cap_hit_rate` (`agents/auditor.md`): first segments at the cap ≤5%, median resumes per spawn 0, stuck stops 0 or explained. Over 5% → raise that file's cap by 10; under 1% with p90 below half the cap → lower it by 10. Each change goes through brainstorm and the approval gate.

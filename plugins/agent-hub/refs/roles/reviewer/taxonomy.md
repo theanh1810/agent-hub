@@ -46,7 +46,7 @@ The discipline outranks the neighbour: a neighbour dense with comments does not 
 
 The handoff must answer the five questions of `_discipline.md` § The check before the commit; missing answers are `handoff_incomplete`.
 
-## `code_standards` — 🟠 major, 🔴 blocking on implement's Forbidden list — `agents/implement.md` § Priorities, § Craft and § Forbidden, tested by **"where did the task ask for this line?"**
+## `code_standards` — 🟠 major, 🔴 blocking on implement's Forbidden list — `refs/roles/implement/craft.md` § Priorities and § Craft, and `agents/implement.md` § Forbidden, tested by **"where did the task ask for this line?"**
 
 Read the task's `what`, `purpose` and `files[].why` first; unanswerable is a finding. Blocking when the diff contains anything from implement's Forbidden list:
 

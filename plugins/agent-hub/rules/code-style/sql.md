@@ -12,7 +12,7 @@ Covers Prisma, Mongoose and hand-written SQL. Mechanics only. The repo's `docs/C
 
 ## Naming
 
-Follow the existing schema exactly (`device_field_configs` beside `DeviceFieldConfig` is two conventions). With no precedent: tables plural, columns `snake_case` in SQL and `camelCase` in Prisma/Mongoose models, booleans as predicates (`is_active`, `has_expired`), timestamps ending `_at`, foreign keys `<entity>_id`. Business names come from `specs/entities/`, never invented (`agents/implement.md` § Naming).
+Follow the existing schema exactly (`device_field_configs` beside `DeviceFieldConfig` is two conventions). With no precedent: tables plural, columns `snake_case` in SQL and `camelCase` in Prisma/Mongoose models, booleans as predicates (`is_active`, `has_expired`), timestamps ending `_at`, foreign keys `<entity>_id`. Business names come from `specs/entities/`, never invented (`refs/roles/implement/craft.md` § Naming).
 
 ## Migrations (HARD)
 

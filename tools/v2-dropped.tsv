@@ -45,3 +45,4 @@ plugins/agent-hub/refs/roles/orchestrator/edge-cases.md	source only for refs/lan
 plugins/agent-hub/refs/roles/orchestrator/gates.md	source only for refs/lanes.md and refs/gates.md; orchestrator role retired (ruling R-A3)
 plugins/agent-hub/refs/roles/orchestrator/routing-contract.md	source only for refs/lanes.md and refs/gates.md; orchestrator role retired (ruling R-A3)
 plugins/agent-hub/refs/roles/orchestrator/workflows.md	source only for refs/lanes.md and refs/gates.md; orchestrator role retired (ruling R-A3)
+plugins/agent-hub/skills/review-checklist/references/critique.md	critique mode retired (user Q13)

@@ -93,7 +93,7 @@ The store ships the next five origins as text, selected by a signal in the user'
 
 ### antfu/skills
 
-- Pin (commit 4a6bb39e7b45e26402eb215393c51ccf5df1ca4c): MIT. `Copyright (c) 2025-PRESENT Anthony Fu <https://github.com/antfu>`. Carried: the pnpm, vite and vitest skills (SKILL.md copies held); their `references/` once the licences of the upstream docs they quote are checked; `GENERATION.md` is not shipped.
+- Pin (commit 4a6bb39e7b45e26402eb215393c51ccf5df1ca4c): MIT. `Copyright (c) 2025-PRESENT Anthony Fu <https://github.com/antfu>`. Carried: the pnpm, vite and vitest skills (SKILL.md copies held); their `references/` are not shipped (the licences of the upstream docs they quote are unchecked); `GENERATION.md` is not shipped.
 
 ### ironyjk/strategy-frameworks
 
@@ -108,21 +108,25 @@ The store ships the next five origins as text, selected by a signal in the user'
 - Pin (commit 92d9f1b29e7af81acebf51a9fcd1832e739a1414): Apache-2.0. `Copyright 2025 robin`. Carried: harness and harness-evolve (SKILL.md copies held; `references/` later). The upstream text is Korean; the store file adds an English owned head and a guard line. Change statement (Apache-2.0 section 4(b)): the carried files were modified by adding that head and guard to the beginning of each file; the upstream text that follows is unchanged. The Apache-2.0 licence text and this notice travel with the files.
 
 
-## Pinned, not yet carried (next four origins)
+## Carried in the store (three origins)
 
-No text of these is in the package today. They are listed so that a later carry starts from a recorded pin and licence.
+The SKILL.md text of four skills from these origins sits in the vetted store (`plugins/agent-hub/store/`), word for word under markers, with copies held under `tools/upstream/`. Their `references/` are not shipped.
 
 ### vuejs-ai/skills
 
-- Pin (commit 198f0cd8f7f9c0a3d9b566ccc16de6677519ee78): MIT. `Copyright (c) 2025 hyf0, SerKo`. Deferred (scan H22b).
+- Pin (commit 198f0cd8f7f9c0a3d9b566ccc16de6677519ee78): MIT. `Copyright (c) 2025 hyf0, SerKo`. Carried: vue-best-practices and vue-testing-best-practices (SKILL.md text only, copies held).
 
 ### ant-design/antd-skill
 
-- Pin (commit e65d2d3da9a2a129885131f5aeffe2c9037f83cb): MIT. `Copyright (c) 2015-present Ant UED`. Only `skills/ant-design` would be carried; deferred (scan H22b).
+- Pin (commit e65d2d3da9a2a129885131f5aeffe2c9037f83cb): MIT. `Copyright (c) 2015-present Ant UED`. Carried: `skills/ant-design` as the store entry ant-design (SKILL.md text only, copy held).
 
 ### zhaoxuya520/reverse-skill
 
-- Pin (commit b972ad0e90f26d8f044828f004da22a4a585da12): MIT. `Copyright (c) 2026 zhaoxuya520`. Deferred (scan H22b).
+- Pin (commit b972ad0e90f26d8f044828f004da22a4a585da12): MIT. `Copyright (c) 2026 zhaoxuya520`. Carried: apk-reverse (SKILL.md text only, copy held).
+
+## Pinned, not carried
+
+No text of this one is in the package.
 
 ### Leonxlnx/taste-skill
 

@@ -161,6 +161,7 @@ plugins/agent-hub/refs/vendored/test-design.md	NEW	blueprint 3.9 N3-N5	N
 plugins/agent-hub/refs/vendored/to-questionnaire.md	NEW	R/src/H22a	J
 plugins/agent-hub/refs/vendored/verification-before-completion.md	NEW	R/src/H8,H9,H11	J
 plugins/agent-hub/refs/vendored/writing-for-agents.md	NEW	R/src/H8,H9,H11	J
+plugins/agent-hub/refs/vendored/writing-good-tests.md	NEW	tools/upstream obra-superpowers	J
 plugins/agent-hub/rules/SDD.md	REWRITE	plugins/agent-hub/rules/SDD.md	I
 plugins/agent-hub/rules/UI_RULES.md	PORT	plugins/agent-hub/rules/UI_RULES.md	A
 plugins/agent-hub/rules/code-style/README.md	PORT+EDIT	plugins/agent-hub/rules/code-style/README.md	F5
@@ -200,7 +201,6 @@ plugins/agent-hub/skills/gitnexus-flow/SKILL.md	PORT+EDIT	plugins/agent-hub/skil
 plugins/agent-hub/skills/implementation-tdd/SKILL.md	REWRITE	plugins/agent-hub/skills/implementation-tdd/SKILL.md	J
 plugins/agent-hub/skills/implementation-tdd/references/testing.md	PORT	plugins/agent-hub/skills/implementation-tdd/references/testing.md	A
 plugins/agent-hub/skills/review-checklist/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/SKILL.md	F4
-plugins/agent-hub/skills/review-checklist/references/critique.md	PORT	plugins/agent-hub/skills/review-checklist/references/critique.md	A
 plugins/agent-hub/skills/review-checklist/references/design.md	PORT	plugins/agent-hub/skills/review-checklist/references/design.md	A
 plugins/agent-hub/skills/review-checklist/references/independent.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/references/independent.md	F5
 plugins/agent-hub/skills/review-checklist/references/merge.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/references/merge.md	F5
@@ -293,7 +293,7 @@ plugins/agent-hub/templates/adr/ADR-template.md	PORT	plugins/agent-hub/templates
 plugins/agent-hub/templates/agent-brief/AGENT-BRIEF-template.md	PORT	plugins/agent-hub/templates/agent-brief/AGENT-BRIEF-template.md	A
 plugins/agent-hub/templates/analysis/design-template.md	PORT+EDIT	plugins/agent-hub/templates/analysis/design-template.md	I
 plugins/agent-hub/templates/analysis/proposal-template.md	PORT+EDIT	plugins/agent-hub/templates/analysis/proposal-template.md	I
-plugins/agent-hub/templates/commit/EXAMPLE-commit.md	PORT	plugins/agent-hub/templates/commit/EXAMPLE-commit.md	A
+plugins/agent-hub/templates/commit/EXAMPLE-commit.md	PORT+EDIT	plugins/agent-hub/templates/commit/EXAMPLE-commit.md	FIX1
 plugins/agent-hub/templates/design/DESIGN-template.md	PORT	plugins/agent-hub/templates/design/DESIGN-template.md	A
 plugins/agent-hub/templates/memory/PROJECT-MEM-template.md	PORT+EDIT	plugins/agent-hub/templates/memory/PROJECT-MEM-template.md	F5
 plugins/agent-hub/templates/plan/plan.vi-template.md	NEW	blueprint 2.2	I
