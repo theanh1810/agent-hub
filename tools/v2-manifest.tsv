@@ -117,6 +117,7 @@ plugins/agent-hub/refs/roles/designer/sources.md	PORT+EDIT	plugins/agent-hub/ref
 plugins/agent-hub/refs/roles/devops/server-touching.md	PORT+EDIT	plugins/agent-hub/refs/roles/devops/server-touching.md	F5
 plugins/agent-hub/refs/roles/implement/close-task.md	REWRITE	plugins/agent-hub/refs/roles/implement/close-task.md	F2
 plugins/agent-hub/refs/roles/implement/craft.md	PORT	plugins/agent-hub/refs/roles/implement/craft.md	A
+plugins/agent-hub/refs/roles/implement/modes.md	NEW	OLD skills/implementation-tdd/SKILL.md §§ Refactor, Mobile, Bug fix	J3
 plugins/agent-hub/refs/roles/implement/perf-deps.md	PORT	plugins/agent-hub/refs/roles/implement/perf-deps.md	A
 plugins/agent-hub/refs/roles/implement/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/sources.md	F2
 plugins/agent-hub/refs/roles/reviewer/finding-bar.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/finding-bar.md	F3
@@ -188,7 +189,7 @@ plugins/agent-hub/skills/context-memory/references/dedup.md	PORT+EDIT	plugins/ag
 plugins/agent-hub/skills/context-memory/references/format.md	PORT+EDIT	plugins/agent-hub/skills/context-memory/references/format.md	F4
 plugins/agent-hub/skills/design-ui/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/design-ui/SKILL.md	F4
 plugins/agent-hub/skills/design-ui/references/ux-rules-core.md	PORT	plugins/agent-hub/skills/design-ui/references/ux-rules-core.md	A
-plugins/agent-hub/skills/design-ui/references/ux-rules-flow.md	PORT	plugins/agent-hub/skills/design-ui/references/ux-rules-flow.md	A
+plugins/agent-hub/skills/design-ui/references/ux-rules-flow.md	PORT+EDIT	plugins/agent-hub/skills/design-ui/references/ux-rules-flow.md	J3
 plugins/agent-hub/skills/devops-deploy/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/devops-deploy/SKILL.md	F5
 plugins/agent-hub/skills/devops-deploy/references/integration.md	PORT	plugins/agent-hub/skills/devops-deploy/references/integration.md	A
 plugins/agent-hub/skills/devops-deploy/references/migration.md	PORT	plugins/agent-hub/skills/devops-deploy/references/migration.md	A

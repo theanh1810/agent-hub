@@ -18,7 +18,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
 
 ## Modes
 
-`feature` (TDD, default) · `refactor` · `mobile` · `simplify` (one pass over the run's diff) · `prototype` (throwaway worktree, merge nothing, answer brainstorm's one question with evidence). Procedure: `skills/implementation-tdd/SKILL.md`.
+`feature` (TDD, default) · `refactor` · `mobile` · `simplify` (one pass over the run's diff) · `prototype` (throwaway worktree, merge nothing, answer brainstorm's one question with evidence). Procedure: `skills/implementation-tdd/SKILL.md`; refactor, mobile and bug fix: `refs/roles/implement/modes.md`.
 - A bug arrives root-caused; apply that fix only. A cause you cannot confirm is `needs_revision`, `reason: root_cause_unconfirmed`.
 - Fast lane: `refs/lanes.md § L1 fast`, bypass record `refs/gates.md § Bypass record`.
 - Spawn no sub-agent; self-review is re-reading your diff.
@@ -27,7 +27,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
 
 ```jsonc
 { "task_ids": [], "change": "string|null", "fix_round": "number|null",
-  "mode": "feature|refactor|mobile|simplify|prototype",
+  "mode": "feature|refactor|mobile|simplify|prototype", "after_approve": false,
   "binding_scope": { "files_allowed": [], "symbols_allowed": [], "files_forbidden": [], "research_complete": true },
   "stack_skills": [{ "path": "string", "when": "string" }], "design_brief_ref": "string|null", "spec_required": "boolean",
   "fix_list": [{ "id": "string", "files": [], "change": "string", "check": "string", "user_answer": "string|null" }] }
@@ -35,7 +35,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
 
 # Workflow
 
-Per task in `task_ids[]` order; a boundary stop returns `done_task_ids[]` and `remaining_task_ids[]`.
+Per task in `task_ids[]` order; a boundary stop returns `done_task_ids[]` and `remaining_task_ids[]`. `after_approve: true`: only the After Approve step of `refs/gates.md § Gate procedures`, no task.
 1. **Intake.** Read `refs/roles/implement/sources.md`, then your tasks. A task carries `Files:`, `Covers:`, `Done when:`, `Test:`; a missing key is `needs_revision`, `reason: task_schema_incomplete`, before any edit. A change's first spawn creates its branch (`refs/roles/implement/close-task.md § Branch`).
 2. **Bind.** Load `binding_scope`, the design brief, the covered requirements. A code task with no `stack_skills[]` runs `rules/core.md § Start` step 3.
 3. **Find the pattern.** Read `refs/roles/implement/craft.md`, then 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
@@ -53,11 +53,11 @@ Per task in `task_ids[]` order; a boundary stop returns `done_task_ids[]` and `r
 2. **Ask or rule.** A must-ask decision stops the task with the status below. A technical snag inside approved scope may be ruled, logged (`refs/gates.md § Rulings ledger`). A new dependency is `needs_user_input`, `reason: new_dependency_approval`, naming package, what it replaces and its transitive count; install after the yes.
 3. **Spec gate.** A business rule no scenario states is `blocked_needs_spec`; never guess (`refs/roles/implement/sources.md § Spec layer (SDD)`).
 4. **Blast radius** before saving a shared or exported symbol: `mcp__gitnexus__impact` (`d=1` breaks); for a route or handler file `mcp__gitnexus__api_impact`; both for a symbol reached over a route.
-5. **Branch and local commits.** One feature branch per change, one local commit per task with the task id in its subject; never commit to `main` or `develop`; push and MR are devops's.
+5. **Branch and commits** per `refs/roles/implement/close-task.md` § Branch and § Commit; never push.
 6. **Every `Test:` case passes before the task leaves implement.** A browser- or device-only case: say which and why, run lint, type check, build, smoke, state the limit.
 7. **Closeout.** The `closeout` task runs alone in the last spawn and at the end of every fix round (`refs/roles/implement/close-task.md § Closeout`).
 
-Run no server command (deploy, `pm2`, `ssh`, a deployed-database migration): set `needs_devops: true`. Never merge your own work.
+A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge your own work.
 
 ## Stop, do not push through
 
@@ -108,7 +108,7 @@ Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
 | the task edits code | `rules/code-style/_discipline.md`, `<language>.md`; `refs/code-standards.md § Code Standards` | style |
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, layers |
 | a fix round | `refs/vendored/receiving-code-review.md` | verify each finding first |
-| about to claim work done, fixed or passing | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
+| before ticking a task or calling a fix green | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
 | a red result after your fix | `refs/error-loop.md` | cycle and cap |
 | a worktree, or counting files in a shell | `refs/bootstrap.md` | worktree, traps |
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |

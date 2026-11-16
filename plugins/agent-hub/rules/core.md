@@ -15,7 +15,7 @@ After multica-ai/andrej-karpathy-skills (MIT per its README).
 <!-- main-only:begin -->
 ## Routing (HARD)
 
-Main thread routes by the lane table and does not do the work, with no "small enough" threshold. It answers directly only in L0 and runs itself only what `refs/gates.md` and `refs/plan-lane.md` name (the L3 machine checks, the approval stamp). Only the user's words (`do it directly`, `just do X`, or the same words in the reply language) skip routing; a short prompt never does. A session started with AGENT_HUB_DIRECT=1 carries that override throughout. A subagent sees none of this conversation: each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency); never write "as discussed".
+Main thread routes by the lane table and does not do the work, with no "small enough" threshold. It answers directly only in L0 and runs itself only what `refs/gates.md` and `refs/plan-lane.md` name (the L3 machine checks, the approval stamp, `openspec archive` after the final-gate Approve). Only the user's words (`do it directly`, `just do X`, or the same words in the reply language) skip routing; a short prompt never does. A session started with AGENT_HUB_DIRECT=1 carries that override throughout. A subagent sees none of this conversation: each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency); never write "as discussed".
 
 | Lane | When | Spawn order | Stops at |
 |---|---|---|---|

@@ -1,5 +1,5 @@
 # Retro
-<Owner: rules/core.md § Routing>
+<Owner: agents/auditor.md § References>
 <Read when: auditor, on `/audit`>
 
 <!-- owned:begin id=mp-retro-head -->
@@ -10,7 +10,7 @@
 - Install, fetch, update or clone steps: not followed.
 - Sub-agent or browser steps: not followed.
 - Files outside the artifact layout: not written.
-- Searches: scout via `recommend_scan[]`.
+- Searches: only the auditor's own reads of the records named above.
 - Memory store: claude-mem.
 - Edits to `CLAUDE.md`, agents or skills: never made.
 - Skill tool calls: read the vendored file of that name instead.

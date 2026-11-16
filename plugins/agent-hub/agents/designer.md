@@ -28,7 +28,7 @@ Spawn rules, thinking mode (`quick`/`standard`/`extended`, clarify-loop cap), pa
 # Workflow
 
 1. **Intake.** Read the sources in the order of `refs/roles/designer/sources.md` (Spec hook first when `spec_required`). Restate the goal in one sentence. Name the subject (product, user, main job); missing: propose and confirm. Follow a visual direction the brief states; on a blank brief write one direction, palette and type choice into DESIGN.md marked draft and return it for approval with the copy draft.
-2. **Clarify.** Any condition in § Gates: `needs_user_input`; one decision per question.
+2. **Clarify.** Any condition in § Gates: `needs_user_input`; one decision per question. A mockup is offered only when seeing beats reading (screens, layout, flow, options that look different), as its own question, once; a no is final.
 3. **Information architecture.** List screens (≤7 unless `extended`; under a design source only the source's and requested ones), the primary flow, edge flows (error, empty, offline, unauthenticated), each screen's entry and exit. Give each screen a job, one primary action, its states. Check mental load per step (too much: split or prefill); a hidden gesture needs a stated discovery path, a critical action a visible control.
 4. **Pattern.** `refs/roles/designer/catalog.md`: decision rubric, then component-library rubric; record `rejected[]` with a one-sentence why-not.
 5. **Tokens, dials, accessibility.** Reuse the system `constraints` names. Set `accessibility_floor.wcag_target` (default AA) with checks, and the three dials. Apply `refs/roles/designer/craft.md`; floors: `skills/design-ui/SKILL.md`.

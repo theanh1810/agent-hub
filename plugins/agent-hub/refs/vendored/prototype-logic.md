@@ -1,5 +1,5 @@
 # Prototype: Logic
-<Owner: rules/core.md § Routing>
+<Owner: refs/vendored/prototype.md>
 <Read when: the logic branch of a prototype is picked, in `mode=prototype`>
 
 <!-- owned:begin id=mp-prototype-logic-head -->

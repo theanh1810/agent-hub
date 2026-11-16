@@ -80,9 +80,9 @@ class Case(unittest.TestCase):
     def stamp(self):
         self.assertEqual(PC.main(['stamp', str(self.change), '--words', str(self.root / 'words.txt')]), 0)
 
-    def failed(self):
-        """-> the numbers of the checks that fail"""
-        return [n for n, ok, _ in PC.run_checks(self.change) if not ok]
+    def failed(self, stamped=False):
+        """-> the numbers of the checks that fail (a pending check is not a failure)"""
+        return [n for n, ok, _ in PC.run_checks(self.change, stamped=stamped) if ok is False]
 
 
 class CheckTests(Case):
@@ -115,9 +115,26 @@ class CheckTests(Case):
         put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md'))
         self.assertEqual(self.failed(), [4])
 
-    def test_missing_stamp_fails_check_4(self):
+    def test_missing_stamp_fails_check_4_when_stamped_is_required(self):
         (self.change / 'approval.md').unlink()
+        self.assertEqual(self.failed(stamped=True), [4])
+
+    def test_missing_stamp_is_pending_before_the_gate(self):
+        (self.change / 'approval.md').unlink()
+        self.assertEqual(self.failed(), [])
+        self.assertEqual([r for r in PC.run_checks(self.change) if r[0] == 4], [(4, None, 'not stamped yet (pending)')])
+        self.assertEqual(PC.main([str(self.change)]), 0)
+
+    def test_missing_stamp_with_flag_exits_1(self):
+        (self.change / 'approval.md').unlink()
+        self.assertEqual(PC.main([str(self.change), '--stamped']), 1)
+
+    def test_stale_stamp_fails_in_both_modes(self):
+        put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md'))
         self.assertEqual(self.failed(), [4])
+        self.assertEqual(self.failed(stamped=True), [4])
+        self.assertEqual(PC.main([str(self.change)]), 1)
+        self.assertEqual(PC.main([str(self.change), '--stamped']), 1)
 
     def test_changed_spec_makes_the_stamp_stale(self):
         put(self.change / 'specs/auth/spec.md', SPEC + '\n#### Scenario: Another\n')
@@ -138,6 +155,8 @@ class CheckTests(Case):
         self.assertEqual((ok.returncode, ok.stdout.splitlines()[-1]), (0, 'plan-check: 5/5 passed'))
         (self.change / 'approval.md').unlink()
         bad = run()
+        self.assertEqual((bad.returncode, bad.stdout.splitlines()[-1]), (0, 'plan-check: 4/4 passed, stamp pending'))
+        bad = subprocess.run([sys.executable, str(SCRIPT), str(self.change), '--stamped'], capture_output=True, text=True)
         self.assertEqual((bad.returncode, bad.stdout.splitlines()[-1]), (1, 'plan-check: 4/5 passed'))
 
     def test_stamp_file_holds_the_words_verbatim(self):

@@ -1,5 +1,5 @@
 # Prototype
-<Owner: rules/core.md § Routing>
+<Owner: agents/brainstorm.md § References>
 <Read when: brainstorm, when a candidate's feasibility cannot be settled by reading (returns `needs_prototype` with one stated question); implement in `mode=prototype`>
 
 <!-- owned:begin id=mp-prototype-head -->

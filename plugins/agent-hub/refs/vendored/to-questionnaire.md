@@ -1,5 +1,5 @@
 # To Questionnaire
-<Owner: rules/core.md § Routing>
+<Owner: refs/roles/brainstorm/intake.md>
 <Read when: brainstorm, when more open decisions exist than one round holds>
 
 <!-- owned:begin id=mp-to-questionnaire-head -->

@@ -1,5 +1,5 @@
 # Domain Modeling
-<Owner: rules/core.md § Routing>
+<Owner: agents/brainstorm.md § References>
 <Read when: brainstorm, when a term is new or conflicts with the glossary, when writing spec deltas, at spec-convert>
 
 <!-- owned:begin id=mp-domain-modeling-head -->

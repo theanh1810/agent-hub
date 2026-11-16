@@ -1,16 +1,16 @@
 # Teach
-<Owner: rules/core.md § Routing>
+<Owner: rules/core.md § Load when>
 <Read when: main thread, when learning mode is on or the user asks to be taught>
 
 <!-- owned:begin id=mp-teach-head -->
 ## What this ruleset overrides
 - The teaching workspace is not created: no `MISSION.md`, `RESOURCES.md`, `NOTES.md`, `learning-records/`, `reference/`, `lessons/` or `assets/` is written, and no lesson is opened in a browser. Teach in the conversation.
 - A lesson is saved only when the user asks and names the path; the format siblings (MISSION, RESOURCES, LEARNING-RECORD, GLOSSARY) are not vendored because the text reads without them when nothing is written.
-- Resources are found by a scout through `recommend_scan[]`; the "never trust your parametric knowledge" rule stays in force.
+- Resources are found by a scout main thread spawns; the "never trust your parametric knowledge" rule stays in force.
 - Install, fetch, update or clone steps: not followed.
 - Sub-agent or browser steps: not followed.
 - Files outside the artifact layout: not written.
-- Searches: scout via `recommend_scan[]`.
+- Searches: a scout main thread spawns.
 - Memory store: claude-mem.
 - Edits to `CLAUDE.md`, agents or skills: never made.
 - Skill tool calls: read the vendored file of that name instead.

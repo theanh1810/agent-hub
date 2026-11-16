@@ -1,5 +1,5 @@
 # Codebase design
-<Owner: rules/core.md § Routing>
+<Owner: refs/roles/brainstorm/solution-bar.md>
 <Read when: brainstorm weighs candidates against the solution bar on a module or interface design>
 
 ---
@@ -8,6 +8,7 @@
 - Design-it-twice: "spawn 3+ sub-agents in parallel" is not followed; brainstorm drafts each radically different interface itself, one after another, and compares them in words.
 - "Show this to the user, then proceed" becomes: the comparison goes in the candidate list brainstorm returns for the approval gate.
 - GLOSSARY.md vocabulary is read from the repo only if it exists; its absence is not a blocker.
+- Links to `SKILL.md`, `DEEPENING.md` and `DESIGN-IT-TWICE.md` read as the matching blocks of this file.
 - General, for Codebase design: Installing or fetching or cloning anything is out here (codebase-0); Sub-agents are never spawned from this text (codebase-1); No browser is opened for this text (codebase-2); Writing outside `refs/artifact-layout.md` is out here (codebase-3); `CLAUDE.md`, agents and skills are not edited from this text (codebase-4); Searches go to scout (`recommend_scan[]`) (codebase-5); Memory is claude-mem (codebase-6).
 
 ---

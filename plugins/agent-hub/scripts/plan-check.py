@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """plan-check: the five machine checks of a change folder, and its approval stamp.
 
-usage: plan-check.py CHANGE_DIR                         run the five checks; last line `plan-check: N/5 passed`; exit 0 only when all pass
+usage: plan-check.py CHANGE_DIR [--stamped]             run the five checks; last line `plan-check: N/5 passed`; exit 0 only when all pass.
+                                                        Before the gate an absent stamp is PENDING, not a failure: last line
+                                                        `plan-check: 4/4 passed, stamp pending`, exit 0. With --stamped (main thread,
+                                                        before each wave and at closeout) an absent stamp fails; a stale one fails in both modes.
        plan-check.py stamp CHANGE_DIR --words FILE      write approval.md with the stamp and the user's words verbatim
 
 Checks: (1) every task has Files, Covers, Done when, Test; (2) every Covers names a scenario in the change's spec deltas or the live
-specs; (3) task ids of tasks.md and plan.vi.md are the same set; (4) approval.md holds a stamp that matches the folder now;
+specs; (3) task ids of tasks.md and plan.vi.md are the same set; (4) approval.md holds a stamp that matches the folder now (absent: pending before the gate, a failure with --stamped);
 (5) every task block of plan.vi.md holds the section `#### Dữ liệu và màn hình bị ảnh hưởng`.
 The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it."""
 import argparse
@@ -74,8 +77,8 @@ def blocks(text):
     return {m.group(1): text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)] for i, m in enumerate(marks)}
 
 
-def run_checks(folder):
-    """-> [(number, passed, detail)] for the five checks"""
+def run_checks(folder, stamped=False):
+    """-> [(number, passed, detail)] for the five checks; passed is None for a stamp not written yet when stamped is False"""
     folder = Path(folder)
     tasks = parse_tasks((folder / P.TASKS).read_text(encoding='utf-8')) if (folder / P.TASKS).is_file() else {}
     vi = blocks((folder / P.PLAN_VI).read_text(encoding='utf-8')) if (folder / P.PLAN_VI).is_file() else {}
@@ -93,7 +96,7 @@ def run_checks(folder):
     if not tasks:
         out.append((4, False, 'no tasks to stamp'))
     elif not found:
-        out.append((4, False, f'{P.APPROVAL} has no stamp line'))
+        out.append((4, False, f'{P.APPROVAL} has no stamp line') if stamped else (4, None, 'not stamped yet (pending)'))
     else:
         now = compute_stamp(folder)
         out.append((4, found.group(1) == now, 'ok' if found.group(1) == now else f'stamp {found.group(1)} is stale (now {now})'))
@@ -111,6 +114,7 @@ def main(argv):
     ap = argparse.ArgumentParser(prog='plan-check', description=__doc__.split('\n')[0])
     ap.add_argument('args', nargs='+', metavar='[stamp] CHANGE_DIR')
     ap.add_argument('--words')
+    ap.add_argument('--stamped', action='store_true', help='an absent approval stamp fails instead of pending')
     a = ap.parse_args(argv)
     stamping = a.args[0] == 'stamp'
     folder = Path(a.args[-1])
@@ -124,10 +128,13 @@ def main(argv):
         write_stamp(folder, a.words)
         print(f'plan-check: wrote {folder / P.APPROVAL}')
         return 0
-    results = run_checks(folder)
+    results = run_checks(folder, stamped=a.stamped)
     for n, ok, detail in results:
-        print(f"{'PASS' if ok else 'FAIL'} {n} {detail}")
-    passed = sum(ok for _, ok, _ in results)
+        print(f"{'PENDING' if ok is None else 'PASS' if ok else 'FAIL'} {n} {detail}")
+    passed = sum(ok is True for _, ok, _ in results)
+    if any(ok is None for _, ok, _ in results) and not any(ok is False for _, ok, _ in results):
+        print(f'plan-check: {passed}/4 passed, stamp pending')
+        return 0
     print(f'plan-check: {passed}/5 passed')
     return 0 if passed == 5 else 1
 

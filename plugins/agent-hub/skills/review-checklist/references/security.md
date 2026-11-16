@@ -27,7 +27,7 @@ A match adds `reviewer mode=security`; a miss changes nothing. Fail-open: when t
 
 - Report only a vulnerability that breaks a real trust boundary, with an affected actor and a concrete resource. A missing header, cookie flag, MFA or rate limit alone is not a finding (it needs an accepted bad request, cross-actor impact, authentication downgrade or credential exposure); self-harm is not a broken boundary.
 - Each finding carries: what the changed code stores, what it protects, what it exposes, and the attacker's path; a trace from a low-privilege entry point to the harm, and the controls on the path (validation, authorization, normalization, lifecycle); evidence from source; a safe way to reproduce; a priority; and the smallest fix that is enough.
-- Severity goes only to a confirmed finding, never above the impact proven. Secrets, PII and OWASP-critical stay 🔴 `critical`, never lowered; a finding with no reachable path keeps its severity and says so. A needs-more-validation candidate carries a severity capped at 🟡 minor (`refs/roles/reviewer/finding-bar.md`), and says where it is blocked and a non-destructive way to check. A rejected candidate is still recorded.
+- Severity goes only to a confirmed finding, never above the impact proven. Secrets, PII and OWASP-critical stay 🔴 `critical`, never lowered; a finding with no reachable path keeps its severity and says so. A needs-more-validation candidate and a rejected one follow `refs/roles/reviewer/finding-bar.md § Confidence and severity`.
 - Prompt injection alone is not a finding: it needs a boundary bug in code (authority, a trusted output, durable state, a sink).
 - Never propose disabling a security control as the fix; name the narrower change that keeps it (addy security-auditor.md:57-65).
 

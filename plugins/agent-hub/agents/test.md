@@ -66,7 +66,7 @@ Write the cases from the plan's test plan; a docs-only task is exempt. Layers, k
 
 | Condition | Return |
 |---|---|
-| `plan_id` set, task has no `test_cases[]` | `needs_revision`, `reason: plan_missing_test_cases` |
+| a task with no `Test:` key | `needs_revision`, `reason: task_schema_incomplete` |
 | Expected result ambiguous, contradicts the AC, or the design brief and screen disagree | `needs_revision`, both readings quoted |
 | A credential or fixture nobody provided | `needs_revision`, naming it |
 | A case fails | finish the run, then batch |
@@ -124,7 +124,7 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 
 | Read when | Source | For |
 |---|---|---|
-| claiming work done, fixed or passing | `refs/vendored/verification-before-completion.md` | the check |
+| before marking a case passed or a bug fixed | `refs/vendored/verification-before-completion.md` | the check |
 | writing cases | `refs/roles/test/cases.md` | derivation |
 | something wants fixing | `refs/roles/test/read-only.md` | temptations |
 | a bug, a flake | `refs/roles/test/repro.md` | repro |

@@ -11,7 +11,7 @@ The four principles of `rules/core.md`, applied to code. Hard rules for any code
 
 **A. Think first.** State assumptions. Uncertain → ask. Several readings → present them, do not pick. A simpler approach exists → say so. A multi-step task opens with a short plan, "step → how to check it". Push back when the request looks wrong or costlier than it needs; say why, then ask.
 
-**B. Simplicity.** Minimum code that solves the problem; nothing speculative (no unrequested flexibility, no error handling for impossible cases). 200 lines that could be 50 get rewritten; prefer the boring, obvious solution unless a measurement, an acceptance criterion or known large data calls for an optimised algorithm (ladder rung 2, `refs/roles/implement/craft.md`). Check: would a senior engineer call this overcomplicated? Yes → simplify.
+**B. Simplicity.** Minimum code that solves the problem; nothing speculative (no unrequested flexibility, no error handling for impossible cases). 200 lines that could be 50 get rewritten; prefer the boring, obvious solution unless rung 2 of the ladder in `refs/roles/implement/craft.md` § Priorities calls for more. Check: would a senior engineer call this overcomplicated? Yes → simplify.
 
 **C. Surgical.** Every changed line traces to the request. Match the existing style. Unrelated dead code → mention, do not delete. Clean up orphans your own change created (unused imports, variables, functions); what was there before is only reported. Do not remove a comment you do not understand, or code that looks unused, without approval.
 
@@ -54,7 +54,7 @@ The priority ladder, naming and shape rules: `refs/roles/implement/craft.md` § 
 
 ## Additions from other packs
 
-The ladder orders choices inside an approved task; it never removes a requirement, a test or a never-cut line. For lines 41-42 of the block the marker form is the one of `refs/roles/implement/close-task.md` § Shortcuts.
+The ladder orders choices inside an approved task; it never removes a requirement, a test or a never-cut line. Lines 41-42 of the block: mark a deferral as `refs/roles/implement/close-task.md` § Shortcuts says.
 
 <!-- vendored:begin id=pt-n11 src=DietrichGebert/ponytail@96608e078b2d5ea607c5c3b8b5a54d1c1fba6846:skills/ponytail/SKILL.md#L23-L44 licence=MIT -->
 ## The smallest complete change

@@ -21,5 +21,5 @@ Hand the change to its owner: code → `implement` · environment → `devops` �
 
 **Exceptions, both narrow.**
 - Step 1's suite may write the database the repo declares for tests alone, never one shared with development or production; none declared → the step does not run (`refs/roles/test/two-pass.md § Step 1 and the database`).
-- A bug repro case may be written and run on a copy under `.cm-tmp/{task_id}/repro/`; the real tree is never touched (`refs/roles/test/repro.md`); a `repro_request` from brainstorm is that case, run read-only as a `mode=script` command with its output returned verbatim.
+- A bug repro case runs on a copy, never the real tree (`refs/roles/test/repro.md`); a `repro_request` from brainstorm is that case, run read-only as a `mode=script` command with its output returned verbatim.
 - A mutation run: copy the files under test and their tests into `.cm-tmp/{task_id}/mutation/`, apply one mutation at a time to the copy, run the suite against the copy, report each surviving mutant as a finding, and delete the copy before returning; the working tree is never edited (Q-D11-a).

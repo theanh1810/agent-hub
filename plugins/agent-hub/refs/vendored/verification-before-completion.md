@@ -1,5 +1,5 @@
 # Verification before completion
-<Owner: rules/core.md § Routing>
+<Owner: rules/core.md § Four principles>
 <Read when: about to claim work done, fixed or passing>
 
 ---
@@ -7,7 +7,7 @@
 
 - "your human partner" means the user; an ask goes out as a blocking status, not a chat line (the ask-never-guess rule of rules/core.md).
 - Delegating to agents: a worker report is checked against the diff by the caller; no sub-agent is spawned by a worker.
-- General, for Verification before completion: Installing or fetching or cloning anything is out here (verification-0); Sub-agents are never spawned from this text (verification-1); No browser is opened for this text (verification-2); Writing outside `refs/artifact-layout.md` is out here (verification-3); `CLAUDE.md`, agents and skills are not edited from this text (verification-4); Searches go to scout (`recommend_scan[]`) (verification-5); Memory is claude-mem (verification-6).
+- General, for Verification before completion: Installing or fetching or cloning anything is out here (verification-0); Sub-agents are never spawned from this text (verification-1); No browser is opened for this text (verification-2); Writing outside `refs/artifact-layout.md` is out here (verification-3); `CLAUDE.md`, agents and skills are not edited from this text (verification-4); Searches stay with each role's own tools (verification-5); Memory is claude-mem (verification-6).
 
 ---
 <!-- vendored:begin id=sp-verification src=obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7:skills/verification-before-completion/SKILL.md#L6-L120 licence=MIT -->

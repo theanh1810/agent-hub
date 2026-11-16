@@ -33,9 +33,9 @@ Detection and questions ran on main thread (`commands/spec.md`); these are write
 
 | Input | From | What brainstorm writes |
 |---|---|---|
-| `spec_delta[]` | implement | the rule as a requirement or scenario in a delta under the change |
+| `spec_delta[]` | implement (`blocked_needs_spec`, gates.md table A) | the rule as a requirement or scenario in a delta under the change |
 | `ac_coverage[]` | test | the coverage note per scenario; one with no test stays visibly uncovered |
 | `spec_required_escalation` | implement or reviewer | a line in `design.md ## Decisions` saying the run needed a spec it lacked |
-| repaid `_debt.md` lines | implement's hotfix log | tick only after the user confirms the rule |
+| repaid `_debt.md` lines | implement's handoff (`## Changes / Plan`), read in `mode=spec-debt` | tick only after the user confirms the rule |
 
 A `spec_delta[]` stating an unconfirmed business rule is not written: `needs_user_input` with that one question; closeout waits.

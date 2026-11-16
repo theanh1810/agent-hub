@@ -1,5 +1,5 @@
 # Receiving code review
-<Owner: rules/core.md § Routing>
+<Owner: agents/implement.md § References>
 <Read when: implement starts a fix round, or brainstorm triages review findings or annexes>
 
 ---
@@ -8,6 +8,7 @@
 - Replying to review comments on GitHub (`gh api …/replies`) is not done by an agent: devops owns anything leaving the working tree.
 - "your human partner" means the user; "Fix 1-6" style answers arrive as the user answer in the brief, and an ask is a blocking status.
 - Committing and pushing the fix follows `refs/gates.md`, not the commit advice of this text.
+- RESPOND and push back go into the handoff (implement) or `dropped_findings[]` (brainstorm), with evidence; no message goes to the reviewer.
 - General, for Receiving code review: Installing or fetching or cloning anything is out here (receiving-0); Sub-agents are never spawned from this text (receiving-1); No browser is opened for this text (receiving-2); Writing outside `refs/artifact-layout.md` is out here (receiving-3); `CLAUDE.md`, agents and skills are not edited from this text (receiving-4); Searches go to scout (`recommend_scan[]`) (receiving-5); Memory is claude-mem (receiving-6).
 
 ---

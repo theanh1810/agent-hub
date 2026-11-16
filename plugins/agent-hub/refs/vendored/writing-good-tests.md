@@ -6,7 +6,7 @@
 ## What this ruleset overrides
 
 - The upstream phrase "your human partner" is the user here, and a question to them leaves as a blocking status, never a chat aside.
-- Layer choice and case ids follow the task's `test_cases[]`; where this text and those differ, they win.
+- Layer choice follows the task's `Test:` key and `refs/roles/test/cases.md`; where this text and those differ, they win.
 - The mock guidance below applies to unit-layer doubles only: an integration case in this fleet uses the real store.
 
 ---

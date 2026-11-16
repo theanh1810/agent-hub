@@ -1,5 +1,5 @@
 # Prototype: UI
-<Owner: rules/core.md § Routing>
+<Owner: refs/vendored/prototype.md>
 <Read when: the UI branch of a prototype is picked, in `mode=prototype`>
 
 <!-- owned:begin id=mp-prototype-ui-head -->

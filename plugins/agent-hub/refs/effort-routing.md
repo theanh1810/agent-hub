@@ -22,6 +22,32 @@ The one table of the ruleset that states a model; each agent file's frontmatter 
 
 `devops` is opus and is never lowered, except the closed allowlist of § Simple devops.
 
+## Tier
+
+Brainstorm scores every request it takes and returns `tier`; before it returns, and in L1, a spawn runs at L2 (§ Fallback). Eight factors, 0-5 each, one evidence line each (a value with none is an estimate and says so), recorded in the machine record as `task_score: {factors: {C: {value, evidence}, …}, score, tier}`.
+
+| Value | C Complexity | S Scope | R Risk | U Uncertainty |
+|---|---|---|---|---|
+| 0 | text, rename, typo | one line | almost no consequence | exactly what to change is known |
+| 1 | simple logic, one file | one file | a small UI fault | almost sure |
+| 2 | one module, clear logic | one module | a feature fault | a few files to read |
+| 3 | several modules, state or async | several modules | temporary user or data impact; a fleet rule that changes agent behaviour | needs investigation |
+| 4 | distributed, concurrency, performance | several services or repos | security, data consistency, production | several hypotheses |
+| 5 | architecture, many failure modes | the whole system, many repos | data loss, money, downtime | cause unknown |
+
+| Value | I Integration | D Data / state | O Operational | V Verification |
+|---|---|---|---|---|
+| 0 | none | stateless | the local tree only, `~/.claude` included | visible by eye |
+| 1 | one internal service | UI state | app code through the normal pipeline | lint, typecheck, `tools/check ruleset (package repo only)` |
+| 2 | DB or Redis | application state | build or staging config | unit test |
+| 3 | DB + cache + queue | persistent DB | CI/CD, Dockerfile, deploy config | integration |
+| 4 | several services + an external API | shared or distributed state | production infra, a customer host | concurrency or failure; or only a real agent run shows the behaviour |
+| 5 | a distributed ecosystem | money, identity, permissions | DB failover, cluster, network | production-like or load |
+
+Score = C + S + U + I + V + 1.5·R + 1.25·D + 1.25·O, at most 45. L0 [0, 8) · L1 [8, 19) · L2 [19, 28) · L3 [28, 36) · L4 [36, 45].
+
+**Security override.** On when security is named in the request or a factor's evidence line (whole word: `token` in "design token" is not security) and R ≥ 3 or D ≥ 4; brainstorm returns `security_override: true`. It allows the Codex diff review (`refs/roles/reviewer/second-opinion.md`); R ≥ 4 also adds one `reviewer mode=security` spawn beside `independent`.
+
 ## Effort per spawn
 
 Tier = the work tier L0-L4 of the request. The default is the effort a spawn carries when nothing below raises it.

@@ -1,5 +1,5 @@
 # Systematic debugging
-<Owner: rules/core.md § Routing>
+<Owner: refs/roles/brainstorm/root-cause.md>
 <Read when: brainstorm root-causes a bug>
 
 ---
@@ -9,6 +9,7 @@
 - Sibling scripts (`find-polluter.sh`) and the `.ts` example of the sibling texts are not shipped here; the technique is followed in words only.
 - "Discuss with your human partner" and "Ask for help" go out as a blocking status to the user, never as a chat line.
 - Reading code beyond `binding_scope` goes through scout via `recommend_scan[]`.
+- Steps that run code, add logging or reproduce (instrumentation, a failing test) are requested, never done by brainstorm: it returns `needs_repro` or designs an instrumentation task for implement (`refs/roles/brainstorm/root-cause.md`).
 - General, for Systematic debugging: Installing or fetching or cloning anything is out here (systematic-0); Sub-agents are never spawned from this text (systematic-1); No browser is opened for this text (systematic-2); Writing outside `refs/artifact-layout.md` is out here (systematic-3); `CLAUDE.md`, agents and skills are not edited from this text (systematic-4); Searches go to scout (`recommend_scan[]`) (systematic-5); Memory is claude-mem (systematic-6).
 
 ---

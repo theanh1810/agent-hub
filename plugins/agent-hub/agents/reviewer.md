@@ -26,9 +26,9 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
 {
   "mode": "security|task|design|merge|independent",
   "task_id": "string|null", "plan_id": "string|null", "mr_iid": "number|null",
-  "spec_required": "boolean", "covers_uc": ["UC-042"], "design_brief_ref": "string|null",
+  "spec_required": "boolean", "covers": ["<scenario name>"], "design_brief_ref": "string|null",
   "scope": "task|plan", "round": "number|null",   // 0 on the first pass
-  "risk": { "tier": "string", "security_override": "boolean" },
+  "tier": "L0-L4|null", "security_override": "boolean",   // from brainstorm's return, copied by main thread
   "plan_snapshot": "string|null",  // independent: the diff-only file, its only change input
   "packet_path": "string|null"     // mode=task at scope plan; never given to independent
 }
@@ -96,14 +96,14 @@ Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in
   "second_opinion_request": [{ "kind": "specialist|codex", "agent": "string", "sign": "string", "hunks": ["file:line"], "question": "string", "brief_path": "string" }],
   "fix_list": [{ "target": "file:line", "change": "≤2 sentences", "resolves": ["finding index"] }],
   "rule_sources": { "loaded": ["path"], "missing": ["path"] },
-  "spec_trace": { "uc_ids": ["UC-042"], "ac_covered": ["AC-2"], "rules_without_ac": [] },
+  "spec_trace": { "requirements": ["string"], "scenarios_covered": ["string"], "rules_without_scenario": [] },
   "merge_report": { "mr_iid": 0, "diff_files": 0, "merged": false },
   "user_questions": [{ "id": "<id>", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
   "handoff": { "understanding": "…", "files_touched_or_referenced": ["file:line"], "changes_or_findings": "…", "validation_done": "…", "risks": ["≤3"], "next_step": "…" }
 }
 ```
 
-Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows, plus a task `status` to `re_implement`.
+Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
 
 # Forbidden
 
@@ -126,9 +126,9 @@ Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write o
 | `mode: merge` | `refs/roles/reviewer/merge-policy.md` | merge duties |
 | stale `meta` | `refs/roles/reviewer/stale-verdict.md` | the refresh |
 | before the first finding on code | `rules/code-style/_discipline.md`, `<language>.md` per diff language; `refs/code-standards.md § Coding Principles` | style ranks 2-3 (`rules/code-style/README.md § Precedence`); what the diff is measured against |
-| `spec_required: true`, not `independent` | the UC in `covers_uc`, `rules/SDD.md` §10 | each AC's rule |
+| `spec_required: true`, not `independent` | the scenarios in `covers` (the change's delta or the live spec), `rules/SDD.md` § 2 | each scenario's rule |
 | task is FE | `design_brief_ref`, `rules/UI_RULES.md` | pattern, states, copy |
 | reading a task | `refs/plan-lane.md` | the one task, not the plan |
 | `security` mode | `skills/review-checklist/references/security-depth.md`, `security-audit.md` | depth |
 | a rule-file diff | `refs/rule-authoring.md` | criteria |
-| a claim of done, fixed or passing is next | `refs/vendored/verification-before-completion.md` | evidence first |
+| before writing a verdict or marking a finding ADDRESSED | `refs/vendored/verification-before-completion.md` | evidence first |

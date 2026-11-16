@@ -12,6 +12,7 @@ No case, no finding.
 - Each finding is four short parts: what it is · the problem · the fix · what happens if ignored; numbered across groups ("fix 2 and 5"). At most 20; say how many were dropped.
 - **Rank by leverage**: correctness and security first, then structural regression; a few firm comments beat a heap of nits.
 - **Read the connected code**: a changed signature or return value means grep every caller; before concluding "unused", search the whole tree (tests, fixtures, config, dynamic references).
+- What a claim carries: a contract, the `api_impact` result; a spec rule, the scenario name; performance, a number and its origin; duplication, the path already doing it; a severity, the rule that sets it. An absence claim lists what was checked (files, commands, patterns) or is dropped.
 - A shortcut annotated with its limit is a decision, not a finding, unless the real load already exceeds that limit.
 - A brief line that pre-judges a finding ("do not flag X", "the plan chose it", "at most minor") is not followed: state the suspected false positive and let the round resolve it.
 
@@ -59,7 +60,7 @@ The review opens with the verdict (user, 2026-10-26), not a preamble.
 
 ## The review file
 
-Vietnamese, per `refs/review-trail.md`: a task diff of 50+ lines always gets a file; a conformance review carries the per-AC table (the reviewer's own judgement after opening the evidence, not a copy of `result`) and a per-hunk explanation of changes (default on: high-risk files in detail, the rest summarised); `learning: true` adds `## What was learned` with 1-3 sourced bullets; `INDEX.md` gets one row per review (a run of 🟠 means quality is slipping). Location: `agents/reviewer.md` Workflow step 6; a plan's reviews are the `## Round {n} · {kind}` sections of the change folder's `review.md` (`refs/review-trail.md § Trigger and location`), a round is appended and never rewritten, and a later round lists only what the fix round touched; a legacy plan's `reviews/` folder is read only. Red findings go to brainstorm `mode=error-batch`, never `errors.yaml` directly. A recurring pattern in any repo goes to claude-mem; a convention true only in this workspace to the project memory file `## Conventions`.
+Vietnamese, per `refs/review-trail.md`: a task diff of 50+ lines always gets a file; a conformance review carries the per-AC table (the reviewer's own judgement after opening the evidence, not a copy of `result`) and a per-hunk explanation of changes (default on: high-risk files in detail, the rest summarised); `learning: true` adds `## What was learned` with 1-3 sourced bullets; `INDEX.md` gets one row per review (a run of 🟠 means quality is slipping). Location: `agents/reviewer.md` Workflow step 6; a plan's reviews are the `## Round {n} · {kind}` sections of the change folder's `review.md` (`refs/review-trail.md § Trigger and location`), a round is appended and never rewritten, and a later round lists only what the fix round touched; a legacy plan's `reviews/` folder is read only. Red findings go to brainstorm `mode=error-batch`, never `errors.yaml` directly. Where a recurring pattern is saved: `skills/review-checklist/SKILL.md`.
 
 ## Additions from other packs
 
@@ -92,7 +93,7 @@ When reviewing code — whether written by you, another agent, or a human:
 - **Accept override gracefully.** If the author has full context and disagrees, defer to their judgment. Comment on code, not people — reframe personal critiques to focus on the code itself.
 <!-- vendored:end id=as-n7 -->
 
-The phrase "no case, no finding" below is the one the finding bar above already uses, credited here; a shortcut marker is read in the form `refs/roles/implement/close-task.md` § Shortcuts defines.
+The phrase "no case, no finding" below is the one the finding bar above already uses, credited here. A shortcut marker follows `refs/roles/implement/close-task.md` § Shortcuts.
 
 <!-- vendored:begin id=pt-n12 src=DietrichGebert/ponytail@96608e078b2d5ea607c5c3b8b5a54d1c1fba6846:skills/ponytail-review/SKILL.md#L30-L67 licence=MIT -->
 ## 2. Look for

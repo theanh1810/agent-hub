@@ -4,7 +4,7 @@ argument-hint: [what the next session should do]
 ---
 
 # /handoff
-<Owner: rules/core.md § Routing>
+<Owner: the user, by `/handoff`>
 <Read when: the user types `/handoff`>
 
 Write a handoff for the next session.
@@ -23,9 +23,9 @@ Write a handoff for the next session.
 - The note stays in the OS temp directory as above; the upstream sentence about the temporary directory is the same rule, and the steps above win on any difference.
 - "Skills" in the suggested-skills section means this plugin's skills and the vendored texts under `refs/vendored/`.
 - Install, fetch, update or clone steps: not followed.
-- Sub-agent or browser steps: not followed.
-- Files outside the artifact layout: not written.
-- Searches: scout via `recommend_scan[]`.
+- Browser steps: not followed; a background delegation is step 5, run by main thread.
+- Files: only the note of step 1.
+- Searches: none; the note points to existing records.
 - Memory store: claude-mem.
 - Edits to `CLAUDE.md`, agents or skills: never made.
 - Skill tool calls: read the vendored file of that name instead.

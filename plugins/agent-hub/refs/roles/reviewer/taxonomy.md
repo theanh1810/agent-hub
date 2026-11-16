@@ -87,7 +87,7 @@ Violations of `rules/SDD.md` §4: no quick-info table · a technical term with n
 
 ## `result_write_back` — 🟠 major — `refs/closeout.md § Recording What a Change Did`: `status: done` with `result: null`, a `result` with no `changes[]` on a task that touched code, a `changes[]` entry with an empty `cost`, or a status disagreeing between the task record and `plan.<lang>.md`, or a finished task missing a `result.ac_check` entry for one of its acceptance criteria, or holding `met: true` with no `evidence`
 
-A task at `status: done` with `result: null` · a `result` missing `changes[]` on a task that touched code · an empty `cost` · a status disagreeing between the task record (`refs/plan-files.md`) and `plan.<lang>.md` outside a wave whose `wave_commit` has not run (D20) · a finished task (`reviewing` or `done`) missing an `ac_check` entry for an acceptance criterion, or `met: true` with no `evidence`. Per `refs/closeout.md § Recording What a Change Did` a result with commits and file names but no before/after is a receipt; an empty `cost` means the trade-off was never considered.
+A task ticked in `tasks.md` whose `Done when:` no command in the handoff shows met · a meaningful change whose handoff has no before/after or an empty cost. Per `refs/closeout.md § What every meaningful change answers` a result with commits and file names but no before/after is a receipt; an empty cost means the trade-off was never considered.
 
 An `ac_check` entry whose `met: true` the diff contradicts (the cited line does not hold the change, or a `tc_id` has no exit-0 row in `result.commands[]`), and an entry with `met: false`, are filed under `prd_compliance` naming the AC id at 🟠 or above: only 🟡 passes the final gate (`agents/reviewer.md` § Severity).
 

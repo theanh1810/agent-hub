@@ -10,7 +10,7 @@ Every code change leaves a readable trace, including when there is no plan.
 
 | Kind of work | Recorded in |
 |---|---|
-| A task of an L3 plan | its checkbox in `{plan_dir}/tasks.md`, ticked by implement when the task closes, the commit SHA beside it; the six answers below in the commit body (`templates/commit/EXAMPLE-commit.md`) |
+| A task of an L3 plan | its checkbox in `{plan_dir}/tasks.md`, ticked by implement when the task closes, its commit SHA in the handoff; the six answers below in the commit body (`templates/commit/EXAMPLE-commit.md`) |
 | L1, L2, L-cfg (no plan) | the adhoc record (the adhoc row of `refs/artifact-layout.md § Where writing is allowed`; template `templates/adhoc/adhoc-record-template.md`) |
 | Any diff of 50 lines or more | plus a review section in `review.md` (`refs/review-trail.md`) |
 
@@ -42,10 +42,10 @@ A run with a diff is not finished when the code works: four artefacts went stale
 | # | Step | Command / target | Why the order |
 |---|---|---|---|
 | 1 | Reindex GitNexus | `mcp__gitnexus__detect_changes(scope='unstaged')`, then `gitnexus analyze --force --skip-skills --index-only` in each sub-repo's git root; cross-repo: `mcp__gitnexus__group_sync`. A diff touching only `~/.claude` records `n/a - ~/.claude is never indexed (skills/gitnexus-flow Rule 2)` | Below cites symbols |
-| 2 | Verify the diff is the planned diff | `detect_changes` against the union of the `Files:` of `tasks.md` (no plan: `binding_scope.files_allowed[]`); `unplanned_paths` = changed paths minus those minus implement's `baseline.dirty_paths`. Also `agent-hub secret-scan {plan_dir}/`: exit 1 blocks closeout until redacted; the exit goes under `## Validation`. A diff touching a rule file also runs `tools/check ruleset (package repo only)`; its last line is `ruleset_gate`, else `n/a - no rule file in the diff`; anything but N/N is not done. In an L3 run the last command builds the review packet: `agent-hub review-packet {plan_dir} --round {round} --diff-only-out .cm-tmp/{plan_id}-r{round}-independent/diff-r{round}.md`; a fix round's re-run adds `--base-dir ~/.claude-backups/{plan_id}/fix-r{round}/`, the copies the fix-round spawn took of its `fix_list[].files[]` before editing; exit 1 goes to the reviewer, exit 2 fails closeout | Unnamed files are scope creep |
-| 3 | Verify the records are written | every task at done carries its tick and SHA (§ Recording What a Change Did); an `accepted_partial` test (`refs/error-loop.md`) does not stop the run closing. A gap: write it now and report it | Checks, not writes |
-| 4 | Sync the spec (when `spec_required: true`) | every `spec_delta[]` is a delta under `{plan_dir}/specs/`, and a repaid line of the spec-debt file is ticked. In L3 the merge is `openspec archive <change> --yes`, run once, after the user's `Approve` at the final gate and never before it (fix rounds still write into the change folder); other lanes record the delta as `rules/SDD.md` says | After step 3 |
-| 5 | Update memory, then clean up | durable outcomes only to claude-mem (below) and the project memory file (`skills/context-memory/SKILL.md` § Save trigger; in `~/.claude`, the harness auto-memory dir, one fact per file plus its index line, permission prompt kept); drop the run's task database with `task-db.sh drop <project> <task>` (`refs/local-postgres.md`); then the cleanup gate and the closeout and worktree sweeps of `refs/artifact-layout.md § The cleanup gate`, unasked; a run with no plan is swept after its gate | Memory last: what shipped |
+| 2 | Verify the diff is the planned diff | `detect_changes` against the union of the `Files:` of `tasks.md` (no plan: `binding_scope.files_allowed[]`); `unplanned_paths` = changed paths minus those minus implement's `baseline.dirty_paths`. Also `agent-hub secret-scan {plan_dir}/`: exit 1 blocks closeout until redacted; the exit goes under `## Validation`. A diff touching a rule file also runs `tools/check ruleset (package repo only)`; its last line is `ruleset_gate`, else `n/a - no rule file in the diff`; anything but N/N is not done. In an L3 run it also runs `agent-hub check plan <change-dir> --stamped` (a stale stamp: the scope moved after approval, back to the plan gate), and last builds the review packet: `agent-hub review-packet {plan_dir} --round {round} --base-ref <target branch> --diff-only-out .cm-tmp/{plan_id}-r{round}-independent/diff-r{round}.md`; a fix round's re-run adds `--base-dir ~/.claude-backups/{plan_id}/fix-r{round}/`, the copies the fix-round spawn took of its `fix_list[].files[]` before editing; exit 1 goes to the reviewer, exit 2 fails closeout | Unnamed files are scope creep |
+| 3 | Verify the records are written | every finished task is ticked and its commit SHA is in a handoff (§ Recording What a Change Did); an `accepted_partial` test (`refs/error-loop.md`) does not stop the run closing. A gap: write it now and report it | Checks, not writes |
+| 4 | Sync the spec (when `spec_required: true`) | a business rule found mid-run already went to brainstorm as `blocked_needs_spec` and sits in the change's delta; a hotfix's repaid spec-debt lines are listed under `## Changes / Plan` for brainstorm to tick. The archive is main thread's, after the final-gate `Approve` (`refs/plan-lane.md § Close`) | After step 3 |
+| 5 | Update memory, then clean up | durable outcomes only to claude-mem (below) and the project memory file (`skills/context-memory/SKILL.md` § Save trigger; in `~/.claude`, the harness auto-memory dir, one fact per file plus its index line, permission prompt kept); drop the run's task database with `task-db.sh drop <project> <task>` (`plugins/agent-hub-local-services/refs/local-postgres.md`); then the cleanup gate and the closeout and worktree sweeps of `refs/artifact-layout.md § The cleanup gate`, unasked; a run with no plan is swept after its gate | Memory last: what shipped |
 
 Steps 1-3 run on every run with a diff; step 4 when `spec_required: true`; step 5's memory half only on a durable outcome, its cleanup half always.
 
@@ -79,14 +79,14 @@ closeout:
   diff_matches_plan: true        # false: unplanned_paths lists them
   unplanned_paths: []
   ruleset_gate:   "28/28 checks passed"  # last line of the gate, or "n/a - no rule file in the diff"
-  plan_written_back: true        # every done task ticked with its SHA (step 3)
+  plan_written_back: true        # every finished task ticked, its SHA in the handoff (step 3)
   spec_synced:    "2 deltas under specs/, archive owed after Approve"  # or null when spec_required is false
   memory:         ["<slug>", "promote? <subject>"]  # or [] with memory_skip_reason
   memory_skip_reason: null
   cleanup:        "deleted 5 temp files (41 MB), kept 1 at .cm-tmp/W2-T3 (test needs_user_input) | worktrees: removed 3, kept 1 (uncommitted:2)"
 ```
 
-- **Reviewer**: a missing or false field (a `ruleset_gate` short of N/N included) is `category: closeout_incomplete`, 🟠; `plan_written_back: false` beside a done task is 🔴.
+- **Main thread** checks the block before the final gate: a missing or false field (a `ruleset_gate` short of N/N included) re-spawns implement for the closeout; `reviewer mode=task`, when a brief names it, files it as `category: closeout_incomplete`, 🟠.
 - **Cannot verify**: the reviewer lists what the diff could not prove; each is resolved or named under `Risk`.
 - **Main thread** refuses a final reporting a completed diff with no `closeout` block.
 - **Auditor** counts `closeout_complete / runs_with_a_diff` per window; below 0.8 is the red flag `closeout_skipped`.

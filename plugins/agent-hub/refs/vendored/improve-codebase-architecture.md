@@ -1,5 +1,5 @@
 # Improve Codebase Architecture
-<Owner: rules/core.md § Routing>
+<Owner: refs/roles/brainstorm/solution-bar.md>
 <Read when: brainstorm, on a refactor or architecture class of work>
 
 <!-- owned:begin id=mp-improve-arch-head -->

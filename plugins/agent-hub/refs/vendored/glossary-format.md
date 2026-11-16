@@ -1,5 +1,5 @@
 # Glossary Format
-<Owner: rules/core.md § Routing>
+<Owner: refs/vendored/domain-modeling.md>
 <Read when: brainstorm, when writing or editing the project glossary (`refs/vendored/domain-modeling.md`)>
 
 <!-- owned:begin id=mp-glossary-format-head -->

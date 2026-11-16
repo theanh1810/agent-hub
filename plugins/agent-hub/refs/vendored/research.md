@@ -1,5 +1,5 @@
 # Research
-<Owner: rules/core.md § Routing>
+<Owner: refs/roles/brainstorm/research.md>
 <Read when: brainstorm, Phases 3-4>
 
 <!-- owned:begin id=mp-research-head -->

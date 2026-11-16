@@ -62,10 +62,10 @@ It runs `openspec validate <change> --strict` when the `openspec` binary is on P
 1. every task has `Files:`, `Covers:`, `Done when:` and `Test:`;
 2. every `Covers:` scenario exists in the deltas or the live specs;
 3. every task id appears in `plan.vi.md` and no id there is missing from `tasks.md`;
-4. the approval stamp is present and current (skipped until the stamp is written);
+4. the approval stamp is current: before the gate an absent stamp prints `PENDING 4 not stamped yet` and does not fail; with `--stamped` (main thread, before each wave and at closeout) an absent or stale stamp fails;
 5. every task block of `plan.vi.md` holds the `#### Dữ liệu và màn hình bị ảnh hưởng` heading.
 
-A FAIL goes back to brainstorm, which fixes the named file and runs the command again. Never edit a check to pass. The section closes with the command `agent-hub check plan <change-dir>` and its pass line `plan-check: 5/5 passed`, exit 0.
+A FAIL goes back to brainstorm, which fixes the named file and runs the command again. Never edit a check to pass. The section closes with the command `agent-hub check plan <change-dir>` and its pass line `plan-check: 4/4 passed, stamp pending` before the gate (`plan-check: 5/5 passed` once stamped), exit 0.
 
 ## Approval stamp
 

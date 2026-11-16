@@ -1,5 +1,5 @@
 # Writing for agents
-<Owner: rules/core.md § Routing>
+<Owner: refs/rule-authoring.md>
 <Read when: writing a brief for a subagent, or editing a rule, agent or skill file>
 
 ---

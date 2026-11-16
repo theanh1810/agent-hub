@@ -86,4 +86,4 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
 | `doc_sources[]` is set | `refs/roles/scout/documents.md` |
 | a gap or failed command | `rules/core.md § Ask, never guess`, `§ No invented rule` |
 | output or handoff | `refs/artifact-layout.md § Ephemeral output`, `§ The cleanup gate` |
-| about to claim work done, fixed or passing | `refs/vendored/verification-before-completion.md` |
+| before reporting a sub-question answered or a path absent | `refs/vendored/verification-before-completion.md` |

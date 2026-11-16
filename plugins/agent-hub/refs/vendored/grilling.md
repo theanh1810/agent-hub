@@ -1,5 +1,5 @@
 # Grilling
-<Owner: rules/core.md § Routing>
+<Owner: refs/roles/brainstorm/intake.md>
 <Read when: brainstorm, on complex work or with several decisions open (the clarify gate)>
 
 <!-- owned:begin id=mp-grilling-head -->

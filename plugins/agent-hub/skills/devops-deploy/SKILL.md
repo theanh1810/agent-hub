@@ -71,7 +71,7 @@ Forbidden: paraphrasing lines, dropping timestamps, inlining more than 200 lines
 |---|---|
 | "This migration or restart is obviously needed, I'll just do it" | A step the plan does not name is a plan change |
 | "rsync exited 0, so it deployed" | Exit 0 is not evidence; show the host's SHA and proof the new build serves |
-| "Rollback is written down, that is enough" | A rollback never run on this host is a plan, not a guarantee |
+| "Rollback is written down, that is enough" | Unrun on this host, it is untested (`references/release.md`) |
 | "I remember this host's docroot" | Re-read SERVER-INFO.md every run; memory overwrote the wrong directory once |
 
 ## Verification

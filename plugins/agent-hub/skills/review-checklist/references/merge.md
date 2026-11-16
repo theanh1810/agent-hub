@@ -124,7 +124,7 @@ The reviewer's handback (verdict, `findings[]`, summary text) goes to one devops
      ```
    - **`needs_changes`**: leave the MR open, the notes and the summary note above posted by devops with `save_note`, route to `implement` with `fix_list[]`. Do NOT merge. In a plan, implement commits that fix as one small commit of its own on the plan branch, its message naming the review finding ids it resolves; a commit resolving a merge conflict is allowed the same way.
    - **`blocking`**: as `needs_changes`, marked `blocking`; reroute to `brainstorm` if the root cause is unclear (architectural concern), else to `implement`.
-9. **After merge** (devops, after the merge): verify the target branch updated (`mcp__mcp_gitlab__list_commits`); the source branch is deleted (MR setting); set each task of the merged plan to `status: done` in the task record (`refs/plan-files.md`) and `plan.<lang>.md`, with the filled `result` block in the task record only (reviewer writes only `status` in the mirror; the `Result` block is the `wave_commit` spawn's, `refs/closeout.md § The result in the mirror`); trigger devops if `target=main` AND auto-deploy is configured (project `AGENTS.md`).
+9. **After merge** (devops, after the merge): verify the target branch updated (`mcp__mcp_gitlab__list_commits`); the source branch is deleted (MR setting); trigger devops if `target=main` AND auto-deploy is configured (project `AGENTS.md`).
 
 ### Severity
 
