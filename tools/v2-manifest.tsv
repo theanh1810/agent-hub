@@ -275,3 +275,15 @@ tools/v2-manifest.tsv	NEW	this build	A
 .gitignore	PORT	.gitignore	A
 .secret-scan-allow	PORT	.secret-scan-allow	A
 .github/workflows/ci.yml	PORT+EDIT	.github/workflows/ci.yml	B
+tests/tools/test_store_checks.py	NEW	blueprint 3.4	M1
+tools/store_checks.py	NEW	blueprint 3.4	M1
+tests/scripts/fixtures/store_match/antd_repo/package.json	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/catalog.yaml	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/empty_repo/README.md	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/laravel_repo/artisan	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/laravel_repo/composer.json	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/mono_repo/package.json	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/mono_repo/packages/web/package.json	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/mono_repo/packages/web/src/a.txt	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/ts_repo/tsconfig.json	NEW	blueprint 5 row M	M1
+tests/scripts/fixtures/store_match/wp_repo/demo.php	NEW	blueprint 5 row M	M1
