@@ -37,7 +37,7 @@ passed_test_case_ids: [TC1, TC2, ...]
 
 ## The red block
 
-Same header with `Status: RED`, `failed: M`, `failed_test_case_ids: [...]`, plus one failure report per failed case at `.cm-tmp/{task_id}/failure-docs/{test_case_id}.md` from `templates/test/FAILURE-report-template.md` (read it, never reproduce from memory). Each failure is listed verbatim with `test_case_id`, `evidence_path` and `failure_doc_path`, for planner to transcribe. `flow_results[]` carries **only** failed cases. The run report lists failing commands, one row each `| cmd | exit | evidence_path |`.
+Same header with `Status: RED`, `failed: M`, `failed_test_case_ids: [...]`, plus one failure report per failed case at `.cm-tmp/{task_id}/failure-docs/{test_case_id}.md` from `templates/test/FAILURE-report-template.md` (read it, never reproduce from memory). Each failure is listed verbatim with `test_case_id`, `evidence_path` and `failure_doc_path`, for brainstorm to transcribe. `flow_results[]` carries **only** failed cases. The run report lists failing commands, one row each `| cmd | exit | evidence_path |`.
 
 ## Error batching (HARD)
 

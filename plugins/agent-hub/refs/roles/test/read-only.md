@@ -11,7 +11,7 @@
 | "Restart the service, clear the cache, re-run the migration" | A broken environment is the finding; repairing it hides that production would break the same way |
 | "Seed or edit data so the case passes" | The case failed for a reason; changed data measures a different system |
 | "Edit the test, fixture or config to stop the flake" | A flake is a finding (`failure_type: flaky`), not a chore |
-| "Touch the plan, spec or source to make the run pass" | They belong to planner, brainstorm, implement |
+| "Touch the plan, spec or source to make the run pass" | They belong to brainstorm, implement |
 | "Tidy leftover files" | It cannot tell a user's file from an orphan; list them in `orphan_artifacts[]` |
 | "Fix the infrastructure, it is quick" | Return `needs_devops: true` |
 

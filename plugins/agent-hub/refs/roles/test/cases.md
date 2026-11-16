@@ -114,7 +114,7 @@ On an `integration` or `contract` case calling a route, `api_endpoints` is requi
 
 An `e2e` or component case on a screen task carries `states: [state]` and `themes: [light|dark]`, the states and themes it checks (§ Screen states). `state_waivers[]` sits beside `test_cases[]`, never inside, for the same reason as `case_kind_waivers[]`.
 
-A step of a browser case whose correct outcome shows nothing on the page, in the network or in the URL starts with `[no-effect] `; the test agent then skips the effect rule and the disabled and covered part of the actionability gate for that step (a non-unique target still fails: `skills/testing-e2e/references/browser.md` step 4). Planner writes the prefix only where the expected result says nothing changes.
+A step of a browser case whose correct outcome shows nothing on the page, in the network or in the URL starts with `[no-effect] `; the test agent then skips the effect rule and the disabled and covered part of the actionability gate for that step (a non-unique target still fails: `skills/testing-e2e/references/browser.md` step 4). The test role writes the prefix only where the expected result says nothing changes.
 
 ## Exemptions
 

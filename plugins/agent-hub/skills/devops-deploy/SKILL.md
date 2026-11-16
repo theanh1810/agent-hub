@@ -34,10 +34,10 @@ Procedure for the `devops` agent: idempotent, gated, observable.
 
 ## Workflow
 
-1. **Bootstrap** (`agent-bootstrap`): claude-mem outage patterns and `mcp__gitnexus__detect_changes` to compare the deploy scope with the git diff.
+1. **Bootstrap** (`refs/bootstrap.md`): claude-mem outage patterns and `mcp__gitnexus__detect_changes` to compare the deploy scope with the git diff.
 2. **Read SERVER-INFO.md** (`{workspace_root}/docs/devops/SERVER-INFO.md`, `refs/artifact-layout.md § Where the workspace root is`) every run, MANDATORY. Missing → block, propose the template copy from `${CLAUDE_PLUGIN_ROOT}/templates/SERVER-INFO.md`, return `needs_user_input` asking for hostnames, SSH, CI, log paths, monitoring and vault refs.
 3. **Preflight**: read `AGENTS.md`; verify the environment (docker, kubectl, permissions, resources); check the six groups of `skills/devops-deploy/references/release.md`; cite SERVER-INFO §N for every command.
-4. **Approval gate**: return `needs_approval`; **main thread** surfaces it (`refs/gates.md § Gate procedures`), never orchestrator, and devops never pauses to ask by itself. Gates: `requires_approval` or `devops_security_sensitive`; `production` with `requires_approval`; mobile `track='external'` or `'production'`.
+4. **Approval gate**: return `needs_approval`; **main thread** surfaces it (`refs/gates.md § Gate procedures`), and devops never pauses to ask by itself. Gates: `requires_approval` or `devops_security_sensitive`; `production` with `requires_approval`; mobile `track='external'` or `'production'`.
 5. **Execute**: idempotent commands, atomic operations, following `task_definition.verification`.
 6. **Verify**: health checks, resource allocation, pipeline status; after a release, the first-hour checks in `skills/devops-deploy/references/release.md`.
 7. **Self-critique**: everything healthy, no orphans, usage within limits, idempotency and rollback verified.

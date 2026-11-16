@@ -9,7 +9,7 @@ Two parts — the plan/spec cases, then 5-10 special cases test predicts; a red 
 
 ## When
 
-Every run that tests a change: the plan-scope run of the final review gate (`refs/roles/orchestrator/gates.md`), and a run with no plan. Inside an error loop it invents nothing: beside part (a), it re-runs the exploratory cases of the run that went red as `refs/roles/test/retest-scope.md` states (only the major ones), so the loop measures one fixed list.
+Every run that tests a change: the plan-scope run of the final review gate (`refs/gates.md`), and a run with no plan. Inside an error loop it invents nothing: beside part (a), it re-runs the exploratory cases of the run that went red as `refs/roles/test/retest-scope.md` states (only the major ones), so the loop measures one fixed list.
 
 ## Choosing 5-10
 
@@ -31,8 +31,8 @@ A case is a shell command. A case that changes a file runs on a copy under `.cm-
 
 ## Results
 
-- **Red, major** (a crash, data loss, security hole or access block): listed verbatim in the report and the `## Round {n} · explore` section of `{plan_dir}/review.md`; brainstorm `mode=error-batch` records it in `errors.yaml` with `source: test-explore` (`refs/roles/brainstorm/error-batch.md`). Gate `RED`; it enters the error loop and counts toward the cap of 2 (`refs/roles/orchestrator/error-loop.md`).
+- **Red, major** (a crash, data loss, security hole or access block): listed verbatim in the report and the `## Round {n} · explore` section of `{plan_dir}/review.md`; brainstorm `mode=error-batch` records it in `errors.yaml` with `source: test-explore` (`refs/roles/brainstorm/error-batch.md`). Gate `RED`; it enters the error loop and counts toward the cap of 2 (`refs/error-loop.md`).
 - **Red, minor** (any other failure): listed verbatim with `severity: minor` in the report and the `## Round {n} · explore` section of `{plan_dir}/review.md`; brainstorm `mode=error-batch` records it into `deferred_errors[]` (the ledger). Gate unchanged; it opens no fix round and is outside the cap.
 - **Green**: recorded, nothing more.
 - **Suspected**: a probe the system accepted where no recorded rule says whether it should. Not red, not in `errors.yaml`, outside the loop cap; listed under `## Suspected defect, needs confirmation`; the run returns `needs_user_input`, one question per case, options `Is a defect` · `Allowed`; the answer becomes the case's standard (`refs/business-rule-testing.md § Suspected-defect report`).
-- All of these go in `exploratory_cases[]` and the `## Round {n} · explore` section of `{plan_dir}/review.md` (images that must outlive the run go to `{plan_dir}/evidence/`; a legacy plan keeps its `explore-r{round}.md` or `{wave_id}-explore.md`, read only), in Vietnamese, with each case's outcome also written into the task's `result` in `plan.yaml`; with no plan, a `## Exploratory cases` section of the adhoc record. The user does not approve them first, and none enters the plan's `test_cases[]`; a case worth keeping is proposed in `missing_test_cases[]`.
+- All of these go in `exploratory_cases[]` and the `## Round {n} · explore` section of `{plan_dir}/review.md` (images that must outlive the run go to `{plan_dir}/evidence/`; a legacy plan keeps its `explore-r{round}.md` or `{wave_id}-explore.md`, read only), in Vietnamese, with each case's outcome also written into the task's `result` in its task record (`refs/plan-lane.md`); with no plan, a `## Exploratory cases` section of the adhoc record. The user does not approve them first, and none enters the plan's `test_cases[]`; a case worth keeping is proposed in `missing_test_cases[]`.

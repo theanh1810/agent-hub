@@ -15,7 +15,7 @@ Run each case as a real user would: open the app, act, follow what the act cause
 | **4. FE performance** | no frozen input, no layout shift on data arrival, lists hold at real row counts; capture Web Vitals when the task touches a rendering path |
 | **5. Request** | method, URL, headers and the body the FE built, against the contract. Every parameter the task added is checked in that body: the value arrives through the real caller, not only on the callee (wiring) |
 | **6. Backend** | status **and** body, error envelope, timing; where the plan gives a log path or health endpoint, confirm the server did the work |
-| **7. Data** | the persisted state: read back by the plan's query or API; correct, and singular (a retry did not write twice). A `local_validation` case's read-only SQL runs here, including each defence's fired-count (`refs/roles/planner/test-cases.md § Lessons that bind every plan`, row 3). SQL is read-only; a shared or remote database is `needs_user_input` first |
+| **7. Data** | the persisted state: read back by the plan's query or API; correct, and singular (a retry did not write twice). A `local_validation` case's read-only SQL runs here, including each defence's fired-count (`refs/roles/test/cases.md § Lessons that bind every plan`, row 3). SQL is read-only; a shared or remote database is `needs_user_input` first |
 | **8. Back to UI** | what the API returned is what the screen shows, in the right place and format. The stage most often skipped |
 
 A failure names the failed stage. Behaviour right but no feedback (no loading, a jerk) is still a failure.
@@ -32,7 +32,7 @@ HTTP 200 with a wrong body is a failure.
 
 ## Cross-task journey
 
-A plan has one test task in the wave before closeout; its `depends_on` names every implement task but closeout, and its cases are the pass-2 flows (`refs/roles/planner/dag.md § Cross-task journey`). Run them in **one browser session**, no reload, re-login or fresh fixture between surfaces (a reset hides the hand-off under test).
+A plan has one test task in the wave before closeout; its `depends_on` names every implement task but closeout, and its cases are the pass-2 flows. Run them in **one browser session**, no reload, re-login or fresh fixture between surfaces (a reset hides the hand-off under test).
 
 1. Evidence per step: screenshot, network entries since the previous step, stages observed. A step without evidence is not observed.
 2. Attribute a failure to **the task whose surface broke first** (the `depends_on` task owning the element, route or write where the first wrong observation appeared), named in the failure doc.

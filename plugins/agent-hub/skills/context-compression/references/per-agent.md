@@ -46,7 +46,6 @@ for each block in context:
 
 | Agent | Expected drop ratio |
 |---|---|
-| orchestrator | 40-60% — routing chatter is noise |
 | brainstorm | 20-30% — narration drops, findings stay |
 | scout | 30-40% — only patterns + file:line survive |
 | implement | 30-50% — drop "thinking aloud", keep diff + test result |
@@ -76,8 +75,8 @@ At the start of every tool turn: filter (Step 1), check context fill, pick a mod
 |---|---|
 | <50% | filter only; no Caveman/context-mode |
 | 50-70% | filter + Caveman `lite` on internal narration + compress (run bare) `git log/status`, build/test/lint logs, kubectl/docker logs |
-| 70-85% | filter aggressive (+10 pts drop ratio) + Caveman `full` on prose + sandbox all raw outputs to `{workspace_root}/.cm-tmp/{task_id}/<job>.out` (§19.2) and cite the path; never inline >30 lines; drop the prior agent's full handoff, keep its summary line + path |
-| >85% | Emergency closeout: filter to the bare keep-list; write the handoff summary into the task's `result` in its task record (§20, `refs/plan-files.md`), the mirror carrying `status` and the `Result` block rebuilt from it (`refs/closeout.md § The result in the mirror`); `{plan_dir}/` holds no file beyond the plan files (§19.1); raw output stays in `.cm-tmp/{task_id}/`; save to project memory (context-memory §Project memory); return a short status and recommend a fresh session. `test` instead returns `in_progress` with `progress.yaml` and `remaining_test_case_ids[]` (`refs/roles/test/resume.md`) and writes no plan |
+| 70-85% | filter aggressive (+10 pts drop ratio) + Caveman `full` on prose + sandbox all raw outputs to `{workspace_root}/.cm-tmp/{task_id}/<job>.out` (`refs/artifact-layout.md § Ephemeral output`) and cite the path; never inline >30 lines; drop the prior agent's full handoff, keep its summary line + path |
+| >85% | Emergency closeout: filter to the bare keep-list; write the handoff summary into the task's `result` in its task record (§20, `refs/plan-files.md`), the mirror carrying `status` and the `Result` block rebuilt from it (`refs/closeout.md § The result in the mirror`); `{plan_dir}/` holds no file beyond the plan files (`refs/artifact-layout.md § Where writing is allowed`); raw output stays in `.cm-tmp/{task_id}/`; save to project memory (context-memory §Project memory); return a short status and recommend a fresh session. `test` instead returns `in_progress` with `progress.yaml` and `remaining_test_case_ids[]` (`refs/roles/test/resume.md`) and writes no plan |
 
 Fill is each agent's own reading of its window; nothing upstream reports it, so "context was fine" with no filter pass is a guess. Not optional past 70%.
 
@@ -96,7 +95,7 @@ Definitions: the `caveman` plugin skill § Intensity. This skill decides only wh
 
 ## What each agent must never trim
 
-Each `agents/<agent>.md` carries that role's never-trim list beside its pointer to this skill (§ Artifact layout for every agent, § Boundaries & safety for `orchestrator`); that list is the authority and this skill keeps no copy.
+Each `agents/<agent>.md` carries that role's never-trim list beside its pointer to this skill (§ Artifact layout for every agent); that list is the authority and this skill keeps no copy.
 
 ## Memory hygiene
 

@@ -20,7 +20,7 @@ The severity in each heading is that section's; `agents/reviewer.md § Severity`
 
 ## `handoff_incomplete` — blocking — the upstream agent's output lacks the top-level `handoff`, or one of the six sub-fields `rules/core.md § Handoff contract` defines
 
-Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing fields named. Skip for orchestrator routing JSON and a gate status such as `needs_user_input`.
+Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing fields named. Skip for a gate status such as `needs_user_input`.
 
 ## `pattern_violation` — blocking — implement edited ≥10 lines of real logic and cited no `pattern_reference`, or one that does not exist, or one that is unrelated
 
@@ -106,12 +106,12 @@ No push hook exists (step 1 is the only reindex): a handoff citing a hook for an
 
 ## `artifact_litter` — 🟠 major — the last net for `refs/artifact-layout.md`, four signals, read against `refs/artifact-layout.md § Where writing is allowed` rather than judged from memory. Also that `.cm-tmp/` and any `~/.claude-backups/{task_id}` were cleaned
 
-1. A new file outside the §19.1 table (read the table).
-2. An image, log or dump under `docs/changes/**`, at a **sub-repo root**, or at `{workspace_root}` outside the folders §19.1 lists. Two different places: the first is inside the code, the second one level above.
+1. A new file outside the `refs/artifact-layout.md § Where writing is allowed` table (read the table).
+2. An image, log or dump under `docs/changes/**`, at a **sub-repo root**, or at `{workspace_root}` outside the folders that table lists. Two different places: the first is inside the code, the second one level above.
 3. A filename containing `$`, `{`, `}`, or shaped like `test-N` / `screenshot-N`.
-4. A **new** `plan_id`, or the `{slug}` of `docs/brainstorm/` or `docs/changes/adhoc/`, with no repo prefix (§19.0 *Paths stay flat*). Existing `plan_id`s are never renamed: flagging one is a false positive.
+4. A **new** `plan_id`, or the `{slug}` of `docs/brainstorm/` or `docs/changes/adhoc/`, with no repo prefix (`refs/artifact-layout.md § Where the workspace root is`, *Paths stay flat*). Existing `plan_id`s are never renamed: flagging one is a false positive.
 
-Also check `.cm-tmp/` and `~/.claude-backups/{task_id}` (§19.2) were cleaned and the handoff has its `cleanup:` line. In a plan's closeout or merge review, a `.cm-tmp/{task_id}` (or `.cm-tmp/{plan_id}`) of the closing plan still present and not named as kept is this finding (the *Closeout sweep* of `refs/artifact-layout.md` § The cleanup gate missed it); the folder this review writes, and any folder of a run with no plan (the `cmtmp_sweep` spawn deletes it: `refs/roles/orchestrator/gates.md`), are not.
+Also check `.cm-tmp/` and `~/.claude-backups/{task_id}` (`refs/artifact-layout.md § Ephemeral output`) were cleaned and the handoff has its `cleanup:` line. In a plan's closeout or merge review, a `.cm-tmp/{task_id}` (or `.cm-tmp/{plan_id}`) of the closing plan still present and not named as kept is this finding (the *Closeout sweep* of `refs/artifact-layout.md` § The cleanup gate missed it); the folder this review writes, and any folder of a run with no plan (the `cmtmp_sweep` spawn deletes it: `refs/roles/orchestrator/gates.md`), are not.
 
 ## `redundant_read` — minor — more than two `Read` calls on one file in a session with no `Edit` between them. Warn only, log the waste; auditor tracks the trend
 

@@ -98,7 +98,7 @@ plugins/agent-hub/refs/lanes.md	NEW	OLD refs/workflow-routing.md + refs/roles/or
 plugins/agent-hub/refs/option-explanation.md	PORT+EDIT	plugins/agent-hub/refs/option-explanation.md	F5
 plugins/agent-hub/refs/plan-lane.md	NEW	blueprint 3.3	I
 plugins/agent-hub/refs/review-trail.md	PORT+EDIT	plugins/agent-hub/refs/review-trail.md	F1
-plugins/agent-hub/refs/roles/brainstorm/devops-boundary.md	PORT	plugins/agent-hub/refs/roles/brainstorm/devops-boundary.md	A
+plugins/agent-hub/refs/roles/brainstorm/devops-boundary.md	PORT+EDIT	plugins/agent-hub/refs/roles/brainstorm/devops-boundary.md	F6
 plugins/agent-hub/refs/roles/brainstorm/error-batch.md	PORT+EDIT	plugins/agent-hub/refs/roles/brainstorm/error-batch.md	F2
 plugins/agent-hub/refs/roles/brainstorm/intake.md	PORT+EDIT	plugins/agent-hub/refs/roles/brainstorm/intake.md	F2
 plugins/agent-hub/refs/roles/brainstorm/modes.md	REWRITE	plugins/agent-hub/refs/roles/brainstorm/modes.md	I
@@ -123,19 +123,19 @@ plugins/agent-hub/refs/roles/reviewer/sources.md	PORT+EDIT	plugins/agent-hub/ref
 plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	PORT	plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	A
 plugins/agent-hub/refs/roles/reviewer/taxonomy.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/taxonomy.md	F5
 plugins/agent-hub/refs/roles/scout/documents.md	PORT+EDIT	plugins/agent-hub/refs/roles/scout/documents.md	Q
-plugins/agent-hub/refs/roles/test/browser-lifecycle.md	PORT	plugins/agent-hub/refs/roles/test/browser-lifecycle.md	A
+plugins/agent-hub/refs/roles/test/browser-lifecycle.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/browser-lifecycle.md	F6
 plugins/agent-hub/refs/roles/test/browser-order.md	NEW	blueprint 3.7	O
 plugins/agent-hub/refs/roles/test/cases.md	PORT+EDIT	plugins/agent-hub/refs/roles/planner/test-cases.md	F3
 plugins/agent-hub/refs/roles/test/checkpoint.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/checkpoint.md	F5
 plugins/agent-hub/refs/roles/test/depth-by-thinking-mode.md	PORT	plugins/agent-hub/refs/roles/test/depth-by-thinking-mode.md	A
 plugins/agent-hub/refs/roles/test/explore.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/explore.md	F5
-plugins/agent-hub/refs/roles/test/journey.md	PORT	plugins/agent-hub/refs/roles/test/journey.md	A
+plugins/agent-hub/refs/roles/test/journey.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/journey.md	F6
 plugins/agent-hub/refs/roles/test/levels.md	PORT	plugins/agent-hub/refs/roles/test/levels.md	A
-plugins/agent-hub/refs/roles/test/read-only.md	PORT	plugins/agent-hub/refs/roles/test/read-only.md	A
-plugins/agent-hub/refs/roles/test/reporting.md	PORT	plugins/agent-hub/refs/roles/test/reporting.md	A
+plugins/agent-hub/refs/roles/test/read-only.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/read-only.md	F6
+plugins/agent-hub/refs/roles/test/reporting.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/reporting.md	F6
 plugins/agent-hub/refs/roles/test/repro.md	PORT	plugins/agent-hub/refs/roles/test/repro.md	A
 plugins/agent-hub/refs/roles/test/resume.md	PORT	plugins/agent-hub/refs/roles/test/resume.md	A
-plugins/agent-hub/refs/roles/test/retest-scope.md	PORT	plugins/agent-hub/refs/roles/test/retest-scope.md	A
+plugins/agent-hub/refs/roles/test/retest-scope.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/retest-scope.md	F6
 plugins/agent-hub/refs/roles/test/spec-layer.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/spec-layer.md	F3
 plugins/agent-hub/refs/roles/test/two-pass.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/two-pass.md	F3
 plugins/agent-hub/refs/rule-authoring.md	PORT+EDIT	plugins/agent-hub/refs/rule-authoring.md	F1
@@ -178,7 +178,7 @@ plugins/agent-hub/scripts/secret-scan.py	PORT	plugins/agent-hub/scripts/secret-s
 plugins/agent-hub/scripts/store-match.py	NEW	blueprint 3.4	M1
 plugins/agent-hub/scripts/worktree-sweep.py	PORT	plugins/agent-hub/scripts/worktree-sweep.py	A
 plugins/agent-hub/skills/context-compression/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/context-compression/SKILL.md	F5
-plugins/agent-hub/skills/context-compression/references/per-agent.md	PORT	plugins/agent-hub/skills/context-compression/references/per-agent.md	A
+plugins/agent-hub/skills/context-compression/references/per-agent.md	PORT+EDIT	plugins/agent-hub/skills/context-compression/references/per-agent.md	F6
 plugins/agent-hub/skills/context-memory/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/context-memory/SKILL.md	F4
 plugins/agent-hub/skills/context-memory/references/dedup.md	PORT+EDIT	plugins/agent-hub/skills/context-memory/references/dedup.md	F4
 plugins/agent-hub/skills/context-memory/references/format.md	PORT+EDIT	plugins/agent-hub/skills/context-memory/references/format.md	F4
@@ -215,15 +215,15 @@ plugins/agent-hub/skills/review-checklist/references/security-domain-protocols.m
 plugins/agent-hub/skills/review-checklist/references/security-domain-supply-chain.md	PORT	plugins/agent-hub/skills/review-checklist/references/security-domain-supply-chain.md	A
 plugins/agent-hub/skills/review-checklist/references/security-domain-web-auth.md	PORT	plugins/agent-hub/skills/review-checklist/references/security-domain-web-auth.md	A
 plugins/agent-hub/skills/review-checklist/references/security-surfaces.md	PORT	plugins/agent-hub/skills/review-checklist/references/security-surfaces.md	A
-plugins/agent-hub/skills/review-checklist/references/security.md	PORT	plugins/agent-hub/skills/review-checklist/references/security.md	A
+plugins/agent-hub/skills/review-checklist/references/security.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/references/security.md	F6
 plugins/agent-hub/skills/review-checklist/references/task.md	PORT	plugins/agent-hub/skills/review-checklist/references/task.md	A
 plugins/agent-hub/skills/testing-e2e/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/SKILL.md	O
 plugins/agent-hub/skills/testing-e2e/references/a11y.md	PORT	plugins/agent-hub/skills/testing-e2e/references/a11y.md	A
-plugins/agent-hub/skills/testing-e2e/references/browser.md	PORT	plugins/agent-hub/skills/testing-e2e/references/browser.md	A
-plugins/agent-hub/skills/testing-e2e/references/checks.md	PORT	plugins/agent-hub/skills/testing-e2e/references/checks.md	A
+plugins/agent-hub/skills/testing-e2e/references/browser.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/browser.md	F6
+plugins/agent-hub/skills/testing-e2e/references/checks.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/checks.md	F6
 plugins/agent-hub/skills/testing-e2e/references/evidence-paths.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/evidence-paths.md	F5
 plugins/agent-hub/skills/testing-e2e/references/mobile.md	PORT	plugins/agent-hub/skills/testing-e2e/references/mobile.md	A
-plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	PORT	plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	A
+plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	F6
 plugins/agent-hub/store/catalog.yaml	NEW	blueprint 3.4, 4.1	M2
 plugins/agent-hub/templates/SERVER-INFO.md	PORT+EDIT	plugins/agent-hub/templates/SERVER-INFO.md	F5
 plugins/agent-hub/templates/adhoc/adhoc-record-template.md	PORT+EDIT	plugins/agent-hub/templates/adhoc/adhoc-record-template.md	F5

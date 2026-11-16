@@ -1,6 +1,6 @@
 # merge (dev-team MR lifecycle — devops opens the MR, reviewer reviews, devops posts the notes and merges)
 
-Mode routing: `refs/roles/orchestrator/workflows.md` § Workflows names one reviewer mode per class; `agents/reviewer.md` § Modes fixes one per spawn. Read that section and no other.
+Mode routing: `refs/lanes.md` names one reviewer mode per lane; `agents/reviewer.md` § Modes fixes one per spawn. Read that section and no other.
 
 Roles, as on a dev team:
 
@@ -11,7 +11,7 @@ Roles, as on a dev team:
 
 ### Where `merge` sits in the run
 
-`reviewer mode=merge` does not run inside a run: the code review and `test` run once, side by side (`refs/roles/orchestrator/workflows.md` § Workflows), and a finding goes brainstorm `mode=error-batch`, then implement (`refs/gates.md § Gate procedures`). After the user approves at the final gate devops pushes the branch and opens the MR at the plan's end (`skills/devops-deploy/references/integration.md`; with no plan, only when the user asks), `draft: true` while any check is red, converted to ready before handover; the user merges by hand. This mode runs only when the user asks on an MR already opened: `pass` is followed by one devops wave that posts the notes and merges; `needs_changes` and `blocking` leave it open and reroute to implement inside `fix_list[]` scope.
+`reviewer mode=merge` does not run inside a run: the code review and `test` run once, side by side (`refs/lanes.md`), and a finding goes brainstorm `mode=error-batch`, then implement (`refs/gates.md § Gate procedures`). After the user approves at the final gate devops pushes the branch and opens the MR at the plan's end (`skills/devops-deploy/references/integration.md`; with no plan, only when the user asks), `draft: true` while any check is red, converted to ready before handover; the user merges by hand. This mode runs only when the user asks on an MR already opened: `pass` is followed by one devops wave that posts the notes and merges; `needs_changes` and `blocking` leave it open and reroute to implement inside `fix_list[]` scope.
 
 ### Phase A — devops opens the MR (author role)
 
@@ -65,7 +65,7 @@ In a plan: branch and local commit once per wave; push and MR by devops at the p
      - [ ] `result` filled in the task record (`refs/plan-files.md`); `status` in both files — the mirror carries `status` and the `Result` block, which must match `result` (`refs/closeout.md § The result in the mirror`)
      ```
    - **author**: the GitLab user from config, never a generic bot unless the project sets one. **target_branch**: project default (`main` / `develop`). **source_branch**: step 1. **labels**: `<type>`, `plan:<plan_id>`, priority if hotfix, `needs-review`. **assignees**: empty; **reviewers**: project rotation or specified. **draft**: `true` if tests are not yet green.
-5. **Return** `mr_iid`, `mr_url`, `source_branch`, `target_branch`, `commits[]` to orchestrator, which routes to reviewer (`mode=merge`), in a plan once, after its last wave commit.
+5. **Return** `mr_iid`, `mr_url`, `source_branch`, `target_branch`, `commits[]` to main thread, which routes to reviewer (`mode=merge`), in a plan once, after its last wave commit.
 
 ### Phase B — reviewer pulls and reviews
 

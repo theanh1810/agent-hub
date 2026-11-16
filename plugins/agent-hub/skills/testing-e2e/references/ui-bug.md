@@ -8,7 +8,7 @@ Any fix that modifies a component (React, Vue, Svelte, RN, Flutter), stylesheet,
 
 ## Flow
 
-The order is the `bug` row of `refs/roles/orchestrator/workflows.md` § Workflows, the routing source of truth. Reviewer skips only on the exemptions of `refs/roles/orchestrator/edge-cases.md` § Reviewer after implement; "no security or contract surface touched" is not one.
+The order is the `bug` row of `refs/lanes.md`, the routing source of truth. Reviewer skips only on the exemptions of `refs/lanes.md` § Reviewer exemptions; "no security or contract surface touched" is not one.
 
 ## What `test` produces
 
