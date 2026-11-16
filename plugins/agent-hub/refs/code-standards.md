@@ -1,13 +1,13 @@
 # Code standards
 
-<Owner: rules/core.md § Coding principles>
+<Owner: rules/core.md § Four principles>
 <Read when: writing or reviewing code: `implement` before the first edit, `reviewer` before the first finding>
 
 ---
 
 # Coding Principles
 
-Hard rules for any code-writing agent. They bias toward caution over speed; for trivial tasks use judgment.
+The four principles of `rules/core.md`, applied to code. Hard rules for any code-writing agent. They bias toward caution over speed; for trivial tasks use judgment.
 
 **A. Think first.** State assumptions. Uncertain → ask. Several readings → present them, do not pick. A simpler approach exists → say so. A multi-step task opens with a short plan, "step → how to check it". Push back when the request looks wrong or costlier than it needs; say why, then ask.
 

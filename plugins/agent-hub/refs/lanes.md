@@ -20,7 +20,7 @@ A feature or bug of at most 6 files with no contract or shared-symbol change: br
 
 ## L-cfg no-plan
 
-Work inside the `.claude` folder or on the agent-hub repo, any size. Brainstorm returns the design and numbered steps in its record under `docs/changes/<id>/` of the `.claude` workspace; scope travels as `binding_scope`, rulings in the handoff and the ledger. No plan files, plan gate or stamp. Per batch: implement, test, one reviewer pass, the user's gate. The approval gate fires for a structural change only.
+The lane row is in `rules/core.md § Routing`. Brainstorm returns the design and numbered steps in its record under `docs/changes/<id>/` of the `.claude` workspace; scope travels as `binding_scope`, rulings in the handoff and the ledger. No plan files, plan gate or stamp. The approval gate fires for a structural change only.
 
 ## L3 planned
 
@@ -33,6 +33,12 @@ A question, lookup or root-cause only; no file edit. Brainstorm, with `scout` pe
 ## L-ops
 
 Anything leaving the working tree goes to `devops`, whatever the size: SSH, deploy, rollback, restart, `docker`/`kubectl` on a host, host logs, DNS, certificates, a migration against a deployed database; at a plan's end, branch integration, the PR and worktree cleanup. An implement run that needs a deploy returns `needs_devops`. The user's yes comes before each irreversible step.
+
+# Spawning
+
+Parallel when `depends_on` is empty, all in one message; sequential otherwise.
+
+**No-spawn fallback.** `Agent` unavailable, or a session started with AGENT_HUB_DIRECT=1: main thread does the work and records the limitation under `Risk`. Never invent a worker's output.
 
 # Add-ons
 

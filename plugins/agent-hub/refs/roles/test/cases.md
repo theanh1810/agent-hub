@@ -116,6 +116,19 @@ An `e2e` or component case on a screen task carries `states: [state]` and `theme
 
 A step of a browser case whose correct outcome shows nothing on the page, in the network or in the URL starts with `[no-effect] `; the test agent then skips the effect rule and the disabled and covered part of the actionability gate for that step (a non-unique target still fails: `skills/testing-e2e/references/browser.md` step 4). The test role writes the prefix only where the expected result says nothing changes.
 
+## Minimum validation by class
+
+| Type | Validation |
+|---|---|
+| simple | syntax or type check where relevant |
+| bug | reproduce it, or explain the repro, plus a targeted regression test |
+| hotfix | smoke test plus a rollback path |
+| feature | the layers it touches, mapped to acceptance criteria |
+| complex | per-wave plus a final integration pass |
+| infra | config test, dry run, service status and logs |
+
+UI work: `test` captures a visual snapshot, console errors, network failures and a11y on a real browser or device; spec-only validation is not acceptable.
+
 ## Exemptions
 
 | Exempt | Condition |
