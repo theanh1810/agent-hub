@@ -1,0 +1,9 @@
+docs/changes/
+docs/brainstorm/
+.cm-tmp/
+build/
+__pycache__/
+*.pyc
+.DS_Store
+
+# import tooling inputs: kept local, never published

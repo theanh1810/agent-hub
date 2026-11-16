@@ -272,3 +272,6 @@ tools/scrub_check.py	PORT	tools/scrub_check.py	A
 tools/scrub_patterns.yaml	PORT+EDIT	tools/scrub_patterns.yaml	D
 tools/upstream/manifest.yaml	NEW	blueprint 2.3	D
 tools/v2-manifest.tsv	NEW	this build	A
+.gitignore	PORT	.gitignore	A
+.secret-scan-allow	PORT	.secret-scan-allow	A
+.github/workflows/ci.yml	PORT+EDIT	.github/workflows/ci.yml	B
