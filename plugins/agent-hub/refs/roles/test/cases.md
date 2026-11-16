@@ -179,3 +179,5 @@ Binds a plan whose `validation_strategy` carries `state_case_standard: 1`.
 ## Business rules
 
 A case proving a `business_rules[]` entry of brainstorm's design carries `rule_ref: RULE-n` and `polarity: valid|violating`; `kind` stays in § Kinds. For each rule, in each task its `task_ids` names, write ≥1 `valid` and ≥1 `violating` case, and on a task that changes a route or handler the API-direct violating case. Pair, trigger and worked example: `refs/business-rule-testing.md § The case pair` and `§ API-direct trigger`; not copied here.
+
+Test pyramid, size model and anti-patterns for designing cases inside the layer the plan fixed: `refs/vendored/test-design.md`.

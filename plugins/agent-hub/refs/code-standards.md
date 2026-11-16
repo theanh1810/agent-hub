@@ -51,3 +51,32 @@ The priority ladder, naming and shape rules: `refs/roles/implement/craft.md` § 
 **Quality bar of the project.** When a project has no written quality bar (`rules/code-style/_discipline.md` § The quality floor), ask the user once while running it; where one exists, follow it and ask nothing.
 
 **The handoff answers the five questions in `_discipline.md` § The check before the commit**: files created and why, cases covered and where, cases that cannot occur and why, estimated vs actual diff size, what was left out; §5 of that file adds a sixth, every comment in the diff with its `file:line` and category.
+
+## Additions from other packs
+
+The ladder orders choices inside an approved task; it never removes a requirement, a test or a never-cut line. For lines 41-42 of the block the marker form is the one of `refs/roles/implement/close-task.md` § Shortcuts.
+
+<!-- vendored:begin id=pt-n11 src=DietrichGebert/ponytail@96608e078b2d5ea607c5c3b8b5a54d1c1fba6846:skills/ponytail/SKILL.md#L23-L44 licence=MIT -->
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+<!-- vendored:end id=pt-n11 -->

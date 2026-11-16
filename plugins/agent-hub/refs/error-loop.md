@@ -47,3 +47,21 @@ Main thread surfaces these with `AskUserQuestion`; it neither picks one nor re-s
 | "One more loop will fix it" | Three fails is architecture; stop at 2 and ask |
 | "A different signature resets the count" | The round counts as 1; only the user's reset zeroes it |
 | "Route the red test straight to implement" | Record, error-batch, then implement |
+
+## Additions from other packs
+
+The round cap of `## The cap` in this file wins over the number in the block below.
+
+<!-- vendored:begin id=as-n8 src=addyosmani/agent-skills@39b723ceebf81474d0557c1fecd01eddab585563:skills/doubt-driven-development/SKILL.md#L183-L193 licence=MIT -->
+### Step 5: STOP — Bounded loop, not recursion
+
+Stop when:
+
+- Next iteration returns only trivial or already-considered findings, **or**
+- 3 cycles completed (escalate to user, don't grind a fourth alone), **or**
+- User explicitly says "ship it"
+
+If after 3 cycles the reviewer still surfaces substantive issues, the artifact may not be ready. Surface this to the user — three unresolved cycles is information about the artifact, not a reason to keep looping.
+
+If 3 cycles is "obviously insufficient" because the artifact is large: the artifact is too big — return to Step 2 and decompose. Do not lift the bound.
+<!-- vendored:end id=as-n8 -->

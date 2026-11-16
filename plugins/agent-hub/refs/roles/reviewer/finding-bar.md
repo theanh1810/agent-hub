@@ -60,3 +60,77 @@ The review opens with the verdict (user, 2026-10-26), not a preamble.
 ## The review file
 
 Vietnamese, per `refs/review-trail.md`: a task diff of 50+ lines always gets a file; a conformance review carries the per-AC table (the reviewer's own judgement after opening the evidence, not a copy of `result`) and a per-hunk explanation of changes (default on: high-risk files in detail, the rest summarised); `learning: true` adds `## What was learned` with 1-3 sourced bullets; `INDEX.md` gets one row per review (a run of 🟠 means quality is slipping). Location: `agents/reviewer.md` Workflow step 6; a plan's reviews are the `## Round {n} · {kind}` sections of the change folder's `review.md` (`refs/review-trail.md § Trigger and location`), a round is appended and never rewritten, and a later round lists only what the fix round touched; a legacy plan's `reviews/` folder is read only. Red findings go to brainstorm `mode=error-batch`, never `errors.yaml` directly. A recurring pattern in any repo goes to claude-mem; a convention true only in this workspace to the project memory file `## Conventions`.
+
+## Additions from other packs
+
+<!-- vendored:begin id=as-n6 src=addyosmani/agent-skills@39b723ceebf81474d0557c1fecd01eddab585563:skills/code-review-and-quality/SKILL.md#L88-L101 licence=MIT -->
+## Structural Remedies
+
+When you flag a structural problem, propose the move — not just the problem. A review that only says "this is complex" leaves the author guessing. Reach for a named restructuring:
+
+- **Replace a chain of conditionals** with a typed model or an explicit dispatcher.
+- **Collapse duplicate branches** into a single clearer flow.
+- **Separate orchestration from business logic** so each reads on its own.
+- **Move feature-specific logic** out of a shared module into the package that owns the concept.
+- **Reuse the canonical helper** instead of a bespoke near-duplicate.
+- **Make a type boundary explicit** so downstream branching disappears.
+- **Delete a pass-through wrapper** that adds indirection without clarifying the API.
+- **Extract a helper, or split a large file** into focused modules.
+
+Prefer the remedy that removes moving pieces over one that spreads the same complexity around.
+<!-- vendored:end id=as-n6 -->
+
+<!-- vendored:begin id=as-n7 src=addyosmani/agent-skills@39b723ceebf81474d0557c1fecd01eddab585563:skills/code-review-and-quality/SKILL.md#L273-L281 licence=MIT -->
+## Honesty in Review
+
+When reviewing code — whether written by you, another agent, or a human:
+
+- **Don't rubber-stamp.** "LGTM" without evidence of review helps no one.
+- **Don't soften real issues.** "This might be a minor concern" when it's a bug that will hit production is dishonest.
+- **Quantify problems when possible.** "This N+1 query will add ~50ms per item in the list" is better than "this could be slow."
+- **Push back on approaches with clear problems.** Sycophancy is a failure mode in reviews. If the implementation has issues, say so directly and propose alternatives.
+- **Accept override gracefully.** If the author has full context and disagrees, defer to their judgment. Comment on code, not people — reframe personal critiques to focus on the code itself.
+<!-- vendored:end id=as-n7 -->
+
+The phrase "no case, no finding" below is the one the finding bar above already uses, credited here; a shortcut marker is read in the form `refs/roles/implement/close-task.md` § Shortcuts defines.
+
+<!-- vendored:begin id=pt-n12 src=DietrichGebert/ponytail@96608e078b2d5ea607c5c3b8b5a54d1c1fba6846:skills/ponytail-review/SKILL.md#L30-L67 licence=MIT -->
+## 2. Look for
+
+1. **Bug:** wrong result, crash, missed edge case (empty, zero, last item,
+   rounding, time zones), a caller broken by the change, a fix applied in one
+   caller while the shared function stays broken.
+2. **Risk:** security holes (injection, weak randomness, secrets, missing
+   checks on input from users), data loss (errors swallowed, writes in the
+   wrong order, no transaction).
+3. **Scale:** fine for one user, wrong for many: check-then-write races, the
+   same work done by every process, memory or lists that only grow, a query
+   per item, O(n^2) on big input, per-process state that must be shared.
+4. **Missing test:** risky new logic (a branch, a parser, money, security,
+   data writes, a bug fix) with no test that fails when it breaks. One good
+   test, not coverage.
+5. **Speed:** big slowdowns are problems. Small wins (work repeated in a hot
+   loop) are suggestions; some software counts every millisecond.
+6. **Lean:** code that should not exist or should be smaller.
+   - delete: dead code, unused options, speculative features
+   - reuse: the repo already has this helper (name the path)
+   - stdlib / native: the standard library or platform already does it; a
+     new dependency for a few lines
+   - yagni: abstraction with one implementation, config nobody sets
+   - merge: near-copies that must change together
+   - split: one function doing several unrelated jobs, so it is hard to read
+     or test. Split by job, never by line count, and never into helpers that
+     exist only to make a function shorter.
+
+## 3. Check before you report
+
+- Every finding needs a concrete case: "this input or situation leads to this
+  wrong result". No case, no finding.
+- Re-read the lines and confirm: the caller exists, the value can really be
+  empty, the code really is unused.
+- A shortcut marked with a `shortcut:` (or older `ponytail:`) comment that names its limit is a
+  decision, not a finding, unless the expected load already crosses it.
+- Propose the smallest fix that works. Prefer fixes that delete code. Never
+  add layers, frameworks or config the problem does not need.
+- No style taste, no "consider", no vague worries.
+<!-- vendored:end id=pt-n12 -->

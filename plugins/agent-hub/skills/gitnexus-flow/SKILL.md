@@ -37,7 +37,7 @@ Before changing a shared or exported symbol, a route or handler contract, or whe
 7. `mcp__gitnexus__cypher`: only for graph queries the above cannot express.
 8. `mcp__gitnexus__detect_changes(scope='unstaged')`: before commit or handoff, to confirm only planned files and symbols changed; put the result in the handoff.
 
-Steps 4 and 5 answer different questions: `impact` takes a symbol, `api_impact` a route, and a shared symbol reached over a route needs both. This chain is stated here only; `agents/brainstorm.md` § Sources points here.
+Steps 4 and 5 answer different questions: `impact` takes a symbol, `api_impact` a route, and a shared symbol reached over a route needs both. This chain is stated here only; `agents/brainstorm.md` § Workflow points here.
 
 Cross-repo groups: `group_list | group_sync` (the only group tools the server exposes).
 

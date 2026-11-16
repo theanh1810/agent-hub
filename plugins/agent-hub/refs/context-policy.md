@@ -89,3 +89,52 @@ The sections above set limit and budgets and what may be compressed; this is **w
 **Per-agent budget**: the reading-budget fence above is its only statement. **Never compressed, at any stage**: `skills/context-compression/SKILL.md` § Hard rules holds that list alone.
 
 **The compression self-check**: could someone reproduce the bug from this? run the validation? are contract and severity verbatim? Any "no" → revert to normal prose.
+
+## Additions from other packs
+
+The never-compress list of `skills/context-compression/SKILL.md` § Hard rules wins over the block below.
+
+<!-- vendored:begin id=as-n9 src=addyosmani/agent-skills@39b723ceebf81474d0557c1fecd01eddab585563:skills/context-engineering/SKILL.md#L198-L239 licence=MIT -->
+## Context Budget Management
+
+The context window is not a filing cabinet — it's a working desk. As a session runs, conversation history, tool output, and exploration accumulate. Most of it becomes deadweight. Budget proactively: waiting until the window is full causes abrupt quality drops; managing regularly keeps the agent coherent through long tasks.
+
+**Compact well before the host's limit; the threshold varies by host.** By the time the window is genuinely full, the model's attention is already fragmented across too many signals. The margin gives room to compress gracefully rather than cut desperately mid-task.
+
+### What to cut first
+
+| Content | When to cut |
+|---|---|
+| Past failed attempts and their error output | Once you've moved past them — keep the conclusion, not the journey |
+| Verbose tool output (long `find` results, full file listings) | After you've extracted what you needed |
+| Conversational back-and-forth | As soon as the decision is reached |
+| Earlier drafts of code that were replaced | Immediately on replacement — the current file is the record |
+
+### What to protect until the end
+
+- The original task definition and key constraints
+- The current error message or failing test output you are actively debugging
+- The file currently being edited, or its most recent version
+- Any hard constraints the agent has been asked to enforce (auth rules, naming conventions, etc.)
+
+### Compress before dropping
+
+Summarizing beats deleting. Before removing a long stretch of exploration, reduce it to one sentence capturing the conclusion:
+
+```
+Before: [8 messages debugging a failing import — various attempts, error logs, dead ends]
+After:  "Import issue traced to a circular dependency in src/lib/db.ts —
+         resolved by moving the shared type to src/types/index.ts."
+```
+
+The detail is gone; the decision is preserved. If the detail turns out to matter, the summary is a breadcrumb for re-investigation.
+
+### Order for recency
+
+Put the most task-critical content **last** in context. Models recall content at the start and end of the window more reliably than the middle (the lost-in-the-middle effect — Liu et al., 2023). Keep stable rules and specs at the start; put the active task material last, closest to the generation point:
+
+```
+← session start                              generation point →
+[background: rules, specs, architecture]  [working: current file, error, task]
+```
+<!-- vendored:end id=as-n9 -->

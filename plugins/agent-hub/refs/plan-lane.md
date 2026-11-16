@@ -84,3 +84,31 @@ This version reads no plan of the old format (the single yaml plan, its per-task
 ## Spec debt
 
 One file, `openspec/_debt.md` (location owed to P-OS): a hotfix that applied a business rule the spec does not state logs one line there; brainstorm repays it. Entry shape and the 24-hour rule: `rules/SDD.md § 10.2`. A repaid line is ticked only after the user confirms the rule; closeout step 4 checks it (`refs/closeout.md`).
+
+## Additions from other packs
+
+Slice vertically across waves, so each wave ends testable end to end; inside one wave tasks stay file-disjoint.
+
+<!-- vendored:begin id=as-n10 src=addyosmani/agent-skills@39b723ceebf81474d0557c1fecd01eddab585563:skills/planning-and-task-breakdown/SKILL.md#L57-L77 licence=MIT -->
+### Step 3: Slice Vertically
+
+Instead of building all the database, then all the API, then all the UI — build one complete feature path at a time:
+
+**Bad (horizontal slicing):**
+```
+Task 1: Build entire database schema
+Task 2: Build all API endpoints
+Task 3: Build all UI components
+Task 4: Connect everything
+```
+
+**Good (vertical slicing):**
+```
+Task 1: User can create an account (schema + API + UI for registration)
+Task 2: User can log in (auth schema + API + UI for login)
+Task 3: User can create a task (task schema + API + UI for creation)
+Task 4: User can view task list (query + API + UI for list view)
+```
+
+Each vertical slice delivers working, testable functionality.
+<!-- vendored:end id=as-n10 -->

@@ -92,3 +92,22 @@ closeout:
 - **Auditor** counts `closeout_complete / runs_with_a_diff` per window; below 0.8 is the red flag `closeout_skipped`.
 
 No hook reindexes: step 1 is the only reindex, apart from the stale-index refresh in `skills/gitnexus-flow/SKILL.md` § Stale index.
+
+## Additions from other packs
+
+The ledger of deferrals below is read with whichever marker the repo's own convention uses, as `refs/roles/implement/close-task.md` § Shortcuts defines it.
+
+<!-- vendored:begin id=pt-n13 src=DietrichGebert/ponytail@96608e078b2d5ea607c5c3b8b5a54d1c1fba6846:skills/ponytail-debt/SKILL.md#L13-L24 licence=MIT -->
+## Scan
+
+Grep the repo for comment markers, skipping `.git` and everything the
+`.gitignore` files ignore (dependencies, build output, caches, in any stack):
+
+`git grep --no-index --exclude-standard -nE '(#|//|/[*]) ?(shortcut|ponytail):'`  (add other comment prefixes if your stack uses them)
+
+If the user names their own marker word (`/ponytail-debt TODO`), grep for that word instead.
+
+Each hit is one ledger row. The comment prefix keeps prose that merely mentions
+the convention out of the ledger. Skip hits that are not a deferral, like a note
+about a keyboard shortcut.
+<!-- vendored:end id=pt-n13 -->

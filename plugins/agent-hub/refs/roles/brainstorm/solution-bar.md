@@ -64,3 +64,5 @@ A candidate whose failure mode is "we find out from the user" is not ready to re
 - Migrate one consumer at a time: find every touch point, switch, check behaviour matches, drop the old reference, confirm no regression. Delete only at measured zero usage, with its tests, docs, configuration and deprecation notices.
 - Patterns: old and new in parallel, shifting traffic in steps; a compatibility layer keeping the old interface; or users moved one by one behind a flag.
 - "Ghost" code (no owner, many dependents: long without a commit, a broken test nobody fixes, a vulnerable dependency) is reported as a risk for the user to decide an owner or removal.
+
+The ordered ladder for the smallest complete change: `refs/code-standards.md` § Additions from other packs.
