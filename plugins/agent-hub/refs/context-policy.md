@@ -27,10 +27,10 @@ infra ≤15k (before the first host command) · docs ≤10k
 
 | Agent | Floor | Agent | Floor |
 |---|---|---|---|
-| brainstorm | ≈8,600 | scout | ≈5,200 |
-| designer | ≈8,400 | implement | ≈10,000 |
-| reviewer | ≈9,300 | test | ≈8,900 |
-| devops | ≈7,800 | | |
+| brainstorm | ≈11,600 | scout | ≈5,200 |
+| designer | ≈8,600 | implement | ≈15,000 |
+| reviewer | ≈14,100 | test | ≈11,500 |
+| devops | ≈10,400 | | |
 
 Floor status: targets
 

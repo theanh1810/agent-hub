@@ -95,7 +95,7 @@ No hook reindexes: step 1 is the only reindex, apart from the stale-index refres
 
 ## Additions from other packs
 
-The ledger of deferrals below is read with whichever marker the repo's own convention uses, as `refs/roles/implement/close-task.md` § Shortcuts defines it.
+Precedence: scan for the marker word `refs/roles/implement/close-task.md` § Shortcuts sets for this repo, not the two words in the block; that section says when the scan runs and where its hits go.
 
 <!-- vendored:begin id=pt-n13 src=DietrichGebert/ponytail@96608e078b2d5ea607c5c3b8b5a54d1c1fba6846:skills/ponytail-debt/SKILL.md#L13-L24 licence=MIT -->
 ## Scan

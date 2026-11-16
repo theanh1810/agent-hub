@@ -39,3 +39,7 @@ Detection and questions ran on main thread (`commands/spec.md`); these are write
 | repaid `_debt.md` lines | implement's handoff (`## Changes / Plan`), read in `mode=spec-debt` | tick only after the user confirms the rule |
 
 A `spec_delta[]` stating an unconfirmed business rule is not written: `needs_user_input` with that one question; closeout waits.
+
+## spec-only draft
+
+`/spec new <name>` spawns brainstorm with `spec_only: true`. Brainstorm writes `openspec/changes/spec-<name>/proposal.md` and the spec delta only: no `tasks.md`, no `plan.vi.md`, so `agent-hub check plan` does not run. It runs `openspec validate spec-<name> --strict`, and returns `awaiting_user_choice` with the requirement text. Main thread shows the requirement and asks "Add to the live specs?"; on yes main thread runs `openspec archive spec-<name> --yes`; on no the change folder stays as a draft.

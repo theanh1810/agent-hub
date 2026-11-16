@@ -32,7 +32,7 @@ Main thread reads directly (no agent) and prints a compact table in the user's l
 
 ## new
 
-Spawn `Agent(subagent_type="agent-hub:brainstorm")` with `mode=fresh`, a spec-only problem and the user's description. Brainstorm runs the clarify gate, main thread asks via `AskUserQuestion`, brainstorm writes the approved requirement as an ADDED requirement in the change's delta, never a second live spec. Information for at least one scenario missing: stop at the draft and state exactly what is missing.
+Spawn `Agent(subagent_type="agent-hub:brainstorm")` with `spec_only: true`, a spec-only problem and the user's description; the flow is `refs/roles/brainstorm/spec-layer.md § spec-only draft`. Information for at least one scenario missing: stop at the draft and state exactly what is missing.
 
 A spec states three boundary tiers: Always do / Ask first / Never do.
 

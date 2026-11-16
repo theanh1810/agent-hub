@@ -20,7 +20,7 @@ A feature or bug of at most 6 files with no contract or shared-symbol change: br
 
 ## L-cfg no-plan
 
-The lane row is in `rules/core.md § Routing`. Brainstorm returns the design and numbered steps in its record under `docs/changes/<id>/` of the `.claude` workspace; scope travels as `binding_scope`, rulings in the handoff and the ledger. No plan files, plan gate or stamp. The approval gate fires for a structural change only.
+The lane row is in `rules/core.md § Routing`. Brainstorm returns the design and numbered steps in its record under `docs/changes/<id>/` of the `.claude` workspace; scope travels as `binding_scope`, rulings in the handoff and the ledger. No plan files, plan gate or stamp. The approval gate fires for a structural change only. Structural means the change adds, removes, renames or merges a file under `agents/`, `skills/`, `commands/`, `hooks/`, `refs/`, `rules/` or a store row; or changes who does what (a role's duty, a lane row, a gate, a status, a `needs_*` flag, a spawn order); or adds, removes or inverts a must / must not / only when sentence. Wording that keeps the meaning, a pointer or path, a number a check verifies, an example, or a duplicate cut to a pointer is not structural.
 
 ## L3 planned
 
