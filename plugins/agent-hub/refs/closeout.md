@@ -1,0 +1,94 @@
+# Recording a change, and closeout
+<Owner: rules/core.md § Load when, row "closing a run">
+<Read when: a task finishes, and again when the run that produced a diff ends>
+
+---
+
+## Recording What a Change Did
+
+Every code change leaves a readable trace, including when there is no plan.
+
+| Kind of work | Recorded in |
+|---|---|
+| A task of an L3 plan | its checkbox in `{plan_dir}/tasks.md`, ticked by implement when the task closes, the commit SHA beside it; the six answers below in the commit body (`templates/commit/EXAMPLE-commit.md`) |
+| L1, L2, L-cfg (no plan) | the adhoc record (the adhoc row of `refs/artifact-layout.md § Where writing is allowed`; template `templates/adhoc/adhoc-record-template.md`) |
+| Any diff of 50 lines or more | plus a review section in `review.md` (`refs/review-trail.md`) |
+
+What a change touches (tables, columns, stored files, API fields, screens) is the section "Dữ liệu và màn hình bị ảnh hưởng" of `plan.vi.md` (`refs/plan-lane.md`); a run with no plan has no such section.
+
+## Who writes it, and when
+
+A run's errors are recorded in batches by brainstorm (`mode=error-batch`, `refs/roles/brainstorm/error-batch.md`). A task's record is written by the agent that ran it (implement, devops, test or reviewer) the moment it finishes. A fix-round spawn appends to the record of the task its `fix_list` entry names; an entry naming no task goes to the commit body with its `errors.yaml` entry id.
+
+## What every meaningful change answers
+
+Not "fixed bug X". Six questions:
+
+1. **What changed**: the file plus the function or line.
+2. **The old code**: the actual excerpt, short.
+3. **The new code**: the excerpt.
+4. **What the change does**: how the new mechanism works and differs, not the diff retold.
+5. **Impact**: what the user sees differently, what else is touched, whether a migration, restart or re-login is needed.
+6. **Benefit and cost**: the concrete gain and the price paid. An empty cost means the trade-off was not thought through.
+
+Quote the code, do not describe it (too long: `file:line`); one entry per meaningful change, a bulk rename one entry; `before` and `after` stay verbatim code. Reviewer: a missing cost, or a description with neither before nor after, is `category: result_write_back`, 🟠 (`refs/roles/reviewer/taxonomy.md`).
+
+# Closeout: every flow ends the same way (HARD)
+
+A run with a diff is not finished when the code works: four artefacts went stale the moment it landed (the code graph, the task record, the spec, memory), and stale ones do not fail loudly. Owner: the last agent to touch code or infrastructure; the closeout is the last step of the last implement spawn and of every fix-round spawn, and with no plan whichever agent made the change runs it inline before it returns.
+
+## The five steps, in this order
+
+| # | Step | Command / target | Why the order |
+|---|---|---|---|
+| 1 | Reindex GitNexus | `mcp__gitnexus__detect_changes(scope='unstaged')`, then `gitnexus analyze --force --skip-skills --index-only` in each sub-repo's git root; cross-repo: `mcp__gitnexus__group_sync`. A diff touching only `~/.claude` records `n/a - ~/.claude is never indexed (skills/gitnexus-flow Rule 2)` | Below cites symbols |
+| 2 | Verify the diff is the planned diff | `detect_changes` against the union of the `Files:` of `tasks.md` (no plan: `binding_scope.files_allowed[]`); `unplanned_paths` = changed paths minus those minus implement's `baseline.dirty_paths`. Also `agent-hub secret-scan {plan_dir}/`: exit 1 blocks closeout until redacted; the exit goes under `## Validation`. A diff touching a rule file also runs `tools/check ruleset (package repo only)`; its last line is `ruleset_gate`, else `n/a - no rule file in the diff`; anything but N/N is not done. In an L3 run the last command builds the review packet: `agent-hub review-packet {plan_dir} --round {round} --diff-only-out .cm-tmp/{plan_id}-r{round}-independent/diff-r{round}.md`; a fix round's re-run adds `--base-dir ~/.claude-backups/{plan_id}/fix-r{round}/`, the copies the fix-round spawn took of its `fix_list[].files[]` before editing; exit 1 goes to the reviewer, exit 2 fails closeout | Unnamed files are scope creep |
+| 3 | Verify the records are written | every task at done carries its tick and SHA (§ Recording What a Change Did); an `accepted_partial` test (`refs/error-loop.md`) does not stop the run closing. A gap: write it now and report it | Checks, not writes |
+| 4 | Sync the spec (when `spec_required: true`) | every `spec_delta[]` is a delta under `{plan_dir}/specs/`, and a repaid line of the spec-debt file is ticked. In L3 the merge is `openspec archive <change> --yes`, run once, after the user's `Approve` at the final gate and never before it (fix rounds still write into the change folder); other lanes record the delta as `rules/SDD.md` says | After step 3 |
+| 5 | Update memory, then clean up | durable outcomes only to claude-mem (below) and the project memory file (`skills/context-memory/SKILL.md` § Save trigger; in `~/.claude`, the harness auto-memory dir, one fact per file plus its index line, permission prompt kept); drop the run's task database with `task-db.sh drop <project> <task>` (`refs/local-postgres.md`); then the cleanup gate and the closeout and worktree sweeps of `refs/artifact-layout.md § The cleanup gate`, unasked; a run with no plan is swept after its gate | Memory last: what shipped |
+
+Steps 1-3 run on every run with a diff; step 4 when `spec_required: true`; step 5's memory half only on a durable outcome, its cleanup half always.
+
+**Definition of Done**: (1) every task is ticked, or `accepted_partial` with a note; (2) every `Covers:` scenario has evidence in test's report; (3) the planned tests are green; (4) no 🔴/🟠 finding is open; (5) every 🟡 finding is in the ledger (`deferred_errors[]` of `errors.yaml`); (6) the closeout steps are done; (7) the user approved at the final gate. The bar also asks: migrations, config and feature flags are accounted for; backward compatibility is kept or the break named; observability is in place where the change needs it; the rollback is stated. Closeout step 3 proves 1, 2 and 6; the final gate preview shows 3-5 from the last pass and `close_check` (`refs/gates.md`); 7 is the gate itself.
+
+## What goes into claude-mem at closeout, and what does not
+
+At most three entries per run, via `mcp__plugin_claude-mem_mcp-search__save_memory`; more means transient detail is being saved as durable fact. A change to a counted lesson (a new sighting, `draft`, `stage`, `promoted_to`) is an `agent-hub lesson` ledger command, saves nothing and does not count toward the cap (`skills/context-memory/references/dedup.md` § Lesson counter).
+
+Save: a root cause confirmed by a regression test failing before the fix (`red_before_fix`) and passing after, with `file:line` · a named reusable pattern with `file:line` · a pitfall that cost a real error loop, error verbatim · an architecture decision the user approved at a gate · a counted lesson, at count 1 as a candidate. Never save: a guessed root cause · the diff, file list or task summary · anything already in the change folder or `errors.yaml` · secrets, tokens, credentials, customer data, raw logs.
+
+Search before saving (`mcp__plugin_claude-mem_mcp-search__search` on the subject); a near duplicate is updated (a changed save), a changed fact is a new save whose text begins `supersedes <old id>: <reason>`. Format: `skills/context-memory/SKILL.md`.
+
+**Count a lesson, pick up, promote** (`dedup.md` § Lesson counter). One search for `recurring_pitfall` entries at `stage: candidate` with `count` of 3 or more and no `declined` date newer than their last `seen` picks up what the auditor raised; each is promoted by scope and reader:
+
+| Scope | Reader | Written to | Asked first |
+|---|---|---|---|
+| `project` | main thread | one line in the workspace's harness auto-memory; the permission prompt stays | no |
+| `project` | a role | one line under `## Conventions` of `{workspace_root}/.claude/MEMORY.md` | no |
+| `fleet` | any | nothing written; closeout drafts one line for a file the reader role already loads, stores it on the entry (`stage: awaiting_approval`, `draft`) and lists `promote? <subject>` in `memory` | yes: main thread asks (`refs/final-response.md`) |
+
+A promoted entry gets `stage: pattern` and `promoted_to`; cite a promoted line as a fact, never as policy (`rules/core.md § No invented rule`).
+
+## Verification and enforcement
+
+Closeout is not done until the handoff carries every field:
+
+```yaml
+closeout:
+  reindex:        "detect_changes: 7 symbols in 4 files | gitnexus analyze exit 0"  # or "n/a - ~/.claude is never indexed (skills/gitnexus-flow Rule 2)"
+  diff_matches_plan: true        # false: unplanned_paths lists them
+  unplanned_paths: []
+  ruleset_gate:   "28/28 checks passed"  # last line of the gate, or "n/a - no rule file in the diff"
+  plan_written_back: true        # every done task ticked with its SHA (step 3)
+  spec_synced:    "2 deltas under specs/, archive owed after Approve"  # or null when spec_required is false
+  memory:         ["<slug>", "promote? <subject>"]  # or [] with memory_skip_reason
+  memory_skip_reason: null
+  cleanup:        "deleted 5 temp files (41 MB), kept 1 at .cm-tmp/W2-T3 (test needs_user_input) | worktrees: removed 3, kept 1 (uncommitted:2)"
+```
+
+- **Reviewer**: a missing or false field (a `ruleset_gate` short of N/N included) is `category: closeout_incomplete`, 🟠; `plan_written_back: false` beside a done task is 🔴.
+- **Cannot verify**: the reviewer lists what the diff could not prove; each is resolved or named under `Risk`.
+- **Main thread** refuses a final reporting a completed diff with no `closeout` block.
+- **Auditor** counts `closeout_complete / runs_with_a_diff` per window; below 0.8 is the red flag `closeout_skipped`.
+
+No hook reindexes: step 1 is the only reindex, apart from the stale-index refresh in `skills/gitnexus-flow/SKILL.md` § Stale index.
