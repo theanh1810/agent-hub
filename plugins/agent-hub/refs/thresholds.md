@@ -1,5 +1,5 @@
 # Thresholds: master file, project copy, approval by group
-<Owner: CLAUDE.md §9>
+<Owner: refs/thresholds.md>
 <Read when: a check, review or plan reads a vendor number (a size, time, rate or count), or a plan lists the threshold groups the user approves>
 
 - The master is `templates/thresholds/thresholds.yaml`; a project's copy is `{workspace_root}/docs/thresholds.yaml`. An agent that needs a number reads the project copy.

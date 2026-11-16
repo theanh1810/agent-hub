@@ -18,9 +18,9 @@ The other **twelve** are raised by a `review-checklist` section or a section of 
 
 The severity in each heading is that section's; `agents/reviewer.md § Severity` maps it to a verdict.
 
-## `handoff_incomplete` — blocking — the upstream agent's output lacks the top-level `handoff`, or one of the six sub-fields `CLAUDE.md` §11 defines
+## `handoff_incomplete` — blocking — the upstream agent's output lacks the top-level `handoff`, or one of the six sub-fields `rules/core.md § Handoff contract` defines
 
-Read the names in `CLAUDE.md` §11. Blocks the wave-close; main re-spawns the agent with the missing fields named. Skip for orchestrator routing JSON and a gate status such as `needs_user_input`.
+Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing fields named. Skip for orchestrator routing JSON and a gate status such as `needs_user_input`.
 
 ## `pattern_violation` — blocking — implement edited ≥10 lines of real logic and cited no `pattern_reference`, or one that does not exist, or one that is unrelated
 
@@ -68,7 +68,7 @@ Major: complexity >12, nesting >3, more than 4 parameters, a boolean parameter t
 ## `plan_fidelity` — 🔴 blocking — a file in the diff that is not in `task.files[]`, a plan task committed alone instead of with its wave, two waves in one commit, or a `review_checkpoint.focus[]` the diff cannot answer
 
 1. **Out of scope**: a file in the diff not in `task.files[]` and not declared in the handoff as rename fan-out or a compile fix. Name the path.
-2. **Batched tasks**: in a plan, a task committed alone instead of with its wave, or two waves in one commit (a fix after merge review is neither: `skills/review-checklist/references/merge.md` Phase B step 8); or a task diff, read as `refs/roles/implement/close-task.md` § Wave commit says while its wave is uncommitted, containing another task's work.
+2. **Batched tasks**: in a plan, a task committed alone instead of with its wave, or two waves in one commit (a fix after merge review is neither: `skills/review-checklist/references/merge.md` Phase B step 8); or a task diff, read while its wave is uncommitted (`refs/gates.md § Gate procedures`), containing another task's work.
 3. **`review_checkpoint.focus[]` not checkable from the diff**: the task or the checkpoint is wrong.
 
 ## `spec_drift` — 🔴 critical, blocking — the code implements a business rule no AC covers, or contradicts one that exists. Propose both routes and **choose neither**: it is a business decision, so it goes to the user
@@ -85,13 +85,13 @@ Four strong signals: a new field, column or business enum value · a new route, 
 
 Violations of `rules/SDD.md` §4: no quick-info table · a technical term with no glossary entry · Given/When/Then wording that does not follow the spec language · class or function names outside `## Technical notes` · an AC with no id · an unmeasurable sentence ("handle it fast", "better UX") · no `## History`. A brownfield spec may be ugly.
 
-## `result_write_back` — 🟠 major — `CLAUDE.md` §20: `status: done` with `result: null`, a `result` with no `changes[]` on a task that touched code, a `changes[]` entry with an empty `cost`, or a status disagreeing between the task record and `plan.<lang>.md`, or a finished task missing a `result.ac_check` entry for one of its acceptance criteria, or holding `met: true` with no `evidence`
+## `result_write_back` — 🟠 major — `refs/closeout.md § Recording What a Change Did`: `status: done` with `result: null`, a `result` with no `changes[]` on a task that touched code, a `changes[]` entry with an empty `cost`, or a status disagreeing between the task record and `plan.<lang>.md`, or a finished task missing a `result.ac_check` entry for one of its acceptance criteria, or holding `met: true` with no `evidence`
 
-A task at `status: done` with `result: null` · a `result` missing `changes[]` on a task that touched code · an empty `cost` · a status disagreeing between the task record (`refs/plan-files.md`) and `plan.<lang>.md` outside a wave whose `wave_commit` has not run (D20) · a finished task (`reviewing` or `done`) missing an `ac_check` entry for an acceptance criterion, or `met: true` with no `evidence`. Per `CLAUDE.md` §20 a result with commits and file names but no before/after is a receipt; an empty `cost` means the trade-off was never considered.
+A task at `status: done` with `result: null` · a `result` missing `changes[]` on a task that touched code · an empty `cost` · a status disagreeing between the task record (`refs/plan-files.md`) and `plan.<lang>.md` outside a wave whose `wave_commit` has not run (D20) · a finished task (`reviewing` or `done`) missing an `ac_check` entry for an acceptance criterion, or `met: true` with no `evidence`. Per `refs/closeout.md § Recording What a Change Did` a result with commits and file names but no before/after is a receipt; an empty `cost` means the trade-off was never considered.
 
 An `ac_check` entry whose `met: true` the diff contradicts (the cited line does not hold the change, or a `tc_id` has no exit-0 row in `result.commands[]`), and an entry with `met: false`, are filed under `prd_compliance` naming the AC id at 🟠 or above: only 🟡 passes the final gate (`agents/reviewer.md` § Severity).
 
-## `closeout_incomplete` — 🟠 major, one case 🔴 — `CLAUDE.md` §21: the run produced a diff and the handoff has no `closeout:` block, or a field in it is missing or `false`. `plan_written_back: false` **with `status: done`** is the 🔴, and the push hook is not evidence for the other four steps
+## `closeout_incomplete` — 🟠 major, one case 🔴 — `refs/closeout.md § The five steps, in this order`: the run produced a diff and the handoff has no `closeout:` block, or a field in it is missing or `false`. `plan_written_back: false` **with `status: done`** is the 🔴, and the push hook is not evidence for the other four steps
 
 | Field | What a bad value means |
 |---|---|
@@ -104,7 +104,7 @@ An `ac_check` entry whose `met: true` the diff contradicts (the cited line does 
 
 No push hook exists (step 1 is the only reindex): a handoff citing a hook for any closeout step is the finding.
 
-## `artifact_litter` — 🟠 major — the last net for `CLAUDE.md` §19, four signals, read against `refs/artifact-layout.md § Where writing is allowed` rather than judged from memory. Also that `.cm-tmp/` and any `~/.claude-backups/{task_id}` were cleaned
+## `artifact_litter` — 🟠 major — the last net for `refs/artifact-layout.md`, four signals, read against `refs/artifact-layout.md § Where writing is allowed` rather than judged from memory. Also that `.cm-tmp/` and any `~/.claude-backups/{task_id}` were cleaned
 
 1. A new file outside the §19.1 table (read the table).
 2. An image, log or dump under `docs/changes/**`, at a **sub-repo root**, or at `{workspace_root}` outside the folders §19.1 lists. Two different places: the first is inside the code, the second one level above.
@@ -133,7 +133,7 @@ Prefer the remedy that removes moving pieces over one that spreads the same comp
 
 ## Eight dimensions — the deep review mapped onto the categories above, not a second checklist
 
-Each dimension is looked at once. Column 2 names the category or checklist line already covering each bullet; a bullet nothing covers is the one new line in its row, filed under the closest category. Severity stays 🔴🟠🟡 (`CLAUDE.md` §16). A dimension examined with nothing to report is an absence claim listing what was checked; one that does not apply is `N/A: <reason>`, never omitted (on a ruleset, docs or config-only change D and E are `N/A`).
+Each dimension is looked at once. Column 2 names the category or checklist line already covering each bullet; a bullet nothing covers is the one new line in its row, filed under the closest category. Severity stays 🔴🟠🟡 (`refs/review-trail.md § Severity tags, learning mode, and the dashboard`). A dimension examined with nothing to report is an absence claim listing what was checked; one that does not apply is `N/A: <reason>`, never omitted (on a ruleset, docs or config-only change D and E are `N/A`).
 
 | Dimension and its bullets | Already covered by | Applies when |
 |---|---|---|

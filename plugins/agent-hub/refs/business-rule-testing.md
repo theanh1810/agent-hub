@@ -20,7 +20,7 @@ The input kinds — empty, absent, boundary, wrong shape, too large — belong t
 
 ## Where a rule comes from
 
-A rule is listed only from: a UC acceptance criterion or the change's spec delta; the user's own words with their date; a `Q-` id of the analysis record's `user_decisions_verbatim[]`. A rule recorded nowhere (one the code seems to enforce, or one "every app has") is a Clarify question, one decision (`CLAUDE.md` §0.2), answered into `user_decisions_verbatim[]` first. When the spec is silent, the report says "spec missing" and asks the user, never judging by what a user would reasonably expect.
+A rule is listed only from: a UC acceptance criterion or the change's spec delta; the user's own words with their date; a `Q-` id of the analysis record's `user_decisions_verbatim[]`. A rule recorded nowhere (one the code seems to enforce, or one "every app has") is a Clarify question, one decision (`rules/core.md § Ask, never guess`), answered into `user_decisions_verbatim[]` first. When the spec is silent, the report says "spec missing" and asks the user, never judging by what a user would reasonably expect.
 
 ## The record
 

@@ -26,7 +26,7 @@ Context pressure rises, or a handoff, memory file or tool output is verbose. Eve
 
 ## Hard rules (apply to all modes)
 
-This section is the ruleset's only never-compress list. `CLAUDE.md` §7 and §22 point here and keep no copy.
+This section is the ruleset's only never-compress list. `refs/context-policy.md § Tool Policy` and `refs/context-policy.md § Context window` point here and keep no copy.
 
 NEVER compress:
 

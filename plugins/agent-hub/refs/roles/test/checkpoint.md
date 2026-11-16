@@ -5,7 +5,7 @@
 
 ---
 
-A check right after the waves a plan calls risky, with no reviewer spawn. It is a test spawn because main thread runs no command (`CLAUDE.md` §0.1).
+A check right after the waves a plan calls risky, with no reviewer spawn. It is a test spawn because main thread runs no command (`rules/core.md § Routing`).
 
 **Input.** `checkpoint: {after_wave, task_ids, expected_red: [{check, owner_task, reason}]}`, copied by main thread from the plan's `validation_strategy.checkpoints`; `plan_ref` names `{plan_dir}/plan.yaml`. Here `{wave_id}` reads as `after_wave`.
 

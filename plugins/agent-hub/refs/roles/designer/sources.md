@@ -38,7 +38,7 @@ The pattern catalog: `refs/roles/designer/catalog.md`.
 
 ## Paths
 
-Every `docs/…` path resolves from `{workspace_root}` (`CLAUDE.md` §19.0); `specs/` is `{workspace_root}/docs/specs/`. A `{slug}` carries the repo or product as prefix; folders stay flat. The design library alone is global: `~/.claude/docs/design-library/{lib}/`, shared and referenced in place, never copied per repo.
+Every `docs/…` path resolves from `{workspace_root}` (`refs/artifact-layout.md § Where the workspace root is`); `specs/` is `{workspace_root}/docs/specs/`. A `{slug}` carries the repo or product as prefix; folders stay flat. The design library alone is global: `~/.claude/docs/design-library/{lib}/`, shared and referenced in place, never copied per repo.
 
 ## Reference design systems
 

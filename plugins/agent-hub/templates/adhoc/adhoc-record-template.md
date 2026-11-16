@@ -6,7 +6,7 @@ run:
   finished_at: "YYYY-MM-DDTHH:MM:SSZ"
 files_changed: ["<path/to/file>"]
 commits: []   # SHAs of this change, when it was committed; empty -> the map shows no_commit
-# data_impact: the 13 declared keys of refs/closeout.md § Data impact, all present, a list of entries or "none: <reason>".
+# data_impact: retired; the effect of the change is stated in the "data and screens affected" section of the Vietnamese plan document.
 # Free text is written in the user's language, the one exception to the English yaml; keys, none:, enum values, paths, symbols and
 # commands stay verbatim. Replace every placeholder: one left as written shows on the change map as a reason nobody wrote.
 data_impact:

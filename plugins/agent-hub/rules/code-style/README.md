@@ -12,11 +12,11 @@ Present: `javascript` · `typescript` · `react` (web and Next.js) · `python` �
 
 ## Why this exists
 
-`CLAUDE.md` §15 requires `Pattern reference: <file:line>` from a neighbour, but the neighbour is chosen fresh every session: two sessions pick two neighbours and produce two dialects in one module, unnoticed because each diff matched *something*. A style in a file stops being re-derived.
+`refs/code-standards.md § Code Standards` requires `Pattern reference: <file:line>` from a neighbour, but the neighbour is chosen fresh every session: two sessions pick two neighbours and produce two dialects in one module, unnoticed because each diff matched *something*. A style in a file stops being re-derived.
 
 ## Precedence (HARD — the only statement of the ladder)
 
-`CLAUDE.md` §15 carries an extract with this numbering and points back here; `agents/implement.md` and `agents/reviewer.md` keep no copy. A second copy is a defect.
+`refs/code-standards.md § Code Standards` carries an extract with this numbering and points back here; `agents/implement.md` and `agents/reviewer.md` keep no copy. A second copy is a defect.
 
 | # | Source | What the rank means |
 |---|---|---|

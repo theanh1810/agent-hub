@@ -11,13 +11,13 @@ Roles, as on a dev team:
 
 ### Where `merge` sits in the run
 
-`reviewer mode=merge` does not run inside a run: the code review and `test` run once, side by side (`refs/roles/orchestrator/workflows.md` § Workflows), and a finding goes brainstorm `mode=error-batch`, then implement (`CLAUDE.md` §2.1). After the user approves at the final gate devops pushes the branch and opens the MR at the plan's end (`skills/devops-deploy/references/integration.md`; with no plan, only when the user asks), `draft: true` while any check is red, converted to ready before handover; the user merges by hand. This mode runs only when the user asks on an MR already opened: `pass` is followed by one devops wave that posts the notes and merges; `needs_changes` and `blocking` leave it open and reroute to implement inside `fix_list[]` scope.
+`reviewer mode=merge` does not run inside a run: the code review and `test` run once, side by side (`refs/roles/orchestrator/workflows.md` § Workflows), and a finding goes brainstorm `mode=error-batch`, then implement (`refs/gates.md § Gate procedures`). After the user approves at the final gate devops pushes the branch and opens the MR at the plan's end (`skills/devops-deploy/references/integration.md`; with no plan, only when the user asks), `draft: true` while any check is red, converted to ready before handover; the user merges by hand. This mode runs only when the user asks on an MR already opened: `pass` is followed by one devops wave that posts the notes and merges; `needs_changes` and `blocking` leave it open and reroute to implement inside `fix_list[]` scope.
 
 ### Phase A — devops opens the MR (author role)
 
 In a plan: branch and local commit once per wave; push and MR by devops at the plan's end, after the user's approval. With no plan: only when the user asks, through devops.
 
-1. **Branch**: in a plan `feat/<plan_id>`, made once before its first task (`refs/roles/implement/close-task.md` § Wave commit); otherwise `git checkout -b <type>/<plan_id>-<slug>`, types `feat | fix | refactor | hotfix | chore | docs`, slug kebab ≤40 chars.
+1. **Branch**: in a plan `feat/<plan_id>`, made once before its first task (`refs/gates.md § Gate procedures`); otherwise `git checkout -b <type>/<plan_id>-<slug>`, types `feat | fix | refactor | hotfix | chore | docs`, slug kebab ≤40 chars.
 2. **Commit** (Conventional Commits): one per wave in a plan (R-COMMIT-WAVE; a fix after merge review is its own commit, Phase B step 8), else one logical unit. Subject ≤72 chars; body explains WHY; reference `plan_id`, the wave and each `task_id`.
    ```
    <type>(<scope>): <imperative subject>

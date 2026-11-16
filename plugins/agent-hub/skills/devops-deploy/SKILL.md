@@ -35,21 +35,21 @@ Procedure for the `devops` agent: idempotent, gated, observable.
 ## Workflow
 
 1. **Bootstrap** (`agent-bootstrap`): claude-mem outage patterns and `mcp__gitnexus__detect_changes` to compare the deploy scope with the git diff.
-2. **Read SERVER-INFO.md** (`{workspace_root}/docs/devops/SERVER-INFO.md`, `CLAUDE.md` §19.0) every run, MANDATORY. Missing → block, propose the template copy from `${CLAUDE_PLUGIN_ROOT}/templates/SERVER-INFO.md`, return `needs_user_input` asking for hostnames, SSH, CI, log paths, monitoring and vault refs.
+2. **Read SERVER-INFO.md** (`{workspace_root}/docs/devops/SERVER-INFO.md`, `refs/artifact-layout.md § Where the workspace root is`) every run, MANDATORY. Missing → block, propose the template copy from `${CLAUDE_PLUGIN_ROOT}/templates/SERVER-INFO.md`, return `needs_user_input` asking for hostnames, SSH, CI, log paths, monitoring and vault refs.
 3. **Preflight**: read `AGENTS.md`; verify the environment (docker, kubectl, permissions, resources); check the six groups of `skills/devops-deploy/references/release.md`; cite SERVER-INFO §N for every command.
-4. **Approval gate**: return `needs_approval`; **main thread** surfaces it (`CLAUDE.md` §2.1A), never orchestrator, and devops never pauses to ask by itself. Gates: `requires_approval` or `devops_security_sensitive`; `production` with `requires_approval`; mobile `track='external'` or `'production'`.
+4. **Approval gate**: return `needs_approval`; **main thread** surfaces it (`refs/gates.md § Gate procedures`), never orchestrator, and devops never pauses to ask by itself. Gates: `requires_approval` or `devops_security_sensitive`; `production` with `requires_approval`; mobile `track='external'` or `'production'`.
 5. **Execute**: idempotent commands, atomic operations, following `task_definition.verification`.
 6. **Verify**: health checks, resource allocation, pipeline status; after a release, the first-hour checks in `skills/devops-deploy/references/release.md`.
 7. **Self-critique**: everything healthy, no orphans, usage within limits, idempotency and rollback verified.
 8. **Cleanup**: remove orphaned resources (container, volume, DNS, temp user), close connections.
-9. **Closeout**: update SERVER-INFO.md on drift (new host, changed CI step, refined rollback). Route the outcome by lifetime (`skills/context-memory/SKILL.md`): a lesson true in **any** repo → **claude-mem** (`type: reusable_workflow`, a trap hit twice → `recurring_pitfall`, after dedup by `{project, type, subject}`); a workspace fact (deploy command, host, rollback path, verification date) → the project memory file, `## Operational`. Neither takes a secret, token or raw log (`CLAUDE.md` §10).
+9. **Closeout**: update SERVER-INFO.md on drift (new host, changed CI step, refined rollback). Route the outcome by lifetime (`skills/context-memory/SKILL.md`): a lesson true in **any** repo → **claude-mem** (`type: reusable_workflow`, a trap hit twice → `recurring_pitfall`, after dedup by `{project, type, subject}`); a workspace fact (deploy command, host, rollback path, verification date) → the project memory file, `## Operational`. Neither takes a secret, token or raw log (`rules/core.md § Safety`).
 
 ## Log fetch (brainstorm debug requests)
 
 On a `log_fetch_request`:
 1. Read SERVER-INFO §5 (Logs) and pick the command for `source_hint`.
 2. Run over SSH, kubectl or the log-UI API.
-3. Save the raw output verbatim, uncompressed, to `{plan_dir}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log` (root per `CLAUDE.md` §19.0, naming §19.4).
+3. Save the raw output verbatim, uncompressed, to `{plan_dir}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log` (root per `refs/artifact-layout.md § Where the workspace root is`, naming §19.4).
 4. Redact secrets, tokens and personal data in the inline excerpt; quote only allowed fields.
 5. Return `log_fetch_result`: command, path, first 50 matched lines.
 

@@ -75,7 +75,7 @@ They are **coverage**: what the plan's cases must reach; a gap is a `missing_tes
 - Every acceptance criterion has at least one case across the four checks.
 - Every API endpoint touched by changed code has one case observing it (API watch) and one asserting its UI link (binding).
 - Every error code in the contract has a case triggering it.
-- A gap goes to `missing_test_cases[]` with `why_needed` and `covers_acceptance`. Severity is reviewer's vocabulary, not test's (`CLAUDE.md` §16).
+- A gap goes to `missing_test_cases[]` with `why_needed` and `covers_acceptance`. Severity is reviewer's vocabulary, not test's (`refs/review-trail.md § Severity tags, learning mode, and the dashboard`).
 
 ## Screenshot critique
 

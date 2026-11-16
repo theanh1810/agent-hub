@@ -23,7 +23,7 @@ Every run that tests a change: the plan-scope run of the final review gate (`ref
 
 ## The oracle (HARD)
 
-Every case names where its expected result comes from: a `file:line` of the changed code or rule, an `AC-n`, or a general invariant (no crash or traceback, non-zero exit on bad input, nothing written outside the run's evidence, no secret in output). No oracle, no run. An expected result only an unstated business rule could supply is never red: a violation probe of that kind is `suspected` (§ Results); any other such case is a question in `missing_test_cases[]` (`CLAUDE.md` §0.2).
+Every case names where its expected result comes from: a `file:line` of the changed code or rule, an `AC-n`, or a general invariant (no crash or traceback, non-zero exit on bad input, nothing written outside the run's evidence, no secret in output). No oracle, no run. An expected result only an unstated business rule could supply is never red: a violation probe of that kind is `suspected` (§ Results); any other such case is a question in `missing_test_cases[]` (`rules/core.md § Ask, never guess`).
 
 ## Mode `script`
 

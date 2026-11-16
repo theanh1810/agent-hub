@@ -17,7 +17,7 @@ Follow the existing schema exactly (`device_field_configs` beside `DeviceFieldCo
 ## Migrations (HARD)
 
 - **Additive first.** Add the column nullable or with a default, backfill, switch the code, drop the old column in a **later** migration once nothing reads it. A rename is add + backfill + drop, never in place.
-- **A destructive step needs the approval gate and a stated backup**: `DROP`, `TRUNCATE`, `NOT NULL` on an existing column, a type narrowing (`CLAUDE.md` §10).
+- **A destructive step needs the approval gate and a stated backup**: `DROP`, `TRUNCATE`, `NOT NULL` on an existing column, a type narrowing (`rules/core.md § Safety`).
 - **Write the down-migration and say whether it restores data** ("down drops the column and its data is gone" is honest, an empty one is not).
 - One concern per migration: schema change and backfill in one file cannot be rolled back independently.
 - Never edit a migration that has run anywhere; write a new one.
