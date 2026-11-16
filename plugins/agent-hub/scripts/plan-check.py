@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""plan-check: the five machine checks of a change folder, and its approval stamp.
+
+usage: plan-check.py CHANGE_DIR                         run the five checks; last line `plan-check: N/5 passed`; exit 0 only when all pass
+       plan-check.py stamp CHANGE_DIR --words FILE      write approval.md with the stamp and the user's words verbatim
+
+Checks: (1) every task has Files, Covers, Done when, Test; (2) every Covers names a scenario in the change's spec deltas or the live
+specs; (3) task ids of tasks.md and plan.vi.md are the same set; (4) approval.md holds a stamp that matches the folder now;
+(5) every task block of plan.vi.md holds the section `#### Dữ liệu và màn hình bị ảnh hưởng`.
+The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it."""
+import argparse
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # python3 -I leaves the script folder off sys.path
+import plan_paths as P
+
+KEYS = ('Files', 'Covers', 'Done when', 'Test')
+DATA_HEADING = '#### Dữ liệu và màn hình bị ảnh hưởng'
+TASK_LINE = re.compile(r'^- \[[ xX]\] (\d+\.\d+) (.+?)\s*$')
+KEY_LINE = re.compile(r'^\s+(Files|Covers|Done when|Test):[ \t]*(.*?)\s*$')
+SCENARIO = re.compile(r'^#### Scenario:\s*(.+?)\s*$', re.M)
+BLOCK = re.compile(r'^### (\d+\.\d+)\b.*$', re.M)
+STAMP_LINE = re.compile(r'^stamp:\s*([0-9a-f]{12})\s*$', re.M)
+
+
+def id_key(tid):
+    return tuple(int(n) for n in tid.split('.'))
+
+
+def parse_tasks(text):
+    """-> {task id: {key: value}} from tasks.md; a key that is absent is absent from the dict"""
+    tasks, current = {}, None
+    for line in text.splitlines():
+        m = TASK_LINE.match(line)
+        if m:
+            current = tasks.setdefault(m.group(1), {})
+            continue
+        k = KEY_LINE.match(line)
+        if k and current is not None:
+            current[k.group(1)] = k.group(2)
+    return tasks
+
+
+def csv(value):
+    return [v.strip() for v in value.split(',') if v.strip()]
+
+
+def scenarios(folder):
+    names = set()
+    for base in (folder / P.SPECS_DIR, P.live_specs(folder)):
+        for f in base.rglob('spec.md') if base.is_dir() else []:
+            names |= set(SCENARIO.findall(f.read_text(encoding='utf-8')))
+    return names
+
+
+def compute_stamp(folder):
+    """-> first 12 hex of sha256 over sorted (task id, sorted Files) pairs and the bytes of specs/** by sorted path"""
+    h = hashlib.sha256()
+    tasks = parse_tasks((folder / P.TASKS).read_text(encoding='utf-8'))
+    for tid in sorted(tasks, key=id_key):
+        h.update(f"{tid}\0{chr(0).join(sorted(csv(tasks[tid].get('Files', ''))))}\n".encode('utf-8'))
+    specs = folder / P.SPECS_DIR
+    for f in sorted(p for p in specs.rglob('*') if p.is_file()) if specs.is_dir() else []:
+        h.update(f.relative_to(folder).as_posix().encode('utf-8') + b'\0' + f.read_bytes() + b'\0')
+    return h.hexdigest()[:12]
+
+
+def blocks(text):
+    """-> {task id: block text} of plan.vi.md, one block per `### <id>` heading"""
+    marks = list(BLOCK.finditer(text))
+    return {m.group(1): text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)] for i, m in enumerate(marks)}
+
+
+def run_checks(folder):
+    """-> [(number, passed, detail)] for the five checks"""
+    folder = Path(folder)
+    tasks = parse_tasks((folder / P.TASKS).read_text(encoding='utf-8')) if (folder / P.TASKS).is_file() else {}
+    vi = blocks((folder / P.PLAN_VI).read_text(encoding='utf-8')) if (folder / P.PLAN_VI).is_file() else {}
+    out = []
+    gaps = [f'{t} lacks {k}' for t in sorted(tasks, key=id_key) for k in KEYS if not tasks[t].get(k)]
+    out.append((1, bool(tasks) and not gaps, '; '.join(gaps) or ('no task found in tasks.md' if not tasks else 'ok')))
+    known = scenarios(folder)
+    unknown = [f'{t}: {n}' for t in sorted(tasks, key=id_key) for n in csv(tasks[t].get('Covers', ''))
+               if n.lower() != 'none' and n not in known]
+    out.append((2, not unknown, 'unknown scenario ' + '; '.join(unknown) if unknown else 'ok'))
+    only_t, only_v = sorted(set(tasks) - set(vi), key=id_key), sorted(set(vi) - set(tasks), key=id_key)
+    out.append((3, not only_t and not only_v, f'only in tasks.md: {only_t}; only in plan.vi.md: {only_v}' if only_t or only_v else 'ok'))
+    approval = folder / P.APPROVAL
+    found = STAMP_LINE.search(approval.read_text(encoding='utf-8')) if approval.is_file() else None
+    if not tasks:
+        out.append((4, False, 'no tasks to stamp'))
+    elif not found:
+        out.append((4, False, f'{P.APPROVAL} has no stamp line'))
+    else:
+        now = compute_stamp(folder)
+        out.append((4, found.group(1) == now, 'ok' if found.group(1) == now else f'stamp {found.group(1)} is stale (now {now})'))
+    bare = [t for t in sorted(vi, key=id_key) if DATA_HEADING not in vi[t]]
+    out.append((5, not bare, f'no data section in {bare}' if bare else 'ok'))
+    return out
+
+
+def write_stamp(folder, words):
+    text = f"# Approval\n\nstamp: {compute_stamp(folder)}\n\n## User's words\n\n{Path(words).read_text(encoding='utf-8').strip()}\n"
+    (Path(folder) / P.APPROVAL).write_text(text, encoding='utf-8')
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(prog='plan-check', description=__doc__.split('\n')[0])
+    ap.add_argument('args', nargs='+', metavar='[stamp] CHANGE_DIR')
+    ap.add_argument('--words')
+    a = ap.parse_args(argv)
+    stamping = a.args[0] == 'stamp'
+    folder = Path(a.args[-1])
+    if len(a.args) != (2 if stamping else 1) or not (folder / P.TASKS).is_file():
+        print(f'plan-check: give a change folder holding {P.TASKS}', file=sys.stderr)
+        return 2
+    if stamping:
+        if not a.words or not Path(a.words).is_file():
+            print('plan-check: stamp needs --words FILE with the user\'s words', file=sys.stderr)
+            return 2
+        write_stamp(folder, a.words)
+        print(f'plan-check: wrote {folder / P.APPROVAL}')
+        return 0
+    results = run_checks(folder)
+    for n, ok, detail in results:
+        print(f"{'PASS' if ok else 'FAIL'} {n} {detail}")
+    passed = sum(ok for _, ok, _ in results)
+    print(f'plan-check: {passed}/5 passed')
+    return 0 if passed == 5 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
