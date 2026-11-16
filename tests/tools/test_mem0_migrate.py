@@ -14,7 +14,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 TOOL = REPO / 'tools' / 'mem0-to-claude-mem.py'
-VI_TEXT = 'Không đổi chữ Việt: thử nghiệm ✓\nhai dòng'
+VI_TEXT = 'Không đổi chữ Việt: thử nghiệm ✓\nhai dòng'  # scrub-allow: fixture byte-exact
 
 
 def run(*args):

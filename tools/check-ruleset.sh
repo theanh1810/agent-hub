@@ -1752,7 +1752,7 @@ def n1_units(f):
             front = False
             continue
         if front and re.match(r'^(?:disallowedTools|tools):', l):
-            continue    # a deny/allow list is an identical value on purpose (DC-22/DC-23), not duplicated prose
+            continue    # a deny/allow list is an identical value on purpose, not duplicated prose
         if l.lstrip().startswith('```'):
             flush(); fence = not fence; continue
         if fence:
@@ -1812,6 +1812,33 @@ def rule_no_duplicate_passage():
     return (not new, f"files={len(n1_files())}, hits at 8/12/16 words={len(n1_hits(8))}/{len(h12)}/{len(n1_hits(16))}, "
             f"baselined={len(h12) - len(new)}, stale baseline entries={len(stale)} {[b[:2] for b in stale]}, new={[h[:2] + (h[2][:60],) for h in new]}",
             f"0 runs of >= {SHINGLE} words shared by two files outside DUP_BASELINE; quoted text and fenced code exempt")
+
+COMMUNITY_GITLAB = ('merge_merge_request', 'approve_merge_request', 'unapprove_merge_request', 'get_merge_request_diffs',
+    'list_merge_request_changed_files', 'get_merge_request_conflicts', 'get_merge_request_approval_state', 'create_merge_request',
+    'create_merge_request_note', 'create_merge_request_discussion_note', 'create_draft_note', 'bulk_publish_draft_notes')
+
+@check
+def gitlab_tool_names_official():
+    """Every mcp__mcp_gitlab__ name under plugins/ is one of the 42 names of refs/gitlab-tools.yaml; no bare community-only name remains."""
+    tools = yaml.safe_load(read('refs/gitlab-tools.yaml')).get('tools') or []
+    names = {t['name'] for t in tools}
+    list_ok = len(tools) == 42 and len(names) == 42 and sum(t['kind'] == 'write' for t in tools) == 11 and all(n.startswith('mcp__mcp_gitlab__') for n in names)
+    parent = os.path.dirname(os.path.abspath(ROOT))
+    base = parent if os.path.basename(parent) == 'plugins' else ROOT
+    word = re.compile(r'\b(?:' + '|'.join(COMMUNITY_GITLAB) + r')\b')
+    unofficial, bare = [], []
+    for dp, _, fs in os.walk(base):
+        for f in fs:
+            p = os.path.join(dp, f)
+            try:
+                ls = open(p, encoding='utf-8').read().splitlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            for i, l in enumerate(ls, 1):
+                unofficial += [f'{p}:{i} {m}' for m in re.findall(r'mcp__mcp_gitlab__[a-z_]+', l) if m not in names]
+                bare += [f'{p}:{i} {m}' for m in word.findall(l)]
+    return (list_ok and not unofficial and not bare, f"official names={len(names)}, unofficial prefixed names={len(unofficial)} {unofficial[:3]}, bare community names={len(bare)} {bare[:3]}",
+            "42 official names (11 write), 0 unofficial prefixed names and 0 bare community names under plugins/")
 
 @check
 def pointer_section_one_line():

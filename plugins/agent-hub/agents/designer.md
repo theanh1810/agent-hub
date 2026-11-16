@@ -156,4 +156,4 @@ The `user_questions[]` block: `refs/option-explanation.md`. DESIGN.md sections, 
 | each screen's layout primitive, z-index ladder, mobile rules | `UI_RULES.md` |
 | writing `DESIGN.md` | `${CLAUDE_PLUGIN_ROOT}/templates/design/DESIGN-template.md` |
 | `spec_required: true` | `refs/roles/designer/sources.md` Spec hook, then `${CLAUDE_PLUGIN_ROOT}/rules/SDD.md` |
-| a stack-specific UI search (tier 3 under design-ui) | `refs/toolset.md` § Stack skills; the `ui-ux-pro-max` script is `~/.claude/skills/ui-ux-pro-max/scripts/search.py`, not the plugin-root path its SKILL.md names |
+| a stack-specific UI search (tier 3 under design-ui) | `refs/toolset.md` § Stack skills; the `ui-ux-pro-max` script is `~/.claude/skills/ui-ux-pro-max/scripts/search.py`, not the plugin-root path its SKILL.md names <!-- scrub-allow: user-scope skill path, not a fleet file --> |

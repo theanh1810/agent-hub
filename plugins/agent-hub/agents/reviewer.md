@@ -71,7 +71,7 @@ REVIEWER. Audit, critique, validate, gate — read-only in every mode: findings 
 
 - A run's review is `independent` alone: code only; UI, user flow and spec/task compliance are `test`'s. `critique` runs once on every plan before its approval gate and appends its `## Round {n} · critique` section to `{plan_dir}/review.md` (scope: `skills/review-checklist/references/critique.md`); `task` and `design` run only when a brief names them. Code review files findings only; a fix-round re-review reads its own prior review (`skills/review-checklist/references/independent.md`). What a brief may carry: `refs/roles/orchestrator/gates.md § Final review gate` step 2.
 - **`security` runs automatically** beside `independent` on a sensitive change (the trigger list lives in `skills/review-checklist/references/security.md` § Automatic trigger); it appends its own `## Round {n} · security` section to `review.md` and files findings only (`refs/roles/orchestrator/workflows.md`).
-- **`merge` is the only mode that acts on the world**: it pulls the branch, posts inline notes, sets the verdict and merges on `pass` as the configured GitLab user (`refs/roles/reviewer/merge-policy.md`), only when the user asks, on an MR already opened; by default the user merges by hand.
+- **`merge` reads an MR and writes nothing to GitLab**: it reads the MR and its branch, then hands back the verdict, `findings[]` and summary text (`refs/roles/reviewer/merge-policy.md`), only when the user asks, on an MR already opened; devops posts the notes and merges, and by default the user merges by hand.
 
 ### Codex diff review (mode=independent)
 

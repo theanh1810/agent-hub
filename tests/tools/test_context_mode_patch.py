@@ -77,6 +77,12 @@ class FixtureCase(unittest.TestCase):
         self.write("hooks/claude-code.json", FIXTURE_HOOKS_JSON)
         self.write(".claude-plugin/plugin.json", FIXTURE_PLUGIN_JSON)
         self.write("package.json", FIXTURE_PACKAGE_JSON)
+        fake_node = self.tmp / "node"
+        fake_node.write_text("#!/bin/sh\n")
+        os.chmod(fake_node, 0o755)
+        saved_pin = patch.NODE_PIN
+        patch.NODE_PIN = str(fake_node)
+        self.addCleanup(setattr, patch, "NODE_PIN", saved_pin)
         saved = (patch.HOOK_SHA256, patch.HOOKS_JSON_SHA256)
         patch.HOOK_SHA256 = patch.sha256(FIXTURE_HOOK.encode())
         patch.HOOKS_JSON_SHA256 = patch.sha256(FIXTURE_HOOKS_JSON.encode())
@@ -192,6 +198,30 @@ class RevertTest(FixtureCase):
     def test_revert_without_backup_is_refused(self):
         self.assertEqual(self.cmd("revert")[0], 2)
 
+    def test_revert_on_other_version_is_refused(self):
+        self.cmd("apply")
+        self.write("package.json", '{"name": "context-mode", "version": "2.1.11"}\n')
+        before = snapshot(self.pkg)
+        self.assertEqual(self.cmd("revert")[0], 2)
+        self.assertEqual(snapshot(self.pkg), before)
+
+    def test_revert_on_unpatched_target_is_refused(self):
+        original = snapshot(self.pkg)["hook.mjs"]
+        self.cmd("apply")
+        (self.pkg / "hook.mjs").write_bytes(original)
+        before = snapshot(self.pkg)
+        self.assertEqual(self.cmd("revert")[0], 2)
+        self.assertEqual(snapshot(self.pkg), before)
+
+    def test_revert_with_non_original_backup_is_refused(self):
+        self.cmd("apply")
+        bdir = patch.backup_dir(str(self.pkg), self.backups)
+        with open(os.path.join(bdir, "hook.mjs"), "ab") as f:
+            f.write(b"x")
+        before = snapshot(self.pkg)
+        self.assertEqual(self.cmd("revert")[0], 2)
+        self.assertEqual(snapshot(self.pkg), before)
+
     def test_mode_is_kept(self):
         os.chmod(self.pkg / "hook.mjs", 0o755)
         self.cmd("apply")
@@ -199,6 +229,23 @@ class RevertTest(FixtureCase):
 
 
 @unittest.skipUnless(NODE, "node is needed to run the patched hook")
+class NodePinTest(FixtureCase):
+    def test_apply_refuses_when_node_pin_missing(self):
+        patch.NODE_PIN = str(self.tmp / "no-such-node")
+        before = snapshot(self.pkg)
+        code, _, err = self.cmd("apply")
+        self.assertEqual(code, 2)
+        self.assertIn("no-such-node", err)
+        self.assertEqual(snapshot(self.pkg), before)
+
+    def test_check_fails_when_node_pin_not_executable(self):
+        self.cmd("apply")
+        os.chmod(self.tmp / "node", 0o644)
+        code, _, err = self.cmd("check")
+        self.assertEqual(code, 1)
+        self.assertIn(str(self.tmp / "node"), err)
+
+
 class DecisionTableTest(FixtureCase):
     """AC-4: run the patched fixture's own functions under node."""
 

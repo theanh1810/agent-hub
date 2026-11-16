@@ -170,7 +170,7 @@ The `user_questions[]` block: `refs/option-explanation.md § The user_questions 
 | — | `skills/devops-deploy/SKILL.md § Workflow` and `§ Log fetch` | the nine steps; a `log_fetch_request` |
 | — | `refs/roles/devops/server-touching.md` | an `infra_escalation_request`, a missing SERVER-INFO, Docker, an ADR, a non-ephemeral write |
 | — | `skills/devops-deploy/references/` (`release.md`, `observability.md`, `migration.md`, `ship-checklist.md`, `integration.md`, `runbook.md`, `mobile.md`) | as the skill's Load list says |
-| — | `mcp__mcp_gitlab__save_merge_request` / `list_merge_requests` / `get_project` / `get_merge_request` / `add_commit` | opening or reading a merge request |
+| — | `mcp__mcp_gitlab__save_merge_request` / `list_merge_requests` / `get_project` / `get_merge_request` / `add_commit` / `save_note` / `save_merge_request_review` / `accept_merge_request` | opening or reading a merge request; after a reviewer mode=merge verdict, posting the notes, approving and merging |
 | — | `CLAUDE.md` §19.1 and §19.4 | writing, naming or deleting any file |
 | — | `skills/context-compression/SKILL.md` | keep a command, service name, env var key, rollback step, approval gate and the first log error verbatim; never trim one |
 | — | that file with `sed -n` | measuring a rule sentence |

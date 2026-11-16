@@ -8,7 +8,9 @@ node binary in the two manifests that start node (hooks/claude-code.json and
 short guard strings at recorded anchors and refuses on any hash drift.
 
 Exit codes: 0 ok, 1 check failed or runtime error, 2 refused (version, hash or
-unknown state; nothing was written).
+unknown state; nothing was written). Apply refuses and check fails when the pinned node
+is missing or not executable; revert refuses unless every target is patched and every
+backup is the recorded original.
 """
 import argparse
 import hashlib
@@ -193,7 +195,13 @@ def survey(pkg):
     return states
 
 
+def require_node_pin():
+    if not (os.path.isfile(NODE_PIN) and os.access(NODE_PIN, os.X_OK)):
+        raise Refused("node pin %s is missing or not executable" % NODE_PIN)
+
+
 def do_apply(pkg, backup_root):
+    require_node_pin()
     states = survey(pkg)
     todo = {}
     for rel in TARGETS:
@@ -218,6 +226,8 @@ def do_apply(pkg, backup_root):
 
 def do_check(pkg):
     errors = []
+    if not (os.path.isfile(NODE_PIN) and os.access(NODE_PIN, os.X_OK)):
+        errors.append("node pin %s is missing or not executable" % NODE_PIN)
     version = package_version(pkg)
     if version != VERSION:
         errors.append("package.json version %r, expected %s" % (version, VERSION))
@@ -237,13 +247,22 @@ def do_check(pkg):
 
 
 def do_revert(pkg, backup_root):
+    states = survey(pkg)
+    unpatched = [rel for rel in TARGETS if states[rel][0] != "patched"]
+    if unpatched:
+        raise Refused("not patched, nothing to revert: " + ", ".join(unpatched))
     bdir = backup_dir(pkg, backup_root)
     missing = [rel for rel in TARGETS if not os.path.isfile(os.path.join(bdir, rel))]
     if missing:
         raise Refused("no backup in %s for %s" % (bdir, ", ".join(missing)))
+    backups = {}
     for rel in TARGETS:
         with open(os.path.join(bdir, rel), "rb") as f:
-            atomic_write(os.path.join(pkg, rel), f.read())
+            backups[rel] = f.read()
+        if state_of(rel, backups[rel]) != "original":
+            raise Refused("backup of %s is not the recorded original" % rel)
+    for rel in TARGETS:
+        atomic_write(os.path.join(pkg, rel), backups[rel])
         print("restored " + rel)
     return 0
 

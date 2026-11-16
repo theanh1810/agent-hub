@@ -12,9 +12,8 @@ allowed-tools:
   - mcp__gitnexus__detect_changes
   - mcp__gitnexus__query
   - mcp__mcp_gitlab__get_merge_request
-  - mcp__mcp_gitlab__get_merge_request_diffs
-  - mcp__mcp_gitlab__list_merge_request_changed_files
-  - mcp__mcp_gitlab__get_merge_request_conflicts
+  - mcp__mcp_gitlab__list_pipelines
+  - mcp__mcp_gitlab__get_pipeline
   - mcp__mcp_gitlab__list_commits
   - Bash(tools/check ruleset (package repo only))
 model: inherit
