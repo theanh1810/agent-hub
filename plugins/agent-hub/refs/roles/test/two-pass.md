@@ -33,7 +33,7 @@ On a `test_schema: layers` plan also report `layers: {unit, integration, contrac
 
 ## Step 1 and the database
 
-A suite whose config names a database runs only where the repo declares one for tests alone — a test env file, a test database URL distinct from development, a test profile, or a task database made with `task-db.sh` (`refs/local-postgres.md`). None declared → step 1 is `not_run`, reason `no_isolated_test_db`, and § Not run applies. A suite naming no database runs in step 1 alone. This is the one write beyond test's own record that `read-only.md` allows.
+A suite whose config names a database runs only where the repo declares one for tests alone — a test env file, a test database URL distinct from development, a test profile, or a task database made with `task-db.sh` (`agent-hub-local-services: refs/local-postgres.md`). None declared → step 1 is `not_run`, reason `no_isolated_test_db`, and § Not run applies. A suite naming no database runs in step 1 alone. This is the one write beyond test's own record that `read-only.md` allows.
 
 ## Where the flows come from
 

@@ -55,7 +55,6 @@ The L2 column is every role's frontmatter, so a missing score changes nothing (�
 | planner | sonnet·low | sonnet·low | sonnet·low | sonnet·medium | sonnet·high |
 | auditor | sonnet·low | sonnet·low | sonnet·low | sonnet·low | sonnet·low |
 | brainstorm | — | opus·medium | opus·medium | opus·medium | opus·medium |
-| brainstorm | — | opus·medium | opus·medium | opus·medium | opus·medium |
 | designer | — | sonnet·low | sonnet·low | sonnet·medium | sonnet·high |
 | implement | sonnet·low | sonnet·low | sonnet·low | sonnet·medium | sonnet·high |
 | reviewer | opus·medium | opus·medium | opus·medium | opus·high | opus·xhigh |
@@ -69,7 +68,6 @@ The L2 column is every role's frontmatter, so a missing score changes nothing (�
 | devops | opus·high | opus·xhigh | HARD, never lowered, except § Simple devops |
 | implement | sonnet·low | sonnet·high | sonnet at every tier, effort by tier, no opus cell, never xhigh or max |
 | test | sonnet·low | sonnet·high | it observes; depth goes through `thinking_mode`; sonnet at every tier |
-| brainstorm | opus·medium | opus·xhigh | starts opus·medium, one rung per unfinished return, at most 2 (§ Picking the cell); max only at a checkpoint |
 | brainstorm | opus·medium | opus·xhigh | starts opus·medium, one rung per unfinished return, at most 2 (§ Picking the cell); max only at a checkpoint |
 | reviewer | opus·medium | opus·xhigh | starts opus·medium, high at L3, xhigh at L4, max only at a checkpoint |
 | designer | sonnet·low | sonnet·high | |

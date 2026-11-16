@@ -24,7 +24,7 @@ Each optional plugin installs the same way: `/plugin install <name>@agent-hub`.
 | Plugin | What it adds |
 |---|---|
 | `agent-hub-auditor` | `/audit`: scores what the agents did in a time window and writes a report under `docs/audits/` |
-| `agent-hub-integrations` | the `lark-task` skill, MCP launcher scripts, Codex and ChatGPT templates. `agent-hub-codex convert` finds the core plugin installed beside it; otherwise set `AGENT_HUB_RULESET` to the core plugin folder |
+| `agent-hub-integrations` | the `lark-task` skill and MCP launcher scripts |
 | `agent-hub-local-services` | the Docker preflight hook and the local-services reference |
 
 Optional tools, and what happens without them:
@@ -35,7 +35,7 @@ Optional tools, and what happens without them:
 | mem0 | no cross-project memory; the project memory file still works |
 | Context7 | library questions are answered from the repository and its docs |
 | Playwright plugin | the test agent cannot drive a browser; it reports which cases it could not run |
-| RTK (output filter) | terminal output is not shortened |
+| context-mode (output filter; optional, user-installed, see `plugins/agent-hub/refs/toolset.md`) | terminal output is not shortened |
 
 ## Reply language
 

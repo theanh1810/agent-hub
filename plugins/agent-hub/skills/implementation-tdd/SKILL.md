@@ -24,7 +24,7 @@ Any implement code change: feature, refactor, mobile screen, analysed bug fix. N
 > "NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST"
 
 1. **Find how this repo tests**: its wrapper (`./gradlew`, `make test`) over a global tool, the command for one test, the CI command that blocks merge; never default to `npm test`.
-2. **Red**: write the failing test from `acceptance_criteria`, in the layer of the case it serves (`refs/roles/planner/test-cases.md`); an integration case hits the real store (a task database from `task-db.sh`, `refs/local-postgres.md`), never a mock. One test per cycle.
+2. **Red**: write the failing test from `acceptance_criteria`, in the layer of the case it serves (`refs/roles/planner/test-cases.md`); an integration case hits the real store (a task database from `task-db.sh`, `agent-hub-local-services: refs/local-postgres.md`), never a mock. One test per cycle.
    - State which production change would turn it red, and whether that is a bug or a decision.
    - Confirm it fails for the right reason (feature absent), not a typo or environment error; green at once means it checks existing behaviour: fix the test.
 3. **Green**: the minimal code that passes. `mcp__gitnexus__api_impact` BEFORE saving shared code.
@@ -63,7 +63,7 @@ React Native + Expo, Flutter; UI floors (HIG / Material, safe areas, touch targe
 > Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
 
 1. Write the regression test from brainstorm's failing reproduction (the task's first case). Run it on the unfixed code: it must fail for the reason the root cause states; record it as `red_before_fix`. Green on old code does not reproduce the bug: `needs_revision`, `reason: root_cause_unconfirmed`.
-2. Forcing red by editing code or data: compare against the original with python3 difflib, not bare `diff`, to prove the edit landed (RTK.md:54). No correct seam (the test would hit the same failure pattern as the call site)? Record exactly that.
+2. Forcing red by editing code or data: compare against the original with python3 difflib, not bare `diff`, to prove the edit landed. No correct seam (the test would hit the same failure pattern as the call site)? Record exactly that.
 3. Apply the fix; the same test passes.
 4. A bug from bad data: also validate at every layer the data passes (entry point, business logic, environment guard, audit trail).
 5. **Debug logs** (proposed by brainstorm, added by implement) carry a unique tag (`[DEBUG-a4f2]`) so one grep removes them.

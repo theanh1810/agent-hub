@@ -73,9 +73,12 @@ class RealCore(unittest.TestCase):
             m = re.match(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/([a-z_]+)\.py"( .*)?$', c)
             self.assertIsNotNone(m, c)
             scripts.append(m.group(1))
-        self.assertEqual(set(scripts), {"rules_inject", "clear_handoff", "post_compact_pointer", "git_guard", "read_guard", "worktree_create", "worktree_remove"})
-        for ev in ("SessionStart", "SubagentStart", "PreToolUse", "SessionEnd", "WorktreeCreate", "WorktreeRemove"):
+        self.assertEqual(set(scripts), {"rules_inject", "clear_handoff", "post_compact_pointer", "git_guard", "read_guard", "worktree_create", "worktree_remove", "format_on_edit"})
+        for ev in ("SessionStart", "SubagentStart", "PreToolUse", "PostToolUse", "SessionEnd", "WorktreeCreate", "WorktreeRemove"):
             self.assertIn(ev, data["hooks"])
+        post = [h["command"] for g in data["hooks"]["PostToolUse"] for h in g["hooks"]]
+        self.assertEqual(len(post), 1)
+        self.assertIn("format_on_edit.py", post[0])
         rj = [c for c in cmds if "rules_inject" in c]
         self.assertEqual(len(rj), 6)
         for c in rj:

@@ -48,7 +48,7 @@ Procedure for the `devops` agent: idempotent, gated, observable.
 
 On a `log_fetch_request`:
 1. Read SERVER-INFO §5 (Logs) and pick the command for `source_hint`.
-2. Run over SSH, kubectl or the log-UI API (RTK wrap for verbose output).
+2. Run over SSH, kubectl or the log-UI API.
 3. Save the raw output verbatim, uncompressed, to `{plan_dir}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log` (root per `CLAUDE.md` §19.0, naming §19.4).
 4. Redact secrets, tokens and personal data in the inline excerpt; quote only allowed fields.
 5. Return `log_fetch_result`: command, path, first 50 matched lines.

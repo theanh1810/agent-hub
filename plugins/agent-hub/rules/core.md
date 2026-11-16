@@ -118,7 +118,7 @@ An instruction you believe conflicts with a rule: **name the rule with its `file
 `refs/context-policy.md § Context Policy` — lazy loading, the per-class window budgets, the bootstrap floor table, mem0, think-in-code.
 
 # 7. Tool Policy
-`refs/context-policy.md § Tool Policy` — the rule for mem0, GitNexus, RTK, Caveman and Context7, and the compression target per output type; the never-compress list is `skills/context-compression/SKILL.md` § Hard rules, read before compressing anything.
+`refs/context-policy.md § Tool Policy` — the rule for mem0, GitNexus, context-mode, Caveman and Context7, and the compression target per output type; the never-compress list is `skills/context-compression/SKILL.md` § Hard rules, read before compressing anything.
 # 8. File Read/Edit Rules
 
 Order: the error or request → the relevant `AGENTS.md` → the targeted config, route, component or service → tests → docs. ≤200 lines per chunk (a read guard hook enforces it) · search by symbol, route or error first · edit only inside the current plan and report a blocker instead of editing outside it · no broad formatting during a bug fix · preserve the existing style, framework, naming and architecture.
@@ -142,7 +142,7 @@ Ask the user, with the risk explained, before any of these, and run one only on 
 
 Always protect: `.env`, tokens, keys, credentials, customer data, the production database, deploy secrets.
 
-Local services: one shared Postgres (`postgres:16`), Redis, S3 (`shared-s3`) and Mailpit serve every project; never start another instance of any of them, publish only on 127.0.0.1, and drop your own task database at closeout (`refs/local-services.md`, `refs/local-postgres.md`).
+Local services: one shared Postgres (`postgres:16`), Redis, S3 (`shared-s3`) and Mailpit serve every project; never start another instance of any of them, publish only on 127.0.0.1, and drop your own task database at closeout (`agent-hub-local-services: refs/local-services.md`, `agent-hub-local-services: refs/local-postgres.md`).
 
 # 11. Handoff Contract
 

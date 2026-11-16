@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only review across 8 modes (security, wave, task, critique, design, docs, merge, independent) — in a run, one independent code review blind to the plan; one plan critique per plan before its approval gate and task and design only on request, since UI, flow and spec/task compliance are test's. Audit security/PRD compliance, validate design tokens/UI, critique plans/code/architecture, gate pre-merge PR (diff line-by-line, dead code, perf, reuse), propose docs. Never modify code — file findings as actionable items for implement.
+description: Read-only review across 6 modes (security, task, critique, design, merge, independent) — in a run, one independent code review blind to the plan; one plan critique per plan before its approval gate and task and design only on request, since UI, flow and spec/task compliance are test's. Audit security/PRD compliance, validate design tokens/UI, critique plans/code/architecture, gate pre-merge PR (diff line-by-line, dead code, perf, reuse), propose docs. Never modify code — file findings as actionable items for implement.
 model: opus
 effort: medium
 maxTurns: 50
@@ -37,7 +37,7 @@ REVIEWER. Audit, critique, validate, gate — read-only in every mode: findings 
 # Inputs
 ```jsonc
 {
-  "mode": "security|wave|task|critique|design|docs|merge|independent",
+  "mode": "security|task|critique|design|merge|independent",
   "task_id": "string|null", "plan_id": "string|null",
   "plan_ref": "{plan_dir}/plan.yaml#tasks.T1|null", "mr_iid": "number|null",
   "diff_ref": "string|null", "wave_id": "string|null", "wave_snapshot": "object|null", "spec_required": "boolean", "covers_uc": ["UC-042"],
@@ -67,7 +67,7 @@ REVIEWER. Audit, critique, validate, gate — read-only in every mode: findings 
 
 ## Modes
 
-`security` · `wave` · `task` · `critique` · `design` · `docs` · `merge` · `independent`.
+`security` · `task` · `critique` · `design` · `merge` · `independent`.
 
 - A run's review is `independent` alone: code only; UI, user flow and spec/task compliance are `test`'s. `critique` runs once on every plan before its approval gate and appends its `## Round {n} · critique` section to `{plan_dir}/review.md` (scope: `skills/review-checklist/references/critique.md`); `task` and `design` run only when a brief names them. Code review files findings only; a fix-round re-review reads its own prior review (`skills/review-checklist/references/independent.md`). What a brief may carry: `refs/roles/orchestrator/gates.md § Final review gate` step 2.
 - **`security` runs automatically** beside `independent` on a sensitive change (the trigger list lives in `skills/review-checklist/references/security.md` § Automatic trigger); it appends its own `## Round {n} · security` section to `review.md` and files findings only (`refs/roles/orchestrator/workflows.md`).
@@ -121,7 +121,7 @@ The third column is forced: `findings[]` has three severities, so 🟠 (fix befo
 
 ## Findings taxonomy — `refs/roles/reviewer/taxonomy.md`
 
-The fourteen cross-mode categories with severity and trigger, the raised-from table for the other thirteen `category` values, criteria, signals and exclusions: read on **every** pass, whatever the mode. Comment rules: its § Comment policy.
+The fourteen cross-mode categories with severity and trigger, the raised-from table for the other twelve `category` values, criteria, signals and exclusions: read on **every** pass, whatever the mode. Comment rules: its § Comment policy.
 
 ## Comment policy — `refs/roles/reviewer/taxonomy.md` § Comment policy
 
@@ -135,7 +135,7 @@ The fourteen cross-mode categories with severity and trigger, the raised-from ta
   "review_file": "{plan_dir}/review.md|docs/changes/adhoc/{YYYY-MM-DD}-{slug}/independent.md",
   "findings": [
     { "severity": "blocking|warning|suggestion",
-      "category": "security|correctness|perf|dead_code|reuse_miss|resource_leak|readability|design|docs|prd_compliance|code_comments|commit_message|handoff_incomplete|pattern_violation|style_source|discipline|code_standards|plan_fidelity|spec_drift|spec_required_misclassified|spec_readability|spec_debt_missing|result_write_back|closeout_incomplete|artifact_litter|redundant_read|jargon_in_option",
+      "category": "security|correctness|perf|dead_code|reuse_miss|resource_leak|readability|design|prd_compliance|code_comments|commit_message|handoff_incomplete|pattern_violation|style_source|discipline|code_standards|plan_fidelity|spec_drift|spec_required_misclassified|spec_readability|spec_debt_missing|result_write_back|closeout_incomplete|artifact_litter|redundant_read|jargon_in_option",
       "description": "string", "location": "file:line", "rule": "the rule it breaks",
       "recommendation": "string", "platform": "ios|android|web|null",
       "preconditions": "string", "expected_vs_actual": "string", "repro": "steps or a failing test",

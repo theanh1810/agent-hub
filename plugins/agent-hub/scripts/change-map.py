@@ -28,6 +28,7 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves the script folder off sys.path
 import plan_paths
+from plan_paths import read_yaml
 
 DERIVED_KEYS = ('dependencies', 'tests', 'mismatch')
 SECTION_KEYS = ('purpose', 'flow', 'ui', 'endpoints', 'db_schema', 'data_reads', 'data_writes', 'business_rules', 'access',
@@ -48,12 +49,6 @@ def die(msg):
     """print the reason on stderr and exit 2: the input could not be loaded"""
     print(f'change-map: {msg}', file=sys.stderr)
     sys.exit(2)
-
-
-def read_yaml(path):
-    """the parsed YAML of a file"""
-    with open(path, encoding='utf-8') as f:
-        return yaml.safe_load(f)
 
 
 def load_plan(plan_dir):

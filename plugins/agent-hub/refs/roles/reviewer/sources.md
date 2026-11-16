@@ -24,7 +24,7 @@ A review packet row marked `NO BASE`, a backup flagged `OLDER THAN APPROVAL`, or
 
 ## Verify the diff is complete before judging it (HARD)
 
-The RTK hook rewrites `git diff` and fails silently on the broad, pathspec-less call `merge` mode depends on (empty output, exit 0, real diff not empty); read `RTK.md` § `git diff` before gating any diff. Confirm you saw all of it by comparing a byte count taken outside the hook:
+The context-mode hook rewrites `git diff` and fails silently on the broad, pathspec-less call `merge` mode depends on (empty output, exit 0, real diff not empty); read `refs/toolset.md § context-mode local patch` before gating any diff. Confirm you saw all of it by comparing a byte count taken outside the hook:
 
 ```bash
 node -e 'console.log(require("child_process").execFileSync("git",["diff","<A>..<B>"],{encoding:"utf8"}).length)'

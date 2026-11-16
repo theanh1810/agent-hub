@@ -23,7 +23,7 @@ time of its <backups>/<task id>/ folder (st_birthtime, st_ctime where a file sys
 which `cp -c` keeps from the source; it is flagged OLDER THAN APPROVAL when that time is before plan.yaml approval.at. With no
 approval.at the packet says the approval time is unknown and flags nothing. A deleted file under a node_modules/ segment is one
 line, `<path> deleted (<n> lines)`, n the line count of its base copy, never its content.
-Diffs use difflib only: never /usr/bin/diff and never `git diff`, which the RTK hook rewrites.
+Diffs use difflib only: never /usr/bin/diff and never `git diff`.
 
 Exit 0 written; 1 written, but a NO BASE, `not run` or `no entry` row exists (a glob row is none of them); 2 usage error or unreadable plan.
 """
@@ -39,12 +39,7 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves the script folder off sys.path
 import plan_paths
-from plan_paths import ephemeral_dir, workspace_root
-
-
-def read_yaml(path):
-    with open(path, encoding='utf-8') as f:
-        return yaml.safe_load(f)
+from plan_paths import ephemeral_dir, read_yaml, workspace_root
 
 
 def load_plan(plan_dir):

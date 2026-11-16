@@ -26,10 +26,21 @@ Three routing rules govern everything:
 | Gate | Fires when | Owner |
 |---|---|---|
 | Clarify | ambiguity, a missing constraint, a trade-off needing preference, unclear scope, an unconfirmed shared-symbol change | brainstorm |
-| Design | a new FE screen / flow / component, a layout or visible-behaviour change, a design-system migration, cross-platform parity. Skipped for backend, infra, docs, CLI, a logic bug with no visual change, a copy-only edit ≤2 strings | brainstorm decides; `designer` runs (which side of an FE task designer owns and which implement owns: the boundary table in `FLOW.md` §4) |
+| Design | a new FE screen / flow / component, a layout or visible-behaviour change, a design-system migration, cross-platform parity. Skipped for backend, infra, docs, CLI, a logic bug with no visual change, a copy-only edit ≤2 strings | brainstorm decides; `designer` runs (which side of an FE task designer owns and which implement owns: the boundary table under Design / logic boundary below) |
 | Approval | complex / refactor / architecture · a feature of more than 6 files or cross-module · a bug touching a shared symbol, contract, route, schema or socket | brainstorm |
 | Plan review | planner returned. **Unconditional.** The spec is approved here, not at a stop of its own | main thread |
 | Final | after the run's review-and-test pass is green, or accepted as partial at the cap; in every mode | main thread |
+
+## Design / logic boundary
+
+| Case | Goes to |
+|---|---|
+| New FE screen · layout change · design-system migration · web+mobile parity (`CLAUDE.md` §4) | **designer** (then implement writes the code) |
+| Copy fix of at most 2 strings · internal component state logic (even inside `.tsx`) · a CSS bug with no design decision | **implement** |
+| Design-system token change | **designer** decides, **implement** edits the file (designer does not edit production code) |
+| An API shape that decides what the screen shows | **designer states** the constraint, **brainstorm fixes** the API shape (`mode=change-design`; `agents/designer.md` § Forbidden) |
+| `test` verifies browser/visual | **test**: verifies, does not design (`CLAUDE.md` §9) |
+
 
 **An approved plan runs straight through**: these five gates and a blocking status are the only stops; no "shall I continue?" between tasks. The permission mode changes no gate: plan gate once before wave 1, final gate once after the review-and-test pass (`refs/roles/orchestrator/gates.md`). Override the plan gate only on an explicit "skip the plan approval", or the same words in the reply language.
 

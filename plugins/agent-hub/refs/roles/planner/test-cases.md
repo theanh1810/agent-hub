@@ -84,7 +84,7 @@ Binds a `test_schema: layers` plan. The tool of each layer is fixed; a repo's ex
 | Layer | Tool |
 |---|---|
 | `unit` | Jest or Vitest, whichever the repo has (neither: the install task asks once, by the ask-once table of `code-style/README.md` § Test layout); another language: its standard runner (pytest, go test, JUnit, ...) |
-| `integration` | Supertest on a JS/TS server; another language: the runner's own HTTP client. The database is a task database from `task-db.sh` (`refs/local-postgres.md`), the isolated test database of `refs/roles/test/two-pass.md` § Step 1, so the case never reads the development database |
+| `integration` | Supertest on a JS/TS server; another language: the runner's own HTTP client. The database is a task database from `task-db.sh` (`agent-hub-local-services: refs/local-postgres.md`), the isolated test database of `refs/roles/test/two-pass.md` § Step 1, so the case never reads the development database |
 | `contract` | an OpenAPI validator against the repo's OpenAPI document (none: the install task generates or asks for it); same for every language |
 | `e2e` | Playwright; same for every language |
 | `security` | OWASP ZAP baseline scan plus custom cases in the unit or integration runner; same for every language |
@@ -92,7 +92,7 @@ Binds a `test_schema: layers` plan. The tool of each layer is fixed; a repo's ex
 
 **Install first.** A plan whose repo lacks a tool of a layer some task needs carries a first task in its first wave, `install test toolset`, before any task whose cases need it; the plan gate approves that dependency, so implement does not ask again.
 
-**Docker.** The shared Postgres (`refs/local-postgres.md`) and ZAP need Docker. Absent, the plan carries a `user_actions` entry (install Docker) before the first wave, and until done the layers needing it are `not_run`, which blocks GREEN (`refs/roles/test/two-pass.md` § Not run).
+**Docker.** The shared Postgres (`agent-hub-local-services: refs/local-postgres.md`) and ZAP need Docker. Absent, the plan carries a `user_actions` entry (install Docker) before the first wave, and until done the layers needing it are `not_run`, which blocks GREEN (`refs/roles/test/two-pass.md` § Not run).
 
 ## Lessons that bind every plan
 

@@ -15,6 +15,7 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "secret-scan": "secret-scan.py",
     "worktree-sweep": "worktree-sweep.py",
     "docs-migrate": "docs-migrate.py",
+    "lesson": "lesson-ledger.py",
 }
 CHECKS = {"plan": "plan-verify.py"}
 RULESET_MESSAGE = "ruleset mode runs only in the agent-hub package repo: python3 tools/check.py ruleset"

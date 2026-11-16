@@ -1,6 +1,6 @@
 ---
 name: review-checklist
-description: Use when the reviewer agent audits code, PRD or task compliance, security or contracts, a wave's integration, design or docs, a merge request, or a wave's change blind to its plan. Gives findings that each name their rule, location and fix. Triggers on "review", "audit", "security check", "design review", "PRD compliance".
+description: Use when the reviewer agent audits code, PRD or task compliance, security or contracts, design, a merge request, or a wave's change blind to its plan. Gives findings that each name their rule, location and fix. Triggers on "review", "audit", "security check", "design review", "PRD compliance".
 user-invocable: false
 allowed-tools:
   - Read
@@ -16,9 +16,6 @@ allowed-tools:
   - mcp__mcp_gitlab__list_merge_request_changed_files
   - mcp__mcp_gitlab__get_merge_request_conflicts
   - mcp__mcp_gitlab__list_commits
-  - Bash(rtk git fetch origin *)
-  - Bash(rtk lint *)
-  - Bash(rtk test *)
   - Bash(tools/check ruleset (package repo only))
 model: inherit
 ---
@@ -29,16 +26,14 @@ Read-only in every mode; findings go to `implement`, and a code review files fin
 
 ## Modes
 
-`security` | `wave` | `task` | `critique` | `design` | `docs` | `merge` | `independent`. The spawn brief names the mode: read that mode's file before the first finding, no other mode's. Every mode runs the universal checklist below, then `refs/roles/reviewer/taxonomy.md`.
+`security` | `task` | `critique` | `design` | `merge` | `independent`. The spawn brief names the mode: read that mode's file before the first finding, no other mode's. Every mode runs the universal checklist below, then `refs/roles/reviewer/taxonomy.md`.
 
 | Mode | Read | It holds |
 |---|---|---|
 | security | `skills/review-checklist/references/security.md`, then `skills/review-checklist/references/security-surfaces.md` for the surfaces the diff touches, `security-depth.md` for depth by domain and `security-audit.md` for the audit method of a candidate (same folder) | depth by surface, finding bar, threat model, safe execution, coverage ledger; per-surface checks |
-| wave | `skills/review-checklist/references/wave.md` | lint, typecheck, build, tests, `detect_changes`, contracts |
 | task | `skills/review-checklist/references/task.md` | PRD and `acceptance_criteria` compliance |
 | critique | `skills/review-checklist/references/critique.md` | the three scopes, the rule every finding names |
 | design | `skills/review-checklist/references/design.md`, `skills/review-checklist/references/performance.md` | tokens, a11y, responsive, mobile, performance hints |
-| docs | `skills/review-checklist/references/docs.md` | what a docs review proposes and cites |
 | merge | `skills/review-checklist/references/merge.md`, `skills/review-checklist/references/performance.md` | Phase A (devops opens the MR), Phase B (reviewer pulls and reviews, step 4 the diff scan), Severity, Forbidden, Config |
 | independent | `skills/review-checklist/references/independent.md` | what the second layer reads, judges and never opens |
 

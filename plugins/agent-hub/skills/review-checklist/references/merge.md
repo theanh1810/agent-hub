@@ -16,7 +16,7 @@ Roles, as on a dev team:
 
 In a plan: branch and local commit once per wave; push and MR by devops at the plan's end, after the user's approval. With no plan: only when the user asks, through devops.
 
-1. **Branch**: in a plan `feat/<plan_id>`, made once before its first task (`refs/roles/implement/close-task.md` § Wave commit); otherwise `rtk git checkout -b <type>/<plan_id>-<slug>`, types `feat | fix | refactor | hotfix | chore | docs`, slug kebab ≤40 chars.
+1. **Branch**: in a plan `feat/<plan_id>`, made once before its first task (`refs/roles/implement/close-task.md` § Wave commit); otherwise `git checkout -b <type>/<plan_id>-<slug>`, types `feat | fix | refactor | hotfix | chore | docs`, slug kebab ≤40 chars.
 2. **Commit** (Conventional Commits): one per wave in a plan (R-COMMIT-WAVE; a fix after merge review is its own commit, Phase B step 8), else one logical unit. Subject ≤72 chars; body explains WHY; reference `plan_id`, the wave and each `task_id`.
    ```
    <type>(<scope>): <imperative subject>
@@ -27,7 +27,7 @@ In a plan: branch and local commit once per wave; push and MR by devops at the p
    Wave: <wave_id> — <task_id>, <task_id>, …
    Refs: <issue id if any>
    ```
-3. **Push**: `rtk git push -u origin <branch>`.
+3. **Push**: `git push -u origin <branch>`.
 4. **Open the MR** via `mcp__mcp_gitlab__create_merge_request` (in a plan only at the first wave commit; later ones update it):
    - **title** (HARD): `<type>(<scope>): <clear imperative summary>`, ≤72 chars, never vague ("update code", "fixes", "wip"): intent from the title alone.
    - **description** (HARD sections, in the project's documentation language):
@@ -69,8 +69,8 @@ In a plan: branch and local commit once per wave; push and MR by devops at the p
 ### Phase B — reviewer pulls and reviews
 
 1. **Fetch**: `mcp__mcp_gitlab__get_merge_request` + `get_merge_request_diffs` + `list_merge_request_changed_files`.
-2. **Pull locally** (clone present): `rtk git fetch origin <source_branch> && rtk git checkout <source_branch>`. Read code in context, not only the diff.
-3. **Sanity checks first** (cheap, fail fast): title is Conventional Commits with clear intent · description has all 6 sections, non-empty · checked boxes spot-verified (run `rtk lint`, `rtk test` on the branch) · `get_merge_request_conflicts` empty · CI pipeline green · no `node_modules`, build artifacts, `.env` or unrelated files.
+2. **Pull locally** (clone present): `git fetch origin <source_branch> && git checkout <source_branch>`. Read code in context, not only the diff.
+3. **Sanity checks first** (cheap, fail fast): title is Conventional Commits with clear intent · description has all 6 sections, non-empty · checked boxes spot-verified (run the repo lint and test commands on the branch) · `get_merge_request_conflicts` empty · CI pipeline green · no `node_modules`, build artifacts, `.env` or unrelated files.
 4. **Diff scan, per hunk** (these bullet names are the `category` anchors):
    - **Correctness**: off-by-one, null/undefined deref, async race, missing await, wrong operator (`==` vs `===`, `<` vs `<=`), early return swallowing an error, swapped args, type coercion.
    - **Contract**: signature change against `mcp__gitnexus__api_impact`: every callsite updated? Backward compatibility kept or migration shipped?

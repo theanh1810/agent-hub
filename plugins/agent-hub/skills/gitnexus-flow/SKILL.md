@@ -39,7 +39,7 @@ Before changing a shared or exported symbol, a route or handler contract, or whe
 
 Steps 4 and 5 answer different questions: `impact` takes a symbol, `api_impact` a route, and a shared symbol reached over a route needs both. This chain is stated here only; `CLAUDE.md` §7 and `agents/brainstorm.md` § Sources point here.
 
-Cross-repo groups: `group_list | group_sync` (the only group tools the server exposes, `list-mcp.md`).
+Cross-repo groups: `group_list | group_sync` (the only group tools the server exposes).
 
 ## Inside `binding_scope`
 

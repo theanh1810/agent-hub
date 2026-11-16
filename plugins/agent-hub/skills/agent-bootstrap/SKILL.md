@@ -12,7 +12,6 @@ allowed-tools:
   - mcp__gitnexus__impact
   - mcp__gitnexus__api_impact
   - Bash(npm ci)
-  - Bash(rtk pnpm install --frozen-lockfile)
   - Bash(yarn install --immutable)
 model: inherit
 ---
@@ -61,7 +60,6 @@ Every role at the start of a task, once, before the first tool call that is not 
 
 ## Gotchas
 
-- Under the RTK hook `wc -l < file` prints 0 and `diff` can call differing files identical: count and compare with `python3 -I` (`RTK.md` rows `wc` and `diff`; recorded 2026-09-07, 2026-09-21).
 - The scratchpad is shared by parallel agents: prefix script names with the task id (recorded 2026-10-01).
 - Never delete by glob in the scratchpad: delete only your own prefixed files by exact name (recorded 2026-10-05).
 

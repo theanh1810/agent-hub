@@ -9,7 +9,7 @@ Read when: budgeting a window, deciding what to load, or compressing anything �
 
 Load the minimum, in layers: global `AGENTS.md` → workspace → repo → `CLAUDE.md`. Identify the target area first. Open only the file the target area names; never auto-load the workspace, every `AGENTS.md`, or a whole source file.
 
-**Hierarchy**: `system` + `AGENTS.md` are the source of truth · the session is working memory · mem0 is durable memory · RTK and Caveman only compress.
+**Hierarchy**: `system` + `AGENTS.md` are the source of truth · the session is working memory · claude-mem is durable memory · context-mode and Caveman only compress.
 
 **The limit is 400k tokens**, the one standard for when to stop widening (it replaces the 75%-full and 150k "sharp zone" ideas). Near it with analysis or task split unfinished → stop, hand off through a file. Input too long for the window → never truncate silently: tell the user, name the options (chunk, summarise), wait. Load only the part of the spec being worked on: window size is not attention budget.
 
@@ -46,7 +46,7 @@ Put the task's most important material last and standing rules and spec first: t
 | Operation | Do | Do not |
 |---|---|---|
 | Analyse, count, parse | a small script printing ≤20 lines; more → a file | read whole files and compute mentally |
-| Large CLI output | `rtk <cmd>`, or redirect to a file and grep it | raw `Bash` with the full dump |
+| Large CLI output | run it bare (the context-mode PostToolUse hook compresses main-thread output; subagents pass through, R19), or redirect to a file and grep it | raw `Bash` with the full dump |
 | Browser snapshot, network, console | save to a file, read targeted lines | inline the snapshot |
 | Web fetch | `WebFetch` with an extraction prompt | `curl` then read the body |
 
@@ -58,11 +58,11 @@ Raw Bash is fine for `mkdir/cp/mv/rm/chmod/cd/pwd/which/kill`, `git add/commit/p
 |---|---|
 | mem0 | read at bootstrap when prior decisions matter; save only durable validated outcomes |
 | GitNexus | `query → context → impact → targeted edit → detect_changes` before editing shared code; callers, arguments, reindex: `skills/gitnexus-flow`, the single home. Skip a trivial one-file change; unavailable → grep, limitation under `Risk` |
-| RTK | for verbose terminal, build, test, log output. `grep`, `rg`, `cat`, `find`, `ls` are excluded from the rewrite hook; `head` and `tail` are rewritten regardless, so use `sed -n '1,40p'`. **`git diff` is unreliable under this hook in two ways and only one looks like a failure: read `RTK.md` § `git diff` before gating any diff.** Never hide the first root-cause error |
+| context-mode | user-installed (npm pin 2.1.10, Node >= 24.15, hook command pinned to /opt/homebrew/opt/node@24/bin/node (R32), locally patched, `refs/toolset.md`); replaces tool outputs over 4 KB in the main thread. Every `mcp__gitnexus__` output and every call made inside a subagent of any plugin pass through verbatim (R12, R17, R19, DC-2); `Read` with offset/limit is never replaced; the never-compress list is unchanged. For verbose terminal, build, test, log output. `grep`, `rg`, `cat`, `find`, `ls` are excluded from the rewrite hook; `head` and `tail` are rewritten regardless, so use `sed -n '1,40p'`. **`git diff` is unreliable under this hook in two ways and only one looks like a failure: read `refs/toolset.md § context-mode local patch` before gating any diff.** Never hide the first root-cause error |
 | Caveman | handoff prose only; **never** on the final user response or anything `skills/context-compression/SKILL.md` § Hard rules lists; ambiguity introduced → revert |
 | Context7 | a library's behaviour genuinely uncertain; prefix `mcp__plugin_context7_context7__` (a plugin) |
 
-By output type: a diff, and anything on the never-compress list below → **never compress**; tool output → RTK, >100 lines after → a file; prose narration → Caveman lite; raw data (JSON, snapshots, HTML) → a file + one-line summary; memory file → Caveman, keep `.original.md`. Targets: build/test log ≤30 lines keeping the first error, exit code and `file:line` traceback; handoff prose ≤300 tokens per §11 section; review findings uncompressed; test evidence keeps scenario, expected vs actual, evidence path, first console and network error.
+By output type: a diff, and anything on the never-compress list below → **never compress**; tool output → context-mode, >100 lines after → a file; prose narration → Caveman lite; raw data (JSON, snapshots, HTML) → a file + one-line summary; memory file → Caveman, keep `.original.md`. Targets: build/test log ≤30 lines keeping the first error, exit code and `file:line` traceback; handoff prose ≤300 tokens per §11 section; review findings uncompressed; test evidence keeps scenario, expected vs actual, evidence path, first console and network error.
 
 **Forbidden**: `skills/context-compression/SKILL.md` § Hard rules is the ruleset's only never-compress list; read it before compressing anything, keep no copy here. **Self-check after compressing**: could someone reproduce the bug from this, run the validation? Are contract and severity verbatim? Any "no" → revert to normal prose.
 
@@ -73,7 +73,7 @@ By output type: a diff, and anything on the never-compress list below → **neve
 | Stage | Who | Rule |
 |---|---|---|
 | Bootstrap, before any tool call | every agent | Follow `agent-bootstrap`; read nothing the task does not need. The floor (the §6 table) plus the harness share is already spent |
-| Mid-work, per tool call | every agent | Verbose CLI, build, test, log → RTK. Snapshots, dumps, HTML, JSON → a file, then targeted lines. `grep`/`cat`/`find`/`ls` skip RTK on purpose (`RTK.md`) |
+| Mid-work, per tool call | every agent | Verbose CLI, build, test, log → context-mode. Snapshots, dumps, HTML, JSON → a file, then targeted lines. `grep`/`cat`/`find`/`ls` skip context-mode on purpose (`refs/toolset.md § context-mode local patch`) |
 | Mid-work, nearing a budget or the 400k limit | the agent itself | Stop widening. Write findings so far to `docs/brainstorm/` or `.cm-tmp/`, continue from the file. Reading on past a budget yields a summary of a summary |
 | Handoff, on return | every agent | Caveman **lite** on prose only. Paths and `file:line`, never file contents; ≤300 tokens per §11 section |
 | Wave boundary | main thread | Pass the **verbatim** worker output the next agent's `depends_on` names; a re-summary drops the `file:line` the next agent needs |
