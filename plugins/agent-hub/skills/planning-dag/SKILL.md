@@ -93,7 +93,7 @@ Checklist before emitting; each item has evidence:
 - [ ] Every contract has `producer_task` and a consumer task.
 - [ ] High-risk items carry mitigation and rollback; complex plans carry 2-3 variants with trade-offs.
 - [ ] `plan.yaml` and `plan.<lang>.md` agree (`refs/plan-files.md`).
-- [ ] GitNexus, mem0 or Context7 needed but absent → limitation in the risks.
+- [ ] GitNexus, claude-mem or Context7 needed but absent → limitation in the risks.
 - [ ] A UI task with user-visible criteria has a paired `test` task (`testing-e2e`).
 - [ ] `agent-hub check plan {plan_dir}` ends with every line PASS.
 

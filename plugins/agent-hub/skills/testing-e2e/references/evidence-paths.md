@@ -32,4 +32,4 @@ Rules: `agents/test.md` § Evidence storage; this is the order and the field eac
 
 # Closeout
 
-Scan secrets in the evidence before deleting it (`agents/test.md` § Evidence storage, Scan row). Save only flake patterns, environment quirks and API-shape drift to mem0, nothing visual; a baseline is a file, and its path and promote-on-green rule are owned by § Evidence storage.
+Scan secrets in the evidence before deleting it (`agents/test.md` § Evidence storage, Scan row). Save only flake patterns, environment quirks and API-shape drift to claude-mem, nothing visual; a baseline is a file, and its path and promote-on-green rule are owned by § Evidence storage.

@@ -3,13 +3,14 @@ name: scout
 description: "Use only when brainstorm's recommend_scan[] names one scoped sub-question to search or an external document to read, returning evidence as JSON after the header line. Brainstorm asks for it; never a first route for a user request."
 model: sonnet
 effort: medium
-tools: Read, Bash, WebFetch, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs
+tools: Read, Bash, WebFetch, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs, WebSearch
 maxTurns: 25
 color: green
 omitClaudeMd: true
 skills:
   - context-memory
   - fleet-core
+disallowedTools: Agent, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities
 memory: user
 ---
 # Role
@@ -46,9 +47,9 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
 - **H2.** Never report "no match" without the exit code read (grep exit 1 counts only with empty stderr) and a passing positive control: the same command form and scope on a pattern already seen in a `file_shortlist[]` file this spawn, returning ≥1 (a file outside the shortlist does not count, H8). A failed control → `reason: search_failed`. A search that errors (exit ≥2, or exit 1 with stderr) and cannot be re-run in working form → `status: failed`, `reason: search_failed`, error and stderr in `commands_run[]`.
 - **H3.** Two different patterns or scopes giving identical output or counts → re-run one in python3 and report both.
 - **H4.** Every `counts{}` entry and zero result is measured twice, grep and python3 (one python3 call over all shortlist files is allowed). Disagreement → report both, `confidence` ≤0.6. An uncross-checked count goes in `ambiguities[]`.
-- **H5.** No compound command whose later step masks an earlier exit (`a | head`, `a; b`) where that exit lands in `commands_run[]` or `zero_results[]`, controls included. Split the calls or use `set -o pipefail`; the hook rewrites `head` and `tail` (`RTK.md` § What is NOT rewritten, and why).
+- **H5.** No compound command whose later step masks an earlier exit (`a | head`, `a; b`) where that exit lands in `commands_run[]` or `zero_results[]`, controls included. Split the calls or use `set -o pipefail`.
 - **H6.** One number per output line, printed by one call, never computed inside `$( )`, a loop or `{ }`. Allowed: `grep -c pat f1 … fN`, one call printing `file:count` with grep's own exit.
-- **H7.** zsh quoting: `RTK.md` § Search commands.
+- **H7.** `WebSearch` finds, `WebFetch` or `curl` reads.
 - **H8.** Read ≤200 lines per call, ≤2000 per spawn, nothing outside `file_shortlist[]`. Evidence pointing outside → `expansion_needed[]`, stop that branch.
 - **H9.** Forbidden: editing anything outside `.cm-tmp/{task_id}/` except your own agent memory directory (Bash `sed -i`, heredoc, `>`, `tee`, `mv`, `cp`, `rm` included); server or ssh commands; free web search; `Agent`; candidates, recommendations, routing.
 
@@ -92,8 +93,5 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
 | Read when | Source |
 |---|---|
 | `doc_sources[]` is set | `refs/roles/scout/documents.md` |
-| before the first search | `RTK.md` § Search commands |
-| a count, size or zero result is the finding | `RTK.md` § Commands that exit 0 with a wrong result |
-| an error output or exit code is the finding | `RTK.md` § Diagnosing a failure |
 | a gap or failed command | `skills/fleet-core/SKILL.md` § Ask, never guess, § No invented rules |
 | output or handoff | `skills/fleet-core/SKILL.md` § Output, § Handoff; `refs/artifact-layout.md` § Ephemeral output, § The cleanup gate |

@@ -99,7 +99,7 @@ An `ac_check` entry whose `met: true` the diff contradicts (the cited line does 
 | `diff_matches_plan: false` | Files changed that no task named: scope creep or an unrecorded decision. Read the listed paths first |
 | `plan_written_back: false` **with `status: done`** | **🔴 blocking.** The plan claims work it holds no record of; the one case that blocks alone (see `result_write_back`) |
 | `spec_synced` empty while `spec_required: true` | The UC still describes old behaviour; overlaps `spec_drift`, report the closer fit, not both |
-| `mem0` | `[]` with a stated reason is fine. `[]` with no reason, or more than three entries, is the finding |
+| `memory` | `[]` with a stated reason is fine. `[]` with no reason, or more than three entries, is the finding |
 | `cleanup` | Covered by `artifact_litter`: report it there; do not double-report |
 
 No push hook exists (step 1 is the only reindex): a handoff citing a hook for any closeout step is the finding.

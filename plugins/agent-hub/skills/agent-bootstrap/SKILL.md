@@ -1,12 +1,12 @@
 ---
 name: agent-bootstrap
-description: Use when an agent starts a task and must decide which durable context (project memory, mem0, code graph, library docs) to load. Gives the short list of sources worth loading for that task and the ones to skip. Triggers on "bootstrap agent", "load context for task", "start subagent", "agent kickoff".
+description: Use when an agent starts a task and must decide which durable context (project memory, claude-mem, code graph, library docs) to load. Gives the short list of sources worth loading for that task and the ones to skip. Triggers on "bootstrap agent", "load context for task", "start subagent", "agent kickoff".
 user-invocable: false
 allowed-tools:
   - Read
   - Grep
   - Glob
-  - mcp__mcp_mem0__search_memories
+  - mcp__plugin_claude-mem_mcp-search__search
   - mcp__plugin_context7_context7__resolve-library-id
   - mcp__plugin_context7_context7__query-docs
   - mcp__gitnexus__impact
@@ -32,7 +32,7 @@ Every role at the start of a task, once, before the first tool call that is not 
 2. **Judging or measuring a rule sentence: re-read it from disk** (`sed -n` that section) before quoting, counting or filing a finding against it; the eager snapshot ages while a plan edits those files. Reviewer, auditor and any role adjudicating a rule.
 3. **Parse the task**: objective, target area (UI / backend / DB / mobile / infra / docs / cross-system), risk.
 4. **Project memory**: the file `skills/context-memory/SKILL.md` § Discovery order returns, read once, so settled facts (server, deploy command, approved decisions) are not asked again.
-5. **mem0** (`mcp__mcp_mem0__search_memories`) only when durable cross-project context likely matters; narrow, by repo and objective keywords.
+5. **claude-mem** (`mcp__plugin_claude-mem_mcp-search__search`) only when durable cross-project context likely matters; narrow, by repo and objective keywords.
 6. **Code graph** (`skills/gitnexus-flow/SKILL.md`) before reading files, only when dependency or impact risk is real; inside `binding_scope` when brainstorm gave one.
 7. **Library docs** (`mcp__plugin_context7_context7__resolve-library-id`, then `query-docs`) only when library behaviour is genuinely unclear.
 8. **File reads** targeted, at most 200 lines per chunk, inside `binding_scope.files_allowed[]` when set.
@@ -41,17 +41,17 @@ Every role at the start of a task, once, before the first tool call that is not 
 
 | Task | Skip |
 |---|---|
-| one-file edit | mem0, graph, library docs |
+| one-file edit | claude-mem, graph, library docs |
 | docs-only | graph, library docs |
-| hotfix | full mem0 search (minimal recall only) |
-| reviewer `mode=independent` | mem0, and the memory file's `## Decisions` and `## Recent changes` |
+| hotfix | full claude-mem search (minimal recall only) |
+| reviewer `mode=independent` | claude-mem, and the memory file's `## Decisions` and `## Recent changes` |
 | explanation / Q&A | everything except the file the user pointed to |
 
 ## Key rules
 
 - **Blast radius before saving any exported or shared symbol**: `skills/gitnexus-flow/SKILL.md` steps 4-5.
 - A subagent uses the skills its agent file names and runs no per-reply skill check.
-- Closeout saves to mem0 only a durable, validated outcome (confirmed root cause, accepted decision, reusable pattern, deploy lesson); shape and dedup in `skills/context-memory/SKILL.md`. Never secrets, raw logs, transient traces, source dumps or unproven guesses.
+- Closeout saves to claude-mem only a durable, validated outcome (confirmed root cause, accepted decision, reusable pattern, deploy lesson); shape and dedup in `skills/context-memory/SKILL.md`. Never secrets, raw logs, transient traces, source dumps or unproven guesses.
 - After a durable outcome (merge, validated fix, deploy, approved decision) update the project memory file per `skills/context-memory/SKILL.md` § Save trigger.
 - Session notes stay in the scratchpad and die with the session.
 - A stale graph is refreshed by whoever hit it: `skills/gitnexus-flow/SKILL.md` § Stale index.

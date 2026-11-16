@@ -114,7 +114,7 @@ rollback_strategy:
 #   2 compare the real diff against the files[] the plan named
 #   3 write result into plan.yaml — the mirror carries status and the Result block rebuilt from it
 #   4 sync the spec — only when spec_required=true; a hotfix writes specs/_debt.md
-#   5 mem0 (≤3 entries, search before add) then clean {workspace_root}/.cm-tmp/{task_id}/
+#   5 claude-mem (≤3 entries, search before add) then clean {workspace_root}/.cm-tmp/{task_id}/
 # ---------------------------------------------------------------------------
 closeout_owner: string             # id of the last task, the one that runs closeout, e.g. W1-T1
 approval: null                     # stamped by agent-hub check plan --approve at the plan gate as {by: the user's words verbatim, at: ISO 8601 datetime with the local time zone, fingerprint: sha256, spec_fingerprint: sha256 over the UC and spec files covers_uc resolves to, null when no task names one}; a later edit to the plan fails chk_approval until it is approved again; agent-hub review-packet reads at as the approval time

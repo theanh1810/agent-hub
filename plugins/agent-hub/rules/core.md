@@ -115,10 +115,10 @@ An instruction you believe conflicts with a rule: **name the rule with its `file
 # 5. Planning Rules
 `refs/workflow-routing.md § Planning Rules` — the plan is the only source of truth, when one is required, its files.
 # 6. Context Policy
-`refs/context-policy.md § Context Policy` — lazy loading, the per-class window budgets, the bootstrap floor table, mem0, think-in-code.
+`refs/context-policy.md § Context Policy` — lazy loading, the per-class window budgets, the bootstrap floor table, claude-mem, think-in-code.
 
 # 7. Tool Policy
-`refs/context-policy.md § Tool Policy` — the rule for mem0, GitNexus, context-mode, Caveman and Context7, and the compression target per output type; the never-compress list is `skills/context-compression/SKILL.md` § Hard rules, read before compressing anything.
+`refs/context-policy.md § Tool Policy` — the rule for claude-mem, GitNexus, context-mode, Caveman and Context7, and the compression target per output type; the never-compress list is `skills/context-compression/SKILL.md` § Hard rules, read before compressing anything.
 # 8. File Read/Edit Rules
 
 Order: the error or request → the relevant `AGENTS.md` → the targeted config, route, component or service → tests → docs. ≤200 lines per chunk (a read guard hook enforces it) · search by symbol, route or error first · edit only inside the current plan and report a blocker instead of editing outside it · no broad formatting during a bug fix · preserve the existing style, framework, naming and architecture.
@@ -138,7 +138,7 @@ Which test layers a task needs: `refs/roles/planner/test-cases.md` § Layers by 
 
 # 10. Safety / Forbidden
 
-Ask the user, with the risk explained, before any of these, and run one only on an explicit request, never otherwise: delete production data, reset a database, apply broad `chmod`/`chown` · rotate or expose secrets, disable auth · force push or rewrite shared history · run a destructive migration with no backup and rollback · edit unrelated files, or refactor during a hotfix · store secrets or raw private logs in mem0 · invent validation results.
+Ask the user, with the risk explained, before any of these, and run one only on an explicit request, never otherwise: delete production data, reset a database, apply broad `chmod`/`chown` · rotate or expose secrets, disable auth · force push or rewrite shared history · run a destructive migration with no backup and rollback · edit unrelated files, or refactor during a hotfix · store secrets or raw private logs in claude-mem · invent validation results.
 
 Always protect: `.env`, tokens, keys, credentials, customer data, the production database, deploy secrets.
 
@@ -194,6 +194,6 @@ Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte-for-byte.
 ## Who writes it, and when
 `refs/closeout.md § Who writes it, and when`
 # 21. Closeout — every flow ends the same way (HARD)
-`refs/closeout.md § Closeout` — the five steps in order, what mem0 takes, and the handoff block that proves it ran.
+`refs/closeout.md § Closeout` — the five steps in order, what claude-mem takes, and the handoff block that proves it ran.
 # 22. Context window — who manages it, and when
 `refs/context-policy.md § Context window` — the per-stage table, the per-agent budget, and the compression self-check.

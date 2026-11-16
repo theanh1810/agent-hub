@@ -23,7 +23,7 @@
 
 The plugin passes **no flags** (`npx @playwright/mcp@latest`); configuration comes from the host's environment, in Claude Code `settings.json` → `env` (`PLAYWRIGHT_MCP_HEADLESS`, `PLAYWRIGHT_MCP_ISOLATED`, read at server start). Without them the defaults return: headed, a persistent profile at `~/Library/Caches/ms-playwright/mcp-{channel}-{workspace-hash}` only one browser may hold.
 
-Known flakes (mem0): ref ids are reused after a React re-render → use CSS selectors; a hard `browser_navigate` forces a socket reconnect that logs the session out → navigate by clicking the SPA menu, or `pushState` + `PopStateEvent`. Lighthouse is not bundled: `npx lighthouse <url> --output=json --quiet`, parsed to a file, only when a score is needed.
+Known flakes (claude-mem): ref ids are reused after a React re-render → use CSS selectors; a hard `browser_navigate` forces a socket reconnect that logs the session out → navigate by clicking the SPA menu, or `pushState` + `PopStateEvent`. Lighthouse is not bundled: `npx lighthouse <url> --output=json --quiet`, parsed to a file, only when a score is needed.
 
 ## Keeping output small
 

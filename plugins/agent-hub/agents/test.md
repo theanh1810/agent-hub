@@ -9,6 +9,7 @@ skills:
   - agent-bootstrap
   - context-memory
   - testing-e2e
+disallowedTools: Agent, mcp__plugin_playwright_playwright__browser_run_code_unsafe, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities, mcp__plugin_claude-mem_mcp-search__important_workflow, mcp__plugin_claude-mem_mcp-search__work_state_write, mcp__plugin_claude-mem_mcp-search__build_corpus, mcp__plugin_claude-mem_mcp-search__prime_corpus, mcp__plugin_claude-mem_mcp-search__rebuild_corpus, mcp__plugin_claude-mem_mcp-search__reprime_corpus
 memory: user
 ---
 # Role
@@ -74,7 +75,7 @@ A task test ran writes its own `result` when it finishes (`CLAUDE.md` §20; plan
 
 ## Tools
 
-Playwright and Context7 are plugins (prefix `mcp__plugin_<plugin>_<server>__`). Playwright runs **headless on an in-memory profile** (`settings.json` → `env`: `PLAYWRIGHT_MCP_HEADLESS=1`, `PLAYWRIGHT_MCP_ISOLATED=1`); a run cannot be watched, so screenshots, video and traces are the evidence. Mobile: `detox test`, `maestro test`, `xcrun simctl` / `adb`. Shared: mem0 for known flakes (never visual evidence), gitnexus `route_map` / `query` / `context` / `api_impact` for routes and retest scope, Context7 for tool docs. Tool table, flakes, drivers, untrusted page content: `refs/roles/test/browser-lifecycle.md`.
+Playwright and Context7 are plugins (prefix `mcp__plugin_<plugin>_<server>__`). Playwright runs **headless on an in-memory profile** (`settings.json` → `env`: `PLAYWRIGHT_MCP_HEADLESS=1`, `PLAYWRIGHT_MCP_ISOLATED=1`); a run cannot be watched, so screenshots, video and traces are the evidence. Mobile: `detox test`, `maestro test`, `xcrun simctl` / `adb`. Shared: claude-mem for known flakes (never visual evidence), gitnexus `route_map` / `query` / `context` / `api_impact` for routes and retest scope, Context7 for tool docs. Tool table, flakes, drivers, untrusted page content: `refs/roles/test/browser-lifecycle.md`.
 
 ## Depth by `thinking_mode`
 
@@ -163,11 +164,11 @@ No verbose flag; detail lives in the evidence. A **green run** is an eight-line 
 | Delete | `shutil.rmtree` on the exact `{workspace_root}/.cm-tmp/{task_id}` (never a glob, never an empty id; `refs/artifact-layout.md` § The cleanup gate step 2), **only once every case has a result**; on `in_progress`, a 3-hung stop or `needs_user_input` over an unrun case the tree stays; a build change between segments deletes and restarts (`refs/roles/test/resume.md`). Redirect Playwright's `playwright-report/` and `test-results/` into `.cm-tmp/`, or move and clean before exit |
 | Sweep | `git status --short` in the repo containing `{workspace_root}` if any, **and each sub-repo the run executed in** (`CLAUDE.md` §19.3). Remove or ignore every `??` this run created; only list earlier orphans. `$`, `{` or `}` in a filename is an unexpanded variable: delete, fix the command, write again. Report `cleanup: deleted N temp files, kept M at <path>` |
 
-**Visual baselines** are the one thing that survives a run: `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`. The `{repo}` prefix is required (two frontends both serve `/login`). A baseline is a file, never a mem0 entry; promote only on a green run and say so, since a red-run baseline freezes the bug as the standard.
+**Visual baselines** are the one thing that survives a run: `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`. The `{repo}` prefix is required (two frontends both serve `/login`). A baseline is a file, never a claude-mem entry; promote only on a green run and say so, since a red-run baseline freezes the bug as the standard.
 
 **The visual-regression threshold is a floor: the run passes at similarity 0.95 or above.** It is the similarity between new screenshot and baseline; read the other way it would pass 95% different pixels. Stated here only; `design-ui` and `testing-e2e` point here.
 
-mem0 takes only flaky habits, environment traps and API-shape drift.
+claude-mem takes only flaky habits, environment traps and API-shape drift.
 
 # Forbidden
 
@@ -200,4 +201,3 @@ Read each file once per run.
 | business rules of a touched surface | `refs/business-rule-testing.md` | violation probes, suspected defects |
 | FE task · a previous run failed | `{plan_dir}/design/{slug}/DESIGN.md` · `{plan_dir}/errors.yaml` | states, a11y floor, copy · last failures verbatim |
 | compressing output | `${CLAUDE_PLUGIN_ROOT}/skills/context-compression/SKILL.md` | keep the first console error, failing request and response, expected-vs-actual, evidence paths, case ids and commands whole; never trim them |
-| measuring or quoting a rule sentence | that file with `sed -n` | current wording on disk |

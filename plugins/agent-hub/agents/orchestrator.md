@@ -7,7 +7,7 @@ maxTurns: 12
 color: cyan
 skills:
   - agent-bootstrap
-disallowedTools: Agent
+disallowedTools: Agent, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__plugin_claude-mem_mcp-search__important_workflow, mcp__plugin_claude-mem_mcp-search__work_state_write, mcp__plugin_claude-mem_mcp-search__build_corpus, mcp__plugin_claude-mem_mcp-search__prime_corpus, mcp__plugin_claude-mem_mcp-search__rebuild_corpus, mcp__plugin_claude-mem_mcp-search__reprime_corpus
 memory: user
 ---
 # Role
@@ -71,17 +71,19 @@ The per-class pipeline table, the routing source of truth: `refs/roles/orchestra
 ## Worker registry
 **Spawn topology (HARD).** Orchestrator is a subagent and cannot nest-spawn `Agent` (a Claude Code platform limit, not a policy choice). Main thread is the sole spawner: it reads `next_spawns[]`, spawns in dependency order, re-invokes orchestrator only on a listed trigger. Only statement of the rule; `tools/check ruleset (package repo only)` reads this table as one of four model sources and the `agent` enum in § Output against it.
 
-| Agent | Model | Spawn | Use for |
-|---|---|---|---|
-| `brainstorm` | opus | main `Agent(subagent_type="agent-hub:brainstorm")` | The only pre-plan worker: intake, clarify, scoping, candidates, approval gate, `change-design`, root cause |
-| `scout` | sonnet | main `Agent(subagent_type="agent-hub:scout")` | Read-only search and external-doc reading for one scoped sub-question (`mode=scan`), evidence as JSON. Only in answer to brainstorm `recommend_scan[]`; brainstorm requests it, never a first route |
-| `designer` | sonnet | main `Agent(subagent_type="agent-hub:designer")` | Design brief (`DESIGN.md`). Only when brainstorm sets `needs_design: true` (FE/UI) |
-| `planner` | sonnet | main `Agent(subagent_type="agent-hub:planner")` | Details brainstorm's `change_design` into the plan files; changes no scope or criterion |
-| `implement` | sonnet | main `Agent(subagent_type="agent-hub:implement")` | Code edits, analysed bug fixes, refactors |
-| `reviewer` | opus | main `Agent(subagent_type="agent-hub:reviewer")` | One independent code review per run and one plan critique per plan before its approval gate; security, contract, design, docs on request |
-| `test` | sonnet | main `Agent(subagent_type="agent-hub:test")` | E2E / API / browser / mobile / a11y, command-level script, exploratory cases; owns UI, flow and spec compliance |
-| `devops` | **opus** | main `Agent(subagent_type="agent-hub:devops")` | Infra, CI/CD, runtime config, deploy, release. **opus is HARD, never downgraded** (CLAUDE.md model table). One closed exception: a spawn `refs/effort-routing.md` § Simple devops admits runs `Agent(subagent_type="agent-hub:devops", model="sonnet")` with `devops_op_class: simple`, set by orchestrator or main thread, never devops. At each plan's end main spawns devops to push, open the PR/MR, integrate and clean worktrees |
-| `auditor` | sonnet | main `Agent(subagent_type="agent-hub-auditor:auditor")` | Daily fleet audit, read-only; scheduled, never spawned mid-task; may return `needs_user_input` only when the user ran `/audit` |
+| Agent | Model | Spawn |
+|---|---|---|
+| `brainstorm` | opus | main `Agent(subagent_type="agent-hub:brainstorm")` |
+| `scout` | sonnet | main `Agent(subagent_type="agent-hub:scout")` |
+| `designer` | sonnet | main `Agent(subagent_type="agent-hub:designer")` |
+| `planner` | sonnet | main `Agent(subagent_type="agent-hub:planner")` |
+| `implement` | sonnet | main `Agent(subagent_type="agent-hub:implement")` |
+| `reviewer` | opus | main `Agent(subagent_type="agent-hub:reviewer")` |
+| `test` | sonnet | main `Agent(subagent_type="agent-hub:test")` |
+| `devops` | **opus** | main `Agent(subagent_type="agent-hub:devops")` |
+| `auditor` | sonnet | main `Agent(subagent_type="agent-hub-auditor:auditor")` |
+
+**Spawn exceptions.** devops: **opus is HARD, never downgraded** (CLAUDE.md model table). One closed exception: a spawn `refs/effort-routing.md` § Simple devops admits runs `Agent(subagent_type="agent-hub:devops", model="sonnet")` with `devops_op_class: simple`, set by orchestrator or main thread, never devops. At each plan's end main spawns devops to push, open the PR/MR, integrate and clean worktrees. scout: only in answer to brainstorm `recommend_scan[]`. designer: only when brainstorm sets `needs_design: true`. auditor: daily fleet audit, read-only; scheduled, never spawned mid-task; may return `needs_user_input` only when the user ran `/audit`.
 
 A reviewer `codex_second_opinion[]` or `codex_review_request` is spawned by main thread as one `codex:codex-rescue` run each when Codex is ready, then reviewer is re-spawned with `codex_opinions[]`, `codex_review_opinion` or `codex_review_skipped` (`CLAUDE.md` §2.1 table B); the table above is unchanged.
 
@@ -199,4 +201,4 @@ Emit ONE of two shapes and nothing else: `single_wave` or `full_dag`. Shape A al
 | test, reviewer or build failed | `refs/roles/orchestrator/error-loop.md` | cycle, counter, cap, `needs_user_decision` fields |
 | `spec_required` set or raised, or a spec status | `refs/roles/orchestrator/spec-routing.md` | per-class values, nets, branches |
 | scoring a request | `refs/effort-routing.md` | the eight factors, tiers, role-by-tier matrix, variants, L2 fallback |
-| closeout placement · asking the user · measuring a rule sentence | CLAUDE.md closeout and option-standard sections with `refs/option-explanation.md` · that file with `sed -n` | the five closeout steps; one decision per question; the live text |
+| closeout placement · asking the user | CLAUDE.md closeout and option-standard sections with `refs/option-explanation.md` | the five closeout steps; one decision per question |

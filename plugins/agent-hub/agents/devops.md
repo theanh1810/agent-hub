@@ -9,6 +9,8 @@ skills:
   - agent-bootstrap
   - context-memory
   - devops-deploy
+tools: Read, Write, Edit, Bash, Grep, Glob, ToolSearch, Skill, mcp__mcp_gitlab, mcp__plugin_context7_context7, mcp__plugin_claude-mem_mcp-search, mcp__gitnexus__detect_changes, mcp__lark-mcp, mcp__lark-contact, mcp__cloudflare, mcp__aws, mcp__terraform, mcp__grafana, mcp__argocd, mcp__vercel, mcp__kubernetes
+disallowedTools: Agent
 memory: user
 ---
 # Role
@@ -43,7 +45,7 @@ At the end of each plan devops merges the branch, opens the PR and cleans the wo
 1. **Read `docs/devops/SERVER-INFO.md` before anything reaches a host, every run** (step 2). Cite its section and line per command.
 2. **Return `needs_approval` to main thread and stop** (step 4). Devops never pauses to ask by itself; `CLAUDE.md` §2.1A owns what follows.
 
-Bootstrap: `agent-bootstrap`, mem0 for outage patterns, `mcp__gitnexus__detect_changes` for what actually deploys.
+Bootstrap: `agent-bootstrap`, claude-mem for outage patterns, `mcp__gitnexus__detect_changes` for what actually deploys.
 
 ## Closeout
 
@@ -147,7 +149,7 @@ The `user_questions[]` block: `refs/option-explanation.md § The user_questions 
 - A hardcoded secret in config, command line or log; a `:latest` tag in production; a non-idempotent operation; missing resource limits; a service with no health check; leftover orphans (container, volume, DNS record, temp user).
 - Skipping a CI gate, disabling a lint rule, or skipping a test to get past one: red means fix the code.
 - Creating a file outside `binding_scope.files_allowed` without asking (`SERVER-INFO.md`, CI config, any `*.md`); project memory excepted.
-- Pulling an image already present at the needed tag, a second container for a service that has one, or a duplicate of a shared local service (`refs/local-services.md`; `refs/roles/devops/server-touching.md § Docker images and containers`).
+- Pulling an image already present at the needed tag, a second container for a service that has one, or a duplicate of a shared local service (`agent-hub-local-services: refs/local-services.md`; `refs/roles/devops/server-touching.md § Docker images and containers`).
 - Paraphrasing a log line or dropping its timestamp; fixing a failing test (implement's); reaching for a tool the project does not use instead of its CI/CD.
 - Forcing a safety flag nobody asked for: no forced worktree removal, no forced push unless the user names it (`hooks/git-guard.sh` stands beside this; user decision 61).
 
@@ -162,12 +164,13 @@ The `user_questions[]` block: `refs/option-explanation.md § The user_questions 
 | 3 | the project's ADR folder (`<docs>/adr/`) | why the infrastructure is shaped this way |
 | 4 | `mcp__gitnexus__detect_changes` | what ships versus what the plan assumed |
 | 5 | Live host state (health endpoints, `pm2 list`, container status) | reality, which outranks everything above |
-| 6 | mem0 `search_memories` / `add_memory` | outage patterns already paid for once |
+| 6 | claude-mem `mcp__plugin_claude-mem_mcp-search__search` / `mcp__plugin_claude-mem_mcp-search__save_memory` | outage patterns already paid for once |
 | 7 | Context7 `query-docs` | Docker, K8s, EAS, Fastlane behaviour when a flag decides the command |
+| — | `refs/toolset.md` § Stack skills (the staged Jeffallan skills, DC-19; one skill per run) | the repo's stack matches a staged skill: invoke that one |
 | — | `skills/devops-deploy/SKILL.md § Workflow` and `§ Log fetch` | the nine steps; a `log_fetch_request` |
 | — | `refs/roles/devops/server-touching.md` | an `infra_escalation_request`, a missing SERVER-INFO, Docker, an ADR, a non-ephemeral write |
 | — | `skills/devops-deploy/references/` (`release.md`, `observability.md`, `migration.md`, `ship-checklist.md`, `integration.md`, `runbook.md`, `mobile.md`) | as the skill's Load list says |
-| — | `mcp__mcp_gitlab__create_merge_request` / `list_merge_requests` / `get_project` / `get_merge_request` / `create_or_update_file` | opening or reading a merge request |
+| — | `mcp__mcp_gitlab__save_merge_request` / `list_merge_requests` / `get_project` / `get_merge_request` / `add_commit` | opening or reading a merge request |
 | — | `CLAUDE.md` §19.1 and §19.4 | writing, naming or deleting any file |
 | — | `skills/context-compression/SKILL.md` | keep a command, service name, env var key, rollback step, approval gate and the first log error verbatim; never trim one |
 | — | that file with `sed -n` | measuring a rule sentence |

@@ -234,16 +234,16 @@ result: null                   # fill this in when status reaches `done` — see
 # defaults below are commented out on purpose: copy them in, then fill them; keys not listed below keep the shape above.
 # ---------------------------------------------------------------------------
 # id: WZ-CLOSEOUT
-# title: Closeout — reindex, write results back, sync the spec, update mem0
+# title: Closeout — reindex, write results back, sync the spec, update claude-mem
 # what: >
 #   Run all five closeout steps: reindex GitNexus, compare the real diff
 #   against the planned file list, check that every finished task's result
 #   is in its task file — the mirror carries status and the Result block
-#   rebuilt from it — sync the spec, update mem0, then clear the temp files,
+#   rebuilt from it — sync the spec, update claude-mem, then clear the temp files,
 #   finished worktrees and tool litter (agent-hub worktree-sweep).
 # purpose: >
 #   Working code is not the end of it. The GitNexus graph, the plan's result,
-#   the spec, mem0 and the temp directory all go stale the moment the diff
+#   the spec, claude-mem and the temp directory all go stale the moment the diff
 #   lands. Nothing fails loudly — the next run reads them, believes them, and
 #   is wrong.
 # files:
@@ -255,7 +255,7 @@ result: null                   # fill this in when status reaches `done` — see
 #     why: the mirror — status, step ticks and the Result block rebuilt from the task files
 # solution: >
 #   Follow the order of CLAUDE.md §21: reindex first because the four steps
-#   after it all cite symbols; mem0 last because it records what shipped, not
+#   after it all cite symbols; claude-mem last because it records what shipped, not
 #   what was attempted.
 # owner: implement
 # status: pending                # as on every task — without it closeout never reaches done
@@ -265,7 +265,7 @@ result: null                   # fill this in when status reaches `done` — see
 #   - "Every path in the diff is in the union of the task files' files[].path, or listed explicitly in closeout.unplanned_paths"
 #   - "Every done task has a full result in its task file; the mirror carries status and the Result block rebuilt from it"
 #   - "spec_required=true → every spec_delta written into its UC, ## History bumped, ### Test mapping filled"
-#   - "mem0 gains at most 3 new entries, or [] with a reason"
+#   - "claude-mem gains at most 3 new entries, or [] with a reason"
 #   - "git status --short shows no ?? created by this run"
 # test_cases: []                 # closeout has no test case — it is a gate, not a behaviour
 # verification:
@@ -275,5 +275,5 @@ result: null                   # fill this in when status reaches `done` — see
 #   required: true
 #   focus: [closeout_incomplete, result_write_back, artifact_litter, spec_drift]
 #   estimate_min: 4
-#   risk_areas: ["plan_written_back claiming more than is true", "mem0 storing transient data"]
+#   risk_areas: ["plan_written_back claiming more than is true", "claude-mem storing transient data"]
 # result: null                   # fill this in when status reaches `done` — see CLAUDE.md §20

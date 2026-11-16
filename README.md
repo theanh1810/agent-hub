@@ -32,7 +32,7 @@ Optional tools, and what happens without them:
 | Tool | Without it |
 |---|---|
 | GitNexus (code graph) | agents fall back to grep and say so |
-| mem0 | no cross-project memory; the project memory file still works |
+| claude-mem | no cross-project memory; the project memory file still works |
 | Context7 | library questions are answered from the repository and its docs |
 | Playwright plugin | the test agent cannot drive a browser; it reports which cases it could not run |
 | context-mode (output filter; optional, user-installed, see `plugins/agent-hub/refs/toolset.md`) | terminal output is not shortened |

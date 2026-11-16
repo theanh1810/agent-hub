@@ -68,7 +68,7 @@ Read-only in every mode; findings go to `implement`, and a code review files fin
 
 ## Closeout
 
-Routed by lifetime (`skills/context-memory/SKILL.md`): a finding pattern recurring in **any** repo goes to **mem0** (`type: recurring_pitfall`, dedup by `{project, type, subject}`); a convention true only in **this** workspace to the project memory file `## Conventions` (that skill's § Discovery order). Keep the entry to the pattern and its subject, and never put a path in mem0.
+Routed by lifetime (`skills/context-memory/SKILL.md`): a finding pattern recurring in **any** repo goes to **claude-mem** (`type: recurring_pitfall`, dedup by `{project, type, subject}`); a convention true only in **this** workspace to the project memory file `## Conventions` (that skill's § Discovery order). Keep the entry to the pattern and its subject, and never put a path in claude-mem.
 
 ## Gotchas
 

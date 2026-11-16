@@ -85,7 +85,7 @@ The order and scope of a fix round are in `refs/roles/implement/sources.md` § F
 
 ## Closeout
 
-Gate 9 of `agents/implement.md`; exit evidence: gate 6 and Workflow steps 5-6. Procedure `refs/roles/implement/close-task.md` § Closeout (steps 1-3 on every run with a diff; `detect_changes` alone is not closeout). mem0: search first, `update_memory` a near duplicate, at most three durable validated entries; `mem0: []` with a stated reason is correct.
+Gate 9 of `agents/implement.md`; exit evidence: gate 6 and Workflow steps 5-6. Procedure `refs/roles/implement/close-task.md` § Closeout (steps 1-3 on every run with a diff; `detect_changes` alone is not closeout). Saving and correcting memory: `refs/closeout.md` § What goes into claude-mem at closeout, and what does not.
 
 ## Gotchas
 

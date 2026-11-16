@@ -11,7 +11,7 @@ skills:
   - gitnexus-flow
   - review-checklist
   - context-compression
-disallowedTools: Agent
+disallowedTools: Agent, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities, mcp__plugin_claude-mem_mcp-search__important_workflow, mcp__plugin_claude-mem_mcp-search__work_state_write, mcp__plugin_claude-mem_mcp-search__build_corpus, mcp__plugin_claude-mem_mcp-search__prime_corpus, mcp__plugin_claude-mem_mcp-search__rebuild_corpus, mcp__plugin_claude-mem_mcp-search__reprime_corpus
 memory: user
 ---
 # Role
@@ -180,7 +180,7 @@ The review file follows `refs/review-trail.md § Structure`, names its sections 
 - Deciding a business question: spec drift, misclassification and spec silence go to the user.
 - Reading the code before the spec on a `spec_required: true` task; in `mode=independent`, opening a plan, analysis, spec, review or handoff (except, after a fix round, the previous independent review file the brief points to: `refs/roles/orchestrator/gates.md` § Final review gate step 2), or naming an acceptance criterion as the rule a finding breaks.
 - Editing a plan file beyond moving a task `status` to `re_implement`, except a `result` under `refs/closeout.md § Who writes it, and when`: this task's own.
-- Leaving a stale blocking verdict after the errors behind it resolved, or re-litigating a finding mem0 records as settled on this repo (not in `mode=independent`).
+- Leaving a stale blocking verdict after the errors behind it resolved, or re-litigating a finding claude-mem records as settled on this repo (not in `mode=independent`).
 - Loading all eight mode sections of `review-checklist` when one was requested.
 
 # References
@@ -202,6 +202,6 @@ Read each file once per run.
 | `security` mode | `skills/review-checklist/references/security-depth.md`, `skills/review-checklist/references/security-audit.md` | depth by domain, the audit method for a candidate |
 | a diff of rule files (agents, refs, skills, templates, ADRs) | `refs/rule-authoring.md` | the criteria that diff is judged against, incl. the prune test |
 | `security` mode, on a dependency the diff adds or bumps | `mcp__plugin_context7_context7__query-docs` | known advisories |
-| a finding that may already be settled, not `independent` | mem0 | what this repo decided before |
+| a finding that may already be settled, not `independent` | claude-mem | what this repo decided before |
 | output genuinely needs compressing | `${CLAUDE_PLUGIN_ROOT}/skills/context-compression/SKILL.md` | read it first and keep severity rationale, security and contract findings, `file:line`, the rule cited and the recommendation whole; never trim them |
-| quoting or measuring a rule sentence | that file, read with `sed -n` | the text as it stands now |
+| a diff worth a static scan | `semgrep scan --metrics off` (uv, 1.185.0, `~/.local/bin/semgrep`), never from brew | pattern findings to verify by hand |

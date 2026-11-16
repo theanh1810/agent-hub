@@ -3,9 +3,8 @@
 # expected one, so a PASS is evidence rather than an assertion. Exits 1 on any FAIL.
 #
 # Counting is done in python3 on purpose: `wc -l < f`, `diff a b` and
-# `LC_ALL=C grep -c '[^[:print:]]'` all exit 0 with a wrong answer under the rtk hook
-# (RTK.md § Commands that exit 0 with a wrong result). A whole-file `grep -c` answers a
-# different question than a per-section count, so every range is sliced before counting.
+# `LC_ALL=C grep -c '[^[:print:]]'` all exit 0 with a wrong answer under a command-rewriting
+# hook. A whole-file `grep -c` answers a different question than a per-section count, so every range is sliced before counting.
 #
 # Repo layout: ROOT is the plugin folder plugins/agent-hub; the injected core is rules/core.md.
 # Run it as `python3 tools/check.py ruleset` or `bash tools/check-ruleset.sh [PLUGIN_ROOT]`.
@@ -140,8 +139,8 @@ def pointer_lines(f):
 
 def section(text, head_re):
     """Slice a markdown section: its heading to the next heading of the same depth or
-    shallower. Scoping before counting is the whole point — RTK.md records twelve plan
-    `verification` commands that grepped a whole file and answered a different question."""
+    shallower. Scoping before counting is the whole point — twelve plan `verification`
+    commands once grepped a whole file and answered a different question."""
     m = re.search(head_re, text, re.M)
     if not m:
         return None
@@ -228,14 +227,7 @@ def model_assignment_agrees():
     A value may carry a suffix after a `·` (none does since the engine clause was removed),
     so the model token is cut at the `·`; `**opus**` loses its emphasis the
     same way. A source that parses to no rows at all is a FAIL, never a pass: that is the way
-    this check would otherwise go quietly green after someone reformats a table.
-
-    The FLOW.md §1 diagram is guarded here, and the guard is SLICED to the §1 fence. A whole-file
-    grep for a model token hits 12 lines, 11 of them the §2 table this same check REQUIRES, so a
-    whole-file guard would forbid what the rest of the check demands; the 12th is prose (measured
-    2026-09-20 at FLOW.md:505, and recorded at :507 before an edit moved it, which
-    is why the guard slices rather than counts). The fence holds no model tokens because a
-    diagram naming a model is a fifth source nobody compares — this keeps it empty."""
+    this check would otherwise go quietly green after someone reformats a table."""
     try:
         import yaml
     except ImportError:
@@ -248,7 +240,6 @@ def model_assignment_agrees():
                           (yaml.safe_load(read(f).split('---')[1]) or {}).get('model')
                           for f in files('agents/*.md')}
     for label, path, head in (('CLAUDE.md§0', 'rules/core.md', r'^# 0\. '),
-                              ('FLOW.md§2', 'rules/FLOW.md', r'^## 2\. '),
                               ('registry', 'agents/orchestrator.md', r'^## Worker registry')):
         got, err = model_table(read(path), head, label)
         src[label] = got or {}
@@ -261,18 +252,12 @@ def model_assignment_agrees():
             bad.append(f"{a}: " + ' '.join(f"{k}={v}" for k, v in row.items()))
     bad += [f"{a}: a row in {k}, but no agents/{a}.md"
             for k, m in src.items() for a in sorted(m) if a not in src['frontmatter'] and a not in NOT_SHIPPED]
-    fence = re.search(r'```\n(.*?)```', section(read('rules/FLOW.md'), r'^## 1\. ') or '', re.S)
-    in_fence = sorted(set(re.findall(r'(?i)\b(?:opus|sonnet|haiku)\b', fence.group(1) if fence else '')))
-    if fence is None:
-        bad.append("FLOW.md §1: no fenced diagram to read")
-    elif in_fence:
-        bad.append(f"FLOW.md §1 fence names {in_fence}")
     return (not bad,
             f"{len(src['frontmatter'])} agents, rows per source: "
             + ', '.join(f"{k}={len(v)}" for k, v in src.items())
-            + f", §1 fence={in_fence} | off={bad}",
-            f"one model per agent across all four sources; {EXEMPT[0]} carries no "
-            f"{EXEMPT[1]} row because {EXEMPT[2]}; the FLOW.md §1 fence names no model")
+            + f" | off={bad}",
+            f"one model per agent across all three sources; {EXEMPT[0]} carries no "
+            f"{EXEMPT[1]} row because {EXEMPT[2]}")
 
 @check
 def no_bak_suffix_files():
@@ -347,71 +332,14 @@ def no_eager_imports():
     return (not hits, f"{len(hits)}: {hits}", "0")
 
 @check
-def artifact_rows_agree():
-    """CLAUDE.md §19.1 and FLOW.md §8 list the same write-allowed paths, in the same order, with
-    the same Who column. The Who column is compared because it is the column that decides who may
-    write: while only the paths were compared, either table could hand `specs/` or the ADR folder to
-    a different agent and this check stayed green on identical paths. The failure names the column
-    that disagrees, so the reader is not left diffing two 24-row tables by eye.
-
-    norm() translates NOTHING — not a placeholder, not a path prefix — because every difference it
-    could forgive is a real divergence: FLOW.md §8 spells the adhoc date `{YYYY-MM-DD}` exactly as
-    §19.1 does per CLAUDE.md §19.4 § Naming, and both tables carry the design-library row's
-    home-config prefix verbatim. Two mappings were removed for that reason. A localized date placeholder ->
-    `{YYYY-MM-DD}` mapping reported 22/22 while FLOW.md §8 spelled dates two ways in one block
-    (W8H-T1). A home-config prefix strip beside it was dead but not inert (W8K-T2): measured on a copy,
-    dropping that prefix from FLOW.md §8 kept this check at 22/22 exit 0 with the strip, and
-    failed row 15 without it. Re-adding either re-blinds the check to the divergence it exists
-    to catch.
-
-    The Vietnamese phrase for "any agent" -> `any` is the ONE mapping the Who column takes, and it is a word rather than a
-    path: FLOW.md is the Vietnamese mirror, so §8 writes that column in Vietnamese by design.
-    FLOW.md §8 is a code block with no column rules, so the Who is read left to right — the first
-    token whose `·`-separated parts are all known writers — never by column position, which an
-    aligned code block does not actually keep."""
-    WRITERS = {os.path.basename(f)[:-3] for f in files('agents/*.md')} | {'any', '/codestyle'} | NOT_SHIPPED
-    def norm(p):
-        p = p.strip().strip('`')
-        return p.split(' ')[0].split('·')[0].strip().strip('`')
-    def who(cell):
-        return frozenset(x for x in (p.strip().strip('`') for p in cell.split('·')) if x)
-    def who_in(line):
-        # the Vietnamese phrase for "any agent" is two tokens, so the one mapping is applied to the line, before tokenising.
-        for tok in line.replace('mọi agent', 'any').split()[1:]:  # scrub-allow: legacy FLOW.md Who-column phrase read when present
-            s = who(tok)
-            if s and s <= WRITERS:
-                return s
-        return frozenset()
-    a = []
-    for l in (section(read('refs/artifact-layout.md'), r'^## 19\.1 ') or '').splitlines():
-        l = l.strip()
-        if l.startswith('|') and l.count('|') >= 3:
-            c = [x.strip() for x in l.strip('|').split('|')]
-            if set(''.join(c)) <= set('-: ') or c[0] == 'Path':
-                continue
-            a.append((norm(c[0]), who(c[1])))
-    blk = re.search(r'```\n(.*?)```', section(read('rules/FLOW.md'), r'^## 8\. ') or '', re.S)
-    b = [(norm(l.split()[0]), who_in(l))
-         for l in (blk.group(1).splitlines() if blk else []) if l.strip()]
-    BLANK = ('', frozenset())
-    diff = []
-    for i, (x, y) in enumerate(zip(a + [BLANK] * len(b), b + [BLANK] * len(a))):
-        cols = [n for n, j in (('path', 0), ('Who', 1)) if x[j] != y[j]]
-        if cols:
-            diff.append(f"row {i} {'+'.join(cols)} differs: "
-                        f"19.1=({x[0]!r}, {sorted(x[1])}) flow=({y[0]!r}, {sorted(y[1])})")
-    return (a == b and bool(a), f"19.1={len(a)} rows, FLOW8={len(b)} rows, mismatches={diff[:3]}",
-            "equal counts, identical order, and the same Who column on every row")
-
-@check
 def budgets_and_self_counts_agree():
     """Two hand-written numbers that had no gate, both of one shape: a figure copied or
     counted by hand, living far from the thing it describes.
 
-    CLAUDE.md §6 sets the per-class context budgets and two paragraphs restate them —
-    CLAUDE.md §22 and FLOW.md §6. The FLOW copy listed five of the eight classes and said
-    nothing about being partial, so an agent reading FLOW had no budget at all for
-    problem-solving, infra and docs; it is complete now. A restatement passes one of two
+    CLAUDE.md §6 sets the per-class context budgets and a paragraph restates them —
+    CLAUDE.md §22. A restatement that listed five of the eight classes and said
+    nothing about being partial left an agent with no budget at all for
+    problem-solving, infra and docs. A restatement passes one of two
     ways: class for class and number for number against §6, or by calling itself abridged
     and pointing at §6. Silence is the failure this catches.
 
@@ -538,11 +466,11 @@ def reviewer_categories_anchored():
                 cited.setdefault(m.group(1) or m.group(2), []).append(f"{f}:{i}")
     dangling = [f"{c} cited at {v}, not in the enum" for c, v in sorted(cited.items())
                 if c not in set(enum)]
-    return (not orphan and not dangling and len(anchors) == 14 and len(enum) == 27,
+    return (not orphan and not dangling and len(anchors) == 14 and len(enum) == 26,
             f"enum={len(enum)}, sections={len(anchors)}, raised-from={len(enum) - len(anchors)},"
             f" orphans={orphan}, cited elsewhere={sum(len(v) for v in cited.values())} in"
             f" {len(cited)} names, dangling={dangling}",
-            "27 values = 14 sections + 13 raised-from, 0 orphans, and every category cited "
+            "26 values = 14 sections + 12 raised-from, 0 orphans, and every category cited "
             "outside agents/reviewer.md still in the enum")
 
 @check
@@ -858,9 +786,7 @@ def skills_prose_english():
     that grep, and each of them then takes its failure branch while measuring nothing, which is
     the defect recorded at ruleset-skills-agents-consistency/plan.yaml:17701.
 
-    HELD_OUT is named rather than left unmatched. FLOW.md is deliberately Vietnamese by the
-    decision at docs/plan/claude-ruleset-consistency-sweep/plan.yaml:570; no rule file states
-    that exemption, and SQ7B-PROSE-GATE-POLICY.md §7 records the gap. The two plan YAML
+    HELD_OUT is named rather than left unmatched. The two plan YAML
     templates belong to contract C3, where the assertion follows a `lang` key
     rather than a hard-coded direction -- every glob here ends in `.md`, which is what keeps
     them out of reach, so a glob that does not is reported instead of being allowed to widen
@@ -902,7 +828,7 @@ def skills_prose_english():
                'refs/*.md', '*.md', 'refs/roles/**/*.md', 'templates/analysis/*.md',
                'templates/spec/spec-delta-template.md', 'templates/plan/plan.lang*-template.md')
     VIETNAMESE = ('templates/plan/plan.vi*-template.md',)   # scrub-allow: legacy glob, read only when present
-    HELD_OUT = ('rules/FLOW.md', 'templates/plan/plan-template.yaml',
+    HELD_OUT = ('templates/plan/plan-template.yaml',
                 'templates/plan/plan-lite-template.yaml', 'templates/SERVER-INFO.md',
                 'templates/commit/EXAMPLE-commit.md', 'templates/test/FAILURE-report-template.md')
     ALLOW = {'refs/option-explanation.md': ('Giải pháp', 'Cách làm', 'các bước', 'Tác động',  # scrub-allow: legacy allowed Vietnamese words
@@ -999,7 +925,7 @@ def skills_prose_english():
             f"0 Vietnamese outside a fenced block, a marked span or a pinned phrase in the "
             f"{len(ENGLISH)} English groups; >=1 Vietnamese line in every file of the "
             f"{len(VIETNAMESE)} Vietnamese groups outside the {len(ENGLISH_MEMORY)} pinned "
-            f"English ones; and nothing held out for FLOW.md or the plan YAML templates reachable by a glob here")
+            f"English ones; and nothing held out for the plan YAML templates reachable by a glob here")
 
 @check
 def bootstrap_floor_current():
@@ -1013,7 +939,7 @@ def bootstrap_floor_current():
     is the thing that runs. Unparseable is a FAIL, never a built-in default.
 
     Bytes come from os.path.getsize — open().read() counts characters, and §6 carries `§`
-    and `—` (RTK.md § Commands that exit 0 with a wrong result). The frontmatter is read
+    and `—`, so character counts undercount. The frontmatter is read
     with yaml, not a regex: `^skills:\s*(.*)$` matches across the newline and swallows the
     first list item, which hid agent-bootstrap's 5,604 B from all nine floors on 2026-09-08.
     """
@@ -1343,7 +1269,7 @@ def named_section_ref_exists():
     `CLAUDE.md § Global Agent Rules` against the H1.
 
     Scope is named pointers only. A numeric `§N` into any file other than CLAUDE.md --
-    `FLOW.md §4`, `SDD.md §11.1`, `rules/code-style/_discipline.md §5` -- is checked by nothing
+    `SDD.md §11.1`, `rules/code-style/_discipline.md §5` -- is checked by nothing
     here and by nothing in `section_ref_exists`, which reads CLAUDE.md alone.
 
     Citing side AND target side are `scanned()`. A record's pointer dangles the same way a
@@ -1727,7 +1653,7 @@ def skill_shape():
 # stated twice (unreachable files stay no_orphan_ref_files' job). The prune test is not scriptable: it lives in
 # refs/rule-authoring.md § Agent-file criteria and a reviewer applies it on every rule diff.
 SHINGLE = 12                      # words; hit counts at 8, 12 and 16 are the threshold evidence, changing 12 is an analyst amend
-N1_GLOBS = ('rules/core.md', 'rules/SDD.md', 'rules/UI_RULES.md', 'rules/FLOW.md', 'rules/RTK.md', 'refs/**/*.md', 'agents/*.md',
+N1_GLOBS = ('rules/core.md', 'rules/SDD.md', 'rules/UI_RULES.md', 'refs/**/*.md', 'agents/*.md',
             'refs/roles/**/*.md', 'skills/*/SKILL.md', 'skills/*/references/**/*.md', 'commands/**/*.md')
 N1_OUT = ('templates/', 'docs/', 'memory/', 'plugins/', '.cm-tmp/', '.original.md', 'skills/synced/')
 DUP_BASELINE = [               # frozen from the first measured run on the package layout (2026-11-11): (fileA, fileB, first 12 words of the run); prune an entry when its duplicate is removed
@@ -1818,7 +1744,15 @@ def n1_units(f):
             if words:
                 units.append((start, words))
         cur.clear()
+    front = None   # None before line 1, True inside a leading `---` frontmatter, False after it
     for i, l in enumerate(lines(f), 1):
+        if i == 1:
+            front = l.strip() == '---'
+        elif front and l.strip() == '---':
+            front = False
+            continue
+        if front and re.match(r'^(?:disallowedTools|tools):', l):
+            continue    # a deny/allow list is an identical value on purpose (DC-22/DC-23), not duplicated prose
         if l.lstrip().startswith('```'):
             flush(); fence = not fence; continue
         if fence:

@@ -76,7 +76,7 @@ When a check cannot run, the map says so in `auto_limits` instead of reading cle
 
 # 21. Closeout — every flow ends the same way (HARD)
 
-A run with a diff is **not finished when the code works**: five artefacts went stale the moment it landed (GitNexus graph, plan record, spec, mem0, temp directory), and stale ones do not fail loudly.
+A run with a diff is **not finished when the code works**: five artefacts went stale the moment it landed (GitNexus graph, plan record, spec, claude-mem, temp directory), and stale ones do not fail loudly.
 
 **Owner**: the last agent to touch code or infrastructure. With a plan, the `closeout` task in the final wave (`agents/planner.md`); without one, whichever agent made the change, inline, before it returns.
 
@@ -88,7 +88,7 @@ A run with a diff is **not finished when the code works**: five artefacts went s
 | 2 | **Verify the diff is the planned diff** | `detect_changes` vs the union of `files[].path` over every task record; `unplanned_paths` = changed paths minus those minus `baseline.dirty_paths` of implement's result (a baseline path that changed further is still reported). Also `agent-hub secret-scan {plan_dir}/` and over the session's `docs/errors/` entries: exit 1 blocks closeout until redacted; the exit is recorded as `secret_scan`. A diff touching a rule file (any file `tools/check ruleset (package repo only)` reads, `docs/changes/` records included) also runs `tools/check ruleset (package repo only)`: its last line is `ruleset_gate`, else `n/a - no rule file in the diff`; anything but N/N means not done. On a `~/.claude` ruleset plan, closeout re-runs only that and the `verification` lines of each task fixed after its review. In a plan under the final review gate, the `closeout` task's last command is `agent-hub review-packet {plan_dir} --round {round} --diff-only-out .cm-tmp/{plan_id}-r{round}-independent/diff-r{round}.md` (`refs/roles/orchestrator/gates.md` § Final review gate, step 1); a fix round's re-run adds `--base-dir ~/.claude-backups/{plan_id}/fix-r{round}/`, the copies the fix-round spawn took of its `fix_list[].files[]` before editing: exit 1 (a NO BASE or not-run row) goes to the reviewers, exit 2 fails closeout | A file no task named is scope creep or an unrecorded decision |
 | 3 | **Verify the result is in the plan** | every task at `done` or `accepted_partial` carries a non-empty `result` in its task record and, in a git tree, its wave's SHA in `result.commits`, plus, when the plan has a mirror, a `status` and its `Result` block there (§20); an `accepted_partial` test task (`refs/roles/orchestrator/error-loop.md` step 4) does not stop the plan closing. A gap → write it now and report it | Closeout checks rather than writes; `status: done` over an empty `result` is the 🔴 below |
 | 4 | **Sync the spec** | write back every `spec_delta[]` into the UC, bump `## History`, fill `### Test mapping` from test's `ac_coverage[]`, tick any repaid `specs/_debt.md` line; a plan in `docs/changes/` is closed by brainstorm per `SDD.md` § 3.1, which archives its folder to `docs/changes/archive/{YYYY-MM-DD}-{plan_id}/` | After step 3, so it can cite the recorded task ids |
-| 5 | **Update memory, then clean up** | save only what §6 calls durable to mem0 (below) and to the project memory file per `skills/context-memory` § Save trigger (in `~/.claude`, the harness auto-memory dir `projects/<slug>/memory/`, one fact per file plus its `MEMORY.md` index line; that write keeps its permission prompt on purpose); drop the run's own task database with `task-db.sh drop <project> <task>` (`agent-hub-local-services: refs/local-postgres.md`); then the §19.3 cleanup gate and its *Closeout sweep* and *Worktree and litter sweep* of every `.cm-tmp/{task_id}` of the plan, unasked; a run with no plan is swept after its gate | Memory last, so it records what shipped, not what was attempted |
+| 5 | **Update memory, then clean up** | save only what §6 calls durable to claude-mem (below) and to the project memory file per `skills/context-memory` § Save trigger (in `~/.claude`, the harness auto-memory dir `projects/<slug>/memory/`, one fact per file plus its `MEMORY.md` index line; that write keeps its permission prompt on purpose); drop the run's own task database with `task-db.sh drop <project> <task>` (`agent-hub-local-services: refs/local-postgres.md`); then the §19.3 cleanup gate and its *Closeout sweep* and *Worktree and litter sweep* of every `.cm-tmp/{task_id}` of the plan, unasked; a run with no plan is swept after its gate | Memory last, so it records what shipped, not what was attempted |
 
 Steps 1-3 run on **every** run with a diff; step 4 when `spec_required: true`; step 5's memory half only on a durable outcome, its cleanup half always. With a plan, step 3 also closes the Definition of Done section of `plan.<lang>.md`: the seven Definition of Done boxes below, with one box per entry of `requirements[]` (ticked when every task naming it in `covers_requirements` is `done` with its cases passed) nested under item 2 and one per condition of `validation_strategy.final` nested under item 3, never another source (`templates/plan/plan.lang-template.md`); a box a recorded `result` or verification line proves becomes `- [x]`, and under each box left `- [ ]` one indented line says why. A change counts as done only when the Definition of Done below holds.
 
@@ -106,13 +106,13 @@ The bar also asks, for the change it closes: migrations, config and feature flag
 
 Who ticks: closeout step 3 ticks 1, 2 and 6; the final gate preview shows 3-5 from the last pass and `close_check` (`refs/roles/orchestrator/gates.md` § Final review gate, step 4); the `wave_commit` spawn writes 3-5 and 7 (`refs/roles/implement/close-task.md` § Wave commit).
 
-## What goes into mem0 at closeout, and what does not
+## What goes into claude-mem at closeout, and what does not
 
-`add_memory` at most **three** entries per run; more means transient detail is being saved as durable fact. A closeout change to a counted entry (increment, `draft`, `stage`, `promoted_to`) is an `update_memory` resending the whole metadata and does not count toward the cap (`skills/context-memory/references/dedup.md` § Lesson counter).
+Save at most **three** entries per run with `mcp__plugin_claude-mem_mcp-search__save_memory`; more means transient detail is being saved as durable fact. A closeout change to a counted lesson (a new sighting, `draft`, `stage`, `promoted_to`) is an `agent-hub lesson` ledger command, saves nothing and does not count toward the cap (`skills/context-memory/references/dedup.md` § Lesson counter).
 
 Save: a root cause **confirmed by a regression test failing before the fix (`red_before_fix`) and passing after**, with `file:line` · a reusable pattern, named, with `file:line` · a pitfall that cost a real error loop, error verbatim · an architecture decision the user approved at a gate · a confirmed flake and its workaround · a counted lesson, at count 1 as a candidate (`dedup.md` § Lesson counter). Never save: a guessed root cause · the diff, file list or task summary · anything already in plan files or `errors.yaml` · secrets, tokens, credentials, customer data, raw logs · a one-off or "might be useful later" (except a counted candidate).
 
-**Search before saving.** `mcp__mcp_mem0__search_memories` on the subject first; a near duplicate is **updated**, not added (1370 transient entries once piled up). Format: `skills/context-memory/SKILL.md`.
+**Search before saving.** `mcp__plugin_claude-mem_mcp-search__search` on the subject first; a near duplicate is not saved again, and a changed fact is a new save whose text begins `supersedes #<old id>: <reason>` (1370 transient entries once piled up). Format: `skills/context-memory/SKILL.md`.
 
 **Agent memory.** A lesson that helps one role do its job goes to that agent's memory, at most once per run, at closeout: `skills/context-memory/SKILL.md` § Save trigger.
 
@@ -122,7 +122,7 @@ Save: a root cause **confirmed by a regression test failing before the fix (`red
 |---|---|---|---|
 | `project` | main thread | one line in the workspace's harness auto-memory (`~/.claude/projects/<slug>/memory/`: a topic file plus its index line); the permission prompt stays | no agent question |
 | `project` | a role | one line under `## Conventions` of `{workspace_root}/.claude/MEMORY.md` | no |
-| `fleet` | any | nothing written; closeout drafts one line for a refs or skill file the reader role already loads, stores it on the entry (`stage: awaiting_approval`, `draft`), lists `promote? <subject>` in the block's `mem0` value and says so in the handoff next step | yes: main thread asks (`refs/final-response.md`) |
+| `fleet` | any | nothing written; closeout drafts one line for a refs or skill file the reader role already loads, stores it on the entry (`stage: awaiting_approval`, `draft`), lists `promote? <subject>` in the block's `memory` value and says so in the handoff next step | yes: main thread asks (`refs/final-response.md`) |
 
 A promoted entry gets `stage: pattern` and `promoted_to`; a promoted line is a memory fact with its count and sources: cite it as a fact, never as policy (`CLAUDE.md` §0.3).
 
@@ -138,7 +138,7 @@ closeout:
   secret_scan:    "exit 0"       # step 2; exit 1 blocks closeout until redacted
   plan_written_back: true        # every done task, both files (§20)
   spec_synced:    "UC-042/AC-3 updated, History bumped"  # or "n/a — spec_required false"
-  mem0:           ["<slug>", "promote? <subject>"]       # or [] with a reason
+  memory:         ["<slug>", "promote? <subject>"]       # or [] with a reason
   memory_file:    ["<path written>"]                      # or [] with a reason
   cleanup:        "swept 5 .cm-tmp folders (41 MB) | kept .cm-tmp/W2-T3 (test needs_user_input) | kept 2 at docs/changes/P-14/evidence/ | worktrees: removed 3 (2.1 GB, 1 pinned), kept 1 (uncommitted:2)"
 ```

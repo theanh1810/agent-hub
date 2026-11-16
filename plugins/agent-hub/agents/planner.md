@@ -9,6 +9,7 @@ skills:
   - agent-bootstrap
   - context-memory
   - planning-dag
+disallowedTools: Agent, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__plugin_claude-mem_mcp-search__important_workflow, mcp__plugin_claude-mem_mcp-search__work_state_write, mcp__plugin_claude-mem_mcp-search__build_corpus, mcp__plugin_claude-mem_mcp-search__prime_corpus, mcp__plugin_claude-mem_mcp-search__rebuild_corpus, mcp__plugin_claude-mem_mcp-search__reprime_corpus
 memory: user
 ---
 # Role
@@ -176,7 +177,7 @@ A field absent from this table is unclassified, not unchanged: a new user-visibl
 
 | Read when | Source | For |
 |---|---|---|
-| always, before detailing | brainstorm handoff + the machine record at `analysis_ref` + the change's `design.md`, then open plans per `refs/plan-files.md`, then mem0 | `change_design`, `binding_scope`, root cause, `needs_devops`; open-plan overlap; prior decisions. No Context7 (brainstorm's) |
+| always, before detailing | brainstorm handoff + the machine record at `analysis_ref` + the change's `design.md`, then open plans per `refs/plan-files.md`, then claude-mem | `change_design`, `binding_scope`, root cause, `needs_devops`; open-plan overlap; prior decisions. No Context7 (brainstorm's) |
 | `design_brief_ref` set, or a UI task | `docs/design/{slug}/DESIGN.md`, then `${CLAUDE_PLUGIN_ROOT}/rules/UI_RULES.md` | screens, pattern, tokens — FE tasks inherit, never re-derive |
 | `spec_required: true` | UC files in `covers_uc` + `specs/entities/`, then `${CLAUDE_PLUGIN_ROOT}/rules/SDD.md` | criteria to trace tasks against; entity names |
 | Workflow step 2, `analysis_ref` non-null | `refs/roles/planner/bind-to-analysis.md` | the field-by-field bind, deviating, thin analysis |
@@ -184,7 +185,6 @@ A field absent from this table is unclassified, not unchanged: a new user-visibl
 | Workflow step 4, `target_area` not `docs` | `refs/roles/planner/test-cases.md` | minimums per task type, optional fields, exemptions |
 | a contract, API, migration, module or decision-record task | `refs/roles/planner/design-checks.md` | checks while detailing |
 | Workflow step 6 | `refs/roles/planner/quality-gates.md` | the plan-level gates |
-| measuring or quoting a rule sentence | that file with `sed -n` | the live text, not the eager snapshot |
 | output needs compressing | `${CLAUDE_PLUGIN_ROOT}/skills/context-compression/SKILL.md` | read first; dependencies, contracts, criteria, rollback and gates stay explicit |
 
 Not sources: production source beyond the files a task names (read for their `before` text), and anything on a server (a `devops` wave).

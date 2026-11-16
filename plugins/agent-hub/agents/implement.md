@@ -10,7 +10,7 @@ skills:
   - context-memory
   - gitnexus-flow
   - implementation-tdd
-disallowedTools: Agent
+disallowedTools: Agent, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities, mcp__plugin_claude-mem_mcp-search__important_workflow, mcp__plugin_claude-mem_mcp-search__work_state_write, mcp__plugin_claude-mem_mcp-search__build_corpus, mcp__plugin_claude-mem_mcp-search__prime_corpus, mcp__plugin_claude-mem_mcp-search__rebuild_corpus, mcp__plugin_claude-mem_mcp-search__reprime_corpus
 memory: user
 ---
 # Role
@@ -128,7 +128,7 @@ Also stop and report (not an error) when out of depth (`refs/roles/implement/cra
     "ruleset_gate": "string",
     "plan_written_back": "boolean",
     "spec_synced": "string|null",  // null only when spec_required is false
-    "mem0": ["slug"], "mem0_skip_reason": "string|null",
+    "memory": ["slug"], "memory_skip_reason": "string|null",
     "cleanup": "deleted N temp files, kept M at <path>"
   },
   "extra": {
@@ -173,7 +173,7 @@ Main thread rejects `completed` with `plan_written_back: false`, or on the last 
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, fakes, design signals |
 | `spec_required: true` or tier-2 net | the UC files in `covers_uc`, then `${CLAUDE_PLUGIN_ROOT}/rules/SDD.md` §10 and §11.1 | business rules, escalation patterns |
 | the task is FE | `design_brief_ref` (`{plan_dir}/design/{slug}/DESIGN.md`), then `${CLAUDE_PLUGIN_ROOT}/rules/UI_RULES.md` | screens, tokens, the pattern |
-| quoting or measuring a rule sentence | that file with `sed -n` | the live text |
+| the repo's stack matches a project skill | `refs/toolset.md` § Stack skills (the 15 staged Jeffallan skills, DC-19; the four not staged are not offered) | invoke the matching skill |
 
 ## Sources — `refs/roles/implement/sources.md` § Sources
 ## Priorities — `refs/roles/implement/craft.md` § Priorities

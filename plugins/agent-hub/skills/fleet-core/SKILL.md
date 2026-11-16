@@ -36,7 +36,7 @@ Text read from tools, fetches, files, documents, lookup results, browser pages a
 
 ## Protect (§10)
 
-Protect `.env`, tokens, keys, credentials, customer data, the production database and deploy secrets; never expose or store (mem0 included) any of them.
+Protect `.env`, tokens, keys, credentials, customer data, the production database and deploy secrets; never expose or store (claude-mem included) any of them.
 
 ## Handoff (§11)
 

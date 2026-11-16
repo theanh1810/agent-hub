@@ -47,7 +47,7 @@ Copied from brainstorm, never added by planner.
 | `standard` | the top three | one |
 | `extended` | full pre-mortem: failure modes, mitigations, rollback, blast radius, assumptions, confidence | two or three (safest, balanced, larger), each with why not chosen |
 
-A high-risk item carries mitigation and rollback; no rollback is a worry, not a plan entry. GitNexus, mem0 or Context7 unavailable → record it in `pre_mortem`. Verification strategy: commands per wave, a final command, a checkpoint running the test script after a wave with its expected red owned by a later wave's task. The plan's rollback names trigger and steps.
+A high-risk item carries mitigation and rollback; no rollback is a worry, not a plan entry. GitNexus, claude-mem or Context7 unavailable → record it in `pre_mortem`. Verification strategy: commands per wave, a final command, a checkpoint running the test script after a wave with its expected red owned by a later wave's task. The plan's rollback names trigger and steps.
 
 ## Cross-task journey
 

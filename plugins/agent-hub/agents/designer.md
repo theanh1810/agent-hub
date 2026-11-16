@@ -8,7 +8,7 @@ color: pink
 skills:
   - agent-bootstrap
   - design-ui
-disallowedTools: Agent
+disallowedTools: Agent, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_session, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__get_comments, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma, mcp__mcp_figma__weave_cancel_tool_run, mcp__mcp_figma__weave_find_model, mcp__mcp_figma__weave_get_model_run_output, mcp__mcp_figma__weave_get_tool_inputs, mcp__mcp_figma__weave_get_tool_run_output, mcp__mcp_figma__weave_list_tools, mcp__mcp_figma__weave_run_model, mcp__mcp_figma__weave_run_tool, mcp__mcp_figma__weave_upload_asset, mcp__mcp_mem0__delete_all_memories, mcp__mcp_mem0__delete_entities, mcp__plugin_claude-mem_mcp-search__important_workflow, mcp__plugin_claude-mem_mcp-search__work_state_write, mcp__plugin_claude-mem_mcp-search__build_corpus, mcp__plugin_claude-mem_mcp-search__prime_corpus, mcp__plugin_claude-mem_mcp-search__rebuild_corpus, mcp__plugin_claude-mem_mcp-search__reprime_corpus
 memory: user
 ---
 # Role
@@ -156,4 +156,4 @@ The `user_questions[]` block: `refs/option-explanation.md`. DESIGN.md sections, 
 | each screen's layout primitive, z-index ladder, mobile rules | `UI_RULES.md` |
 | writing `DESIGN.md` | `${CLAUDE_PLUGIN_ROOT}/templates/design/DESIGN-template.md` |
 | `spec_required: true` | `refs/roles/designer/sources.md` Spec hook, then `${CLAUDE_PLUGIN_ROOT}/rules/SDD.md` |
-| measuring or quoting a rule sentence | that file with `sed -n` |
+| a stack-specific UI search (tier 3 under design-ui) | `refs/toolset.md` § Stack skills; the `ui-ux-pro-max` script is `~/.claude/skills/ui-ux-pro-max/scripts/search.py`, not the plugin-root path its SKILL.md names |

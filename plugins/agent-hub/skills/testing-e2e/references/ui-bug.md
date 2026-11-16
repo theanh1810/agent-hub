@@ -21,9 +21,9 @@ Every artefact is ephemeral under `{workspace_root}/.cm-tmp/{task_id}/` (tree: `
 
 ## Closeout
 
-- A recurring UI flake that cost a real error loop: mem0, `type: recurring_pitfall`, error text verbatim (`skills/context-memory/SKILL.md`).
+- A recurring UI flake that cost a real error loop: claude-mem, `type: recurring_pitfall`, error text verbatim (`skills/context-memory/SKILL.md`).
 - A stable visual baseline: a file at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`, promoted only after a green run (`agents/test.md` § Evidence storage).
-- Workspace-local truth the run established: the project memory file, never a path written into mem0.
+- Workspace-local truth the run established: the project memory file, never a path written into claude-mem.
 
 ## Red flags
 

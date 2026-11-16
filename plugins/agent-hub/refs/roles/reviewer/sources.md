@@ -13,7 +13,7 @@
 | 5 | The diff | `mcp__mcp_gitlab__get_merge_request_diffs`, or for a task review the snapshot implement froze (`refs/roles/implement/close-task.md` § Freeze for review), `snapshot: {base, tip}`: `git diff <base> <tip> -- <files[].path>` and `git show <tip>:<path>`, or with no git the `tip` clone against `base` (pre-edit backup, or for a fix the last `tip`) with Python `difflib`; never the working tree (the next task is editing it). **Verify the diff is complete first** (below) |
 | 6 | `mcp__gitnexus__impact` for a changed shared/exported symbol; `api_impact` for a route or handler file; both when applicable | who else breaks; the author may not have checked |
 | 7 | `errors.yaml` | whether a prior blocking verdict has gone stale |
-| 8 | mem0 | findings already settled on this repo, so they are not re-litigated |
+| 8 | claude-mem | findings already settled on this repo, so they are not re-litigated |
 | 9 | Context7 (`mcp__plugin_context7_context7__query-docs`) | `security` mode: known advisories for a dependency the diff adds or bumps |
 
 The `mcp__mcp_gitlab__` chain `merge` mode adds: `refs/roles/reviewer/merge-policy.md`.

@@ -8,7 +8,7 @@
 
 Scout does every search and every read of source for brainstorm, at any size, external documents and recon included (`refs/roles/brainstorm/research.md`).
 
-- Brainstorm keeps what it reasons with: GitNexus `query` filtered to the shortlist, `context` on an in-scope symbol, `impact`, `api_impact`; a mem0 search narrowed to the focus area; its own records (`docs/brainstorm/`, the change folder), `specs/` and the plan; scout's research notes.
+- Brainstorm keeps what it reasons with: GitNexus `query` filtered to the shortlist, `context` on an in-scope symbol, `impact`, `api_impact`; a claude-mem search narrowed to the focus area; its own records (`docs/brainstorm/`, the change folder), `specs/` and the plan; scout's research notes.
 - Its one read of source is a confirmation: lines a scout result cites, at most **5 reads of 40 lines a run**, before a root cause or design decision rests on them.
 - A cited line not saying what the result claims is a scout defect: a narrower `recommend_scan[]` at `scan_round`+1, never a wider read.
 - Forbidden: Bash grep or find, a read no scout result cites, an unfiltered `route_map`, web search, Context7 and external fetch (scout's `doc_sources[]`); request any of these from scout through `recommend_scan[]` instead.
