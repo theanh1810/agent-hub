@@ -227,7 +227,66 @@ plugins/agent-hub/skills/testing-e2e/references/checks.md	PORT+EDIT	plugins/agen
 plugins/agent-hub/skills/testing-e2e/references/evidence-paths.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/evidence-paths.md	F5
 plugins/agent-hub/skills/testing-e2e/references/mobile.md	PORT	plugins/agent-hub/skills/testing-e2e/references/mobile.md	A
 plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	F6
+plugins/agent-hub/store/ant-design/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/apk-reverse/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/architecture-designer/references/adr-template.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/architecture-designer/references/architecture-patterns.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/architecture-designer/references/database-selection.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/architecture-designer/references/nfr-checklist.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/architecture-designer/references/system-design.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/architecture-designer/text.md	NEW	WP-M2 store text from tools/upstream	M2
 plugins/agent-hub/store/catalog.yaml	NEW	blueprint 3.4, 4.1	M2
+plugins/agent-hub/store/first-principles/references/method-detail.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/first-principles/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/harness-evolve/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/harness/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/laravel-specialist/references/eloquent.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/laravel-specialist/references/livewire.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/laravel-specialist/references/queues.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/laravel-specialist/references/routing.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/laravel-specialist/references/testing.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/laravel-specialist/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/ooda/references/orient-deep-dive.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/ooda/references/tempo-analysis.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/ooda/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/pnpm/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/systems-thinking/references/archetype-detail.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/systems-thinking/references/stock-flow-guide.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/systems-thinking/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/thinking-partner/references/model-catalog.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/thinking-partner/references/thinking-diagnostics.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/thinking-partner/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/typescript-pro/references/advanced-types.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/typescript-pro/references/configuration.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/typescript-pro/references/patterns.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/typescript-pro/references/type-guards.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/typescript-pro/references/utility-types.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/typescript-pro/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vite/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vitest/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-best-practices/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/build-tooling.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/components.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/composition-api.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/mobile-hybrid.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/nuxt.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/state-management.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/references/typescript.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-expert/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/vue-testing-best-practices/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wait-what/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/websocket-engineer/references/alternatives.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/websocket-engineer/references/patterns.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/websocket-engineer/references/protocol.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/websocket-engineer/references/scaling.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/websocket-engineer/references/security.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/websocket-engineer/text.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wordpress-pro/references/gutenberg-blocks.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wordpress-pro/references/hooks-filters.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wordpress-pro/references/performance-security.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wordpress-pro/references/plugin-architecture.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wordpress-pro/references/theme-development.md	NEW	WP-M2 store text from tools/upstream	M2
+plugins/agent-hub/store/wordpress-pro/text.md	NEW	WP-M2 store text from tools/upstream	M2
 plugins/agent-hub/templates/SERVER-INFO.md	PORT+EDIT	plugins/agent-hub/templates/SERVER-INFO.md	F5
 plugins/agent-hub/templates/adhoc/adhoc-record-template.md	PORT+EDIT	plugins/agent-hub/templates/adhoc/adhoc-record-template.md	F5
 plugins/agent-hub/templates/adr/ADR-template.md	PORT	plugins/agent-hub/templates/adr/ADR-template.md	A
