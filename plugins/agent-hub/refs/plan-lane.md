@@ -1,0 +1,86 @@
+# Plan lane
+<Owner: agents/brainstorm.md>
+<Read when: brainstorm writes or amends a plan (`mode=plan-write`, `spec-convert`), a worker reads one task, main thread checks or stamps a plan, or a change closes>
+
+---
+
+The plan of an L3 change is an OpenSpec change folder plus one Vietnamese document. Brainstorm writes it; machines check it; the user approves it at the plan gate (`refs/gates.md`). No reviewer reads a plan, and no second copy of any file exists.
+
+## Where the files live
+
+(location owed to probe P-OS) Until the probe runs, every file below sits in the change folder `openspec/changes/<change>/`. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
+
+| File | Language | Writer | Holds |
+|---|---|---|---|
+| `proposal.md` | English | brainstorm | `## Why`, `## What Changes`, `## Impact` (`templates/analysis/proposal-template.md`) |
+| `design.md` | English | brainstorm | `## Context`, `## Goals / Non-Goals`, `## Decisions`, `## Risks / Trade-offs` (`templates/analysis/design-template.md`) |
+| `tasks.md` | English | brainstorm; implement ticks boxes | the tasks (§ tasks.md shape) |
+| `specs/<capability>/spec.md` | English | brainstorm | the spec delta (`templates/spec/spec-delta-template.md`) |
+| `plan.vi.md` | Vietnamese | brainstorm | the plan the user reads (§ plan.vi.md) |
+| `approval.md` | English | main thread, by `agent-hub stamp plan` | stamp and the user's words |
+| `errors.yaml`, `questions.md`, `reviews/` | English | per `refs/roles/brainstorm/error-batch.md`, `refs/roles/brainstorm/intake.md`, the reviewer | rounds, open questions, review files |
+| `design.yaml` | English | brainstorm | machine record |
+
+Outside the change folder (also owed to P-OS): live specs `openspec/specs/<capability>/spec.md`; glossary `openspec/glossary.md`; spec debt `openspec/_debt.md`; the scope list `openspec/scope.md` (§ Spec debt names its use). A workspace without `openspec/` keeps `docs/glossary.md` and `docs/spec-debt.md`.
+
+Living files are edited in place. Never add a `.bak`, a version copy or an `amendment_*` block.
+
+## tasks.md shape
+
+Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. Each task is one checkbox line followed by four indented lines:
+
+```
+- [ ] 1.2 <title>
+  Files: <comma-separated exact paths>
+  Covers: <comma-separated scenario names, or none>
+  Done when: <the observable acceptance>
+  Test: <layer: unit | integration | contract | e2e | security | script>
+```
+
+- Task id = `<wave>.<n>`. Use `Covers: none` only for a task with no behaviour (config, docs).
+- `Files:` is the scope: implement edits no other file (`refs/roles/implement/sources.md`).
+- Put nothing else in `tasks.md`. Before/after code, step lists and test cases are not plan content: implement and test derive them from the task and the scenarios.
+- One concern per task; at most 5 files; two tasks naming one file go in different waves.
+- A task whose `Covers:` is not `none` names scenarios that exist in a delta under `specs/` or in the live specs.
+
+## plan.vi.md
+
+This file is Vietnamese and richer than `tasks.md`; it is not a mirror of it. The user reads it at the plan gate, so write it to be understood without the other files. Start from `templates/plan/plan.vi-template.md`.
+
+One block per task, headed `### <n>.<m> <tiêu đề>`, in the task-id order of `tasks.md`. Each block holds: what will be done and why, before and after in words, the files touched, how it is tested, the risks, what stays out of scope. Each block ends with the heading `#### Dữ liệu và màn hình bị ảnh hưởng`, listing tables, columns, stored files, API fields and screens the task changes; write `Không có` when none.
+
+Use the project glossary's terms. Keep field names, endpoints, statuses and file names in English.
+
+## Checks before the gate
+
+Machines only; nobody reads the plan before they pass. Main thread runs one command:
+
+`agent-hub check plan <change-dir>`
+
+It runs `openspec validate <change> --strict` when the `openspec` binary is on PATH (otherwise it prints `openspec: not installed, validate skipped (owed)` and goes on), then five checks:
+
+1. every task has `Files:`, `Covers:`, `Done when:` and `Test:`;
+2. every `Covers:` scenario exists in the deltas or the live specs;
+3. every task id appears in `plan.vi.md` and no id there is missing from `tasks.md`;
+4. the approval stamp is present and current (skipped until the stamp is written);
+5. every task block of `plan.vi.md` holds the `#### Dữ liệu và màn hình bị ảnh hưởng` heading.
+
+A FAIL goes back to brainstorm, which fixes the named file and runs the command again. Never edit a check to pass. The section closes with the command `agent-hub check plan <change-dir>` and its pass line `plan-check: 5/5 passed`, exit 0.
+
+## Approval stamp
+
+Scope only. After the user's `Approve` at the plan gate, main thread runs `agent-hub stamp plan <change-dir> --words <file>` with the user's words saved verbatim in the file. The stamp is the first 12 hex of a sha256 over the sorted `(task id, Files)` pairs and the bytes of `specs/**` under the change, sorted by path. `approval.md` holds `stamp: <12 hex>` and the user's words under `## User's words`.
+
+Rewording `design.md` or `plan.vi.md` keeps the stamp valid. A new or removed task, a changed `Files:` list or a changed delta breaks it: the plan returns to the gate. Hedged words are no approval (`refs/gates.md`).
+
+## Close
+
+At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once. It merges the deltas into `openspec/specs/` and moves the folder under `archive/`. Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
+
+## Old open plans
+
+This version reads no plan of the old format (the single yaml plan, its per-task yaml, its language mirror). When work resumes on such a change, brainstorm writes it anew in this format from the request, the old `proposal.md` and `design.md` as background, and the code as it is. The user approves it at the plan gate. Nothing is converted; the old folder stays as history.
+
+## Spec debt
+
+One file, `openspec/_debt.md` (location owed to P-OS): a hotfix that applied a business rule the spec does not state logs one line there; brainstorm repays it. Entry shape and the 24-hour rule: `rules/SDD.md § 10.2`. A repaid line is ticked only after the user confirms the rule; closeout step 4 checks it (`refs/closeout.md`).

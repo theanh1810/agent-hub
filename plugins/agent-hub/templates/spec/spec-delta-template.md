@@ -1,0 +1,25 @@
+<!-- headings to be confirmed by probe P-OS -->
+## ADDED Requirements
+
+### Requirement: <name>
+The system SHALL <the approved behaviour>.
+
+#### Scenario: <name>
+- **WHEN** <the approved trigger occurs>
+- **THEN** <the approved outcome is observable>
+
+## MODIFIED Requirements
+<!-- Copy the whole existing requirement: its exact heading and every scenario, then change it. A finished delta holds no placeholder. -->
+
+### Requirement: <the exact existing name>
+The system SHALL <the new behaviour>.
+
+#### Scenario: <name>
+- **WHEN** <the trigger>
+- **THEN** <the outcome>
+
+## REMOVED Requirements
+
+### Requirement: <the exact existing name>
+**Reason**: <why it stops applying, with the user's words>
+**Migration**: <what replaces it, or 'none'>
