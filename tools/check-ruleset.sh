@@ -118,7 +118,7 @@ def pending_pkg(ref, citing=''):
             return pk
     return None
 
-def files(pat):        return sorted(rel(p) for p in glob.glob(os.path.join(ROOT, pat), recursive=True) if not is_variant(rel(p)))
+def files(pat):        return sorted(rel(p) for p in glob.glob(os.path.join(ROOT, pat), recursive=True))
 
 def ruleset():
     """Every hand-written rule file -- a file that STATES a rule. Third-party and archived
@@ -126,7 +126,7 @@ def ruleset():
     out = []
     for p in glob.glob(os.path.join(ROOT, '**/*.md'), recursive=True):
         r = rel(p)
-        if not any(s in r + '/' for s in SKIP) and not is_variant(r):
+        if not any(s in r + '/' for s in SKIP):
             out.append(r)
     return sorted(out)
 
@@ -1251,15 +1251,6 @@ def rule_file_headings():
     return (not off, f"agents={len(agents)}, refs={len(refs)}, off={len(off)} {off}",
             f"agents in '# ' order {SHAPE}; each ref: '<Owner:'|'Owner:'|'Tier 3 of' and "
             "'<Read when:'|'Read when:' in lines 1-8")
-
-EFFORT_VARIANT = re.compile(r'^agents/([a-z-]+)-(?:low|medium|high|xhigh|max)\.md$')
-
-def is_variant(f):
-    """agents/<role>-<effort>.md beside an agents/<role>.md: an effort variant, refs/effort-routing.md
-    § Variants. files() skips it, so only effort_variants_match_base reads one. A hyphenated role
-    name that ends in no effort word is not a variant."""
-    m = EFFORT_VARIANT.match(f)
-    return bool(m) and os.path.exists(os.path.join(ROOT, f'agents/{m.group(1)}.md'))
 
 @check('*')
 def no_orphan_ref_files():
