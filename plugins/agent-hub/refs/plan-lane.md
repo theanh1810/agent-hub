@@ -8,7 +8,7 @@ The plan of an L3 change is an OpenSpec change folder plus one Vietnamese docume
 
 ## Where the files live
 
-(location owed to probe P-OS) Until the probe runs, every file below sits in the change folder `openspec/changes/<change>/`. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
+Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpec ignores the extra files (`plan.vi.md`, `approval.md`, `errors.yaml`, `questions.md`, `reviews/`, `design.yaml`). `openspec new change <change>` creates only `.openspec.yaml` and `README.md`; a change with no behaviour delta sets `skip_specs: true` in `.openspec.yaml`, every other change holds at least one delta. Every `openspec` command runs with `OPENSPEC_TELEMETRY=0` in its environment. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
 
 | File | Language | Writer | Holds |
 |---|---|---|---|
@@ -21,7 +21,7 @@ The plan of an L3 change is an OpenSpec change folder plus one Vietnamese docume
 | `errors.yaml`, `questions.md`, `reviews/` | English | per `refs/roles/brainstorm/error-batch.md`, `refs/roles/brainstorm/intake.md`, the reviewer | rounds, open questions, review files |
 | `design.yaml` | English | brainstorm | machine record |
 
-Outside the change folder (also owed to P-OS): live specs `openspec/specs/<capability>/spec.md`; glossary `openspec/glossary.md`; spec debt `openspec/_debt.md`; the scope list `openspec/scope.md` (§ Spec debt names its use). A workspace without `openspec/` keeps `docs/glossary.md` and `docs/spec-debt.md`.
+Outside the change folder: live specs `openspec/specs/<capability>/spec.md`; glossary `openspec/glossary.md`; spec debt `openspec/_debt.md`; the scope list `openspec/scope.md` (§ Spec debt names its use). A workspace without `openspec/` keeps `docs/glossary.md` and `docs/spec-debt.md`.
 
 Living files are edited in place. Never add a `.bak`, a version copy or an `amendment_*` block.
 
@@ -40,6 +40,7 @@ Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. 
 - Task id = `<wave>.<n>`. Use `Covers: none` only for a task with no behaviour (config, docs).
 - `Files:` is the scope: implement edits no other file (`refs/roles/implement/sources.md`).
 - Put nothing else in `tasks.md`. Before/after code, step lists and test cases are not plan content: implement and test derive them from the task and the scenarios.
+- OpenSpec does not parse the four keys; `agent-hub check plan` does.
 - One concern per task; at most 5 files; two tasks naming one file go in different waves.
 - A task whose `Covers:` is not `none` names scenarios that exist in a delta under `specs/` or in the live specs.
 
@@ -75,7 +76,7 @@ Rewording `design.md` or `plan.vi.md` keeps the stamp valid. A new or removed ta
 
 ## Close
 
-At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once. It merges the deltas into `openspec/specs/` and moves the folder under `archive/`. Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
+At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once, and only when every task box in `tasks.md` is ticked (`openspec list --json`: `completedTasks == totalTasks`), because `--yes` does not check it and the command needs `--yes` to run non-interactively. It merges the deltas into `openspec/specs/` and moves the folder, extra files included, to `openspec/changes/archive/<YYYY-MM-DD>-<change>/`; a change name cannot be archived twice on one day. Archive does not commit. Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
 
 ## Old open plans
 
@@ -83,7 +84,7 @@ This version reads no plan of the old format (the single yaml plan, its per-task
 
 ## Spec debt
 
-One file, `openspec/_debt.md` (location owed to P-OS): a hotfix that applied a business rule the spec does not state logs one line there; brainstorm repays it. Entry shape and the 24-hour rule: `rules/SDD.md § 10.2`. A repaid line is ticked only after the user confirms the rule; closeout step 4 checks it (`refs/closeout.md`).
+One file, `openspec/_debt.md`: a hotfix that applied a business rule the spec does not state logs one line there; brainstorm repays it. Entry shape and the 24-hour rule: `rules/SDD.md § 10.2`. A repaid line is ticked only after the user confirms the rule; closeout step 4 checks it (`refs/closeout.md`).
 
 ## Additions from other packs
 

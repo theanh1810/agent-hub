@@ -29,7 +29,7 @@ The initial `spec_required` is a guess; three nets re-evaluate it (§ 11).
 
 ## 2. The spec form
 
-OpenSpec only. Live specs: `openspec/specs/<capability>/spec.md` with `### Requirement: <name>` (SHALL) and `#### Scenario: <name>` (WHEN/THEN). A change states its edits as a delta (`templates/spec/spec-delta-template.md`, headings to be confirmed by probe P-OS).
+OpenSpec only. Live specs: `openspec/specs/<capability>/spec.md` with `### Requirement: <name>` (SHALL) and `#### Scenario: <name>` (WHEN/THEN). A change states its edits as a delta (`templates/spec/spec-delta-template.md`). Requirement wording, checked by `openspec validate --strict`: SHALL or MUST, at most 500 characters, each scenario with `- **WHEN**` and `- **THEN**` lines; the template holds the form.
 
 Mapping: a UC becomes a requirement group titled with its old id; an acceptance criterion a `#### Scenario` titled with its old AC id; a BR one `### Requirement` titled with its old id; an entity term a glossary entry (§ 7); an entity rule a requirement.
 
@@ -37,7 +37,7 @@ Old ids survive as names in titles only.
 
 ## 3. Conversion on first touch
 
-On first touch of a project with `docs/specs/**` and no `openspec/specs/`, brainstorm runs `mode=spec-convert`: `openspec init`, rewrite the approved UCs and BRs by hand with the mapping above, `openspec validate --specs`. No bulk tool. The converted specs are approved at that change's plan gate. `docs/specs/**` stays as history, read by no role, removed only on the user's word.
+On first touch of a project with `docs/specs/**` and no `openspec/specs/`, brainstorm runs `mode=spec-convert`: `openspec init --tools none --no-animation --no-copilot-cloud .` (`--tools claude` would install skills the harness auto-loads), rewrite the approved UCs and BRs by hand with the mapping above, `openspec validate --specs --strict`. No bulk tool. The converted specs are approved at that change's plan gate. `docs/specs/**` stays as history, read by no role, removed only on the user's word.
 
 ### 3.1 Closing a change
 
@@ -55,7 +55,7 @@ A new concept in code (field, status, flow, permission) exists in the spec befor
 
 ## 7. Glossary and decisions
 
-- **Glossary.** Kept at `openspec/glossary.md` (location owed to probe P-OS; else `docs/glossary.md`); write rules and format: `refs/vendored/domain-modeling.md`.
+- **Glossary.** Kept at `openspec/glossary.md` (else `docs/glossary.md`); write rules and format: `refs/vendored/domain-modeling.md`.
 - **Decisions.** The `## Decisions` section of the change's `design.md`, with each rejected alternative. What a project with `openspec/` does not create, and the method: `refs/vendored/domain-modeling.md`.
 
 ## 8. Brownfield and scope
@@ -64,7 +64,7 @@ No big-bang rewrite before a baseline. A spec generated from code says what the 
 
 ### 8.1 Adoption block and coverage
 
-`openspec/scope.md` (location owed to P-OS) opens with `sdd_adopted`, `scope: partial|full` and `modules_in_scope[]`; without it every metric reads `N/A`, never `0%`. The user picks modules from a list built from commit counts. Hot modules left out are listed there with commit counts.
+`openspec/scope.md` opens with `sdd_adopted`, `scope: partial|full` and `modules_in_scope[]`; without it every metric reads `N/A`, never `0%`. The user picks modules from a list built from commit counts. Hot modules left out are listed there with commit counts.
 
 ### 8.2 Coverage
 
@@ -100,7 +100,7 @@ Within 24 h brainstorm has the user confirm the rule, writes it into a delta and
 
 ### 10.3 No spec layer yet
 
-A task needing SDD stops with `needs_user_input` proposing `/spec init` (`commands/spec.md`): `openspec init`, `openspec/scope.md`, `openspec/_debt.md`, no requirement; the first is written for the part being touched.
+A task needing SDD stops with `needs_user_input` proposing `/spec init` (`commands/spec.md`): the init command of § 3, `openspec/scope.md`, `openspec/_debt.md`, no requirement; the first is written for the part being touched.
 
 ## 11. Against misclassification
 

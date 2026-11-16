@@ -37,7 +37,7 @@ for r in $(echo $REPOS); do echo "$r $(git -C "$r" log -1 --format=%cd --date=sh
 
    `New project`: skip Question 2 and set `scope: full`.
 
-3. Brainstorm `mode=spec-init` runs `openspec init` and writes `openspec/scope.md` with the adoption block below, an empty index and a "Not yet specified" section (without that section the index lies about coverage):
+3. Brainstorm `mode=spec-init` runs the init command of `rules/SDD.md § 3` and writes `openspec/scope.md` with the adoption block below, an empty index and a "Not yet specified" section (without that section the index lies about coverage):
 
 ```yaml
 ---

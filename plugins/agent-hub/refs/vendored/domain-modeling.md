@@ -4,7 +4,7 @@
 
 <!-- owned:begin id=mp-domain-modeling-head -->
 ## What this ruleset overrides
-- Glossary file: write `openspec/glossary.md` when the project has `openspec/`, else `docs/glossary.md` (location confirmed by probe P-OS, owed). The format is in `refs/vendored/glossary-format.md`. Only brainstorm writes it, and it writes each settled term before returning.
+- Glossary file: write `openspec/glossary.md` when the project has `openspec/`, else `docs/glossary.md`. The format is in `refs/vendored/glossary-format.md`. Only brainstorm writes it, and it writes each settled term before returning.
 - Decisions go to the `## Decisions` part of the change's `design.md`, not to `docs/adr/`. ADR-FORMAT.md is not vendored; the three-part test for recording a decision stays in force.
 - A project with `openspec/` gets no `GLOSSARY.md`, no `GLOSSARY-MAP.md` and no new file under `docs/adr/`; an existing `docs/adr/` stays readable as history. A workspace without OpenSpec (the `.claude` folder, the agent-hub repo) keeps `docs/adr/` with `templates/adr`.
 - The file-structure diagram and every `GLOSSARY.md` name below read as the glossary file above; the lazy-create rule applies to it.

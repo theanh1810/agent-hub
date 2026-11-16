@@ -34,7 +34,7 @@ One row per tool, plugin, MCP server or skill: who may use it, how it loads, the
 | semgrep CLI | reviewer | CLI | `--metrics off` |
 | skill-creator | agent-hub repo config work | plugin, project scope | development tool; no role is told to load it |
 | pyright-lsp | implement, reviewer in the agent-hub repo | LSP plugin, project scope | none |
-| OpenSpec CLI 2.0.0 | brainstorm (writes, validates); main (checks) | CLI, Node 22.12 or newer | telemetry off before first use |
+| OpenSpec CLI 2.0.0 | brainstorm (writes, validates); main (checks) | CLI, Node 22.12 or newer | `OPENSPEC_TELEMETRY=0` on every call; `init --tools none` |
 | Obsidian skills | the user's own sessions | user scope, outside agent-hub | no role uses them |
 | sequential-thinking | none | removed | none |
 | bundled `code-review`, `security-review` | none | Skill tool | not used by the flow |

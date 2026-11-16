@@ -3,6 +3,7 @@
 
 usage: agent-hub <subcommand> [args]
 Runs the script behind the subcommand with the remaining arguments; each script keeps its own CLI."""
+import os
 import sys
 
 MIN_PYTHON = (3, 11)
@@ -54,7 +55,7 @@ def check_plan(root, argv):
     folder = Path(argv[0])
     code = 0
     if shutil.which("openspec"):
-        code = subprocess.run(["openspec", "validate", folder.name, "--strict"], cwd=str(folder.parent.parent.parent)).returncode
+        code = subprocess.run(["openspec", "validate", folder.name, "--strict"], cwd=str(folder.parent.parent.parent), env={**os.environ, "OPENSPEC_TELEMETRY": "0"}).returncode
     else:
         print(OPENSPEC_ABSENT)
     return code or run_script(root, "plan-check.py", argv, "agent-hub check plan")

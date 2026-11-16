@@ -44,7 +44,7 @@ Records and analyses one red round in one pass; `errors.yaml` is the fix contrac
 
 ## spec-convert
 
-**When.** Work starts on a project with `docs/specs/**` and no `openspec/specs/`. **Inputs.** The approved UCs and BRs of the modules in scope. **Writes.** `openspec init`, then the live specs by hand with the mapping of `rules/SDD.md § 3` (no bulk tool); `openspec validate --specs` must pass. **Returns.** `completed` with the converted specs listed for the plan gate, where the user approves them with the plan; `docs/specs/**` is not touched.
+**When.** Work starts on a project with `docs/specs/**` and no `openspec/specs/`. **Inputs.** The approved UCs and BRs of the modules in scope. **Writes.** the init command of `rules/SDD.md § 3`, then the live specs by hand with the mapping there (no bulk tool); `openspec validate --specs --strict` must pass. **Returns.** `completed` with the converted specs listed for the plan gate, where the user approves them with the plan; `docs/specs/**` is not touched.
 
 ## reverse-engineer, spec-debt, spec-init, spec-scope
 

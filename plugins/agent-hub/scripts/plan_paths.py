@@ -1,6 +1,6 @@
 """Where the plan lane keeps its files: one named constant per location, and the helpers that resolve a change folder.
 
-Every location marked (owed to probe P-OS) moves here and nowhere else once the OpenSpec CLI probe has run."""
+Each location lives here and nowhere else."""
 import os
 import re
 import sys
@@ -15,11 +15,11 @@ if _paths.lib_path().is_dir():
 CHANGES_DIR = 'openspec/changes'
 ARCHIVE_DIR = 'openspec/changes/archive'
 LIVE_SPECS_DIR = 'openspec/specs'
-DEBT_FILE = 'openspec/_debt.md'          # (owed to probe P-OS)
-GLOSSARY_FILE = 'openspec/glossary.md'   # (owed to probe P-OS)
-SCOPE_FILE = 'openspec/scope.md'         # (owed to probe P-OS)
+DEBT_FILE = 'openspec/_debt.md'
+GLOSSARY_FILE = 'openspec/glossary.md'
+SCOPE_FILE = 'openspec/scope.md'
 
-# files of a change folder; the last five are (owed to probe P-OS)
+# files of a change folder
 PROPOSAL = 'proposal.md'
 DESIGN = 'design.md'
 TASKS = 'tasks.md'

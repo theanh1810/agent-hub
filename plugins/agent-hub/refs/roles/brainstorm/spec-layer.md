@@ -24,7 +24,7 @@ Detection and questions ran on main thread (`commands/spec.md`); these are write
 
 - **`reverse-engineer`** (input `scope`: one module path). Build glossary terms from the schema (`TODO: verify` on an opaque column), then requirements and scenarios from controllers, logs and the UI flow, in OpenSpec form, tagged unverified until the user confirms. Write only that module.
 - **`spec-debt`.** Reconcile the unticked lines of `openspec/_debt.md` against the code; tick a line only after the user confirms the rule and it is written into a delta. Return the lines needing an answer.
-- **`spec-init`** (input: repo kind → `scope: full|partial`, modules chosen → `modules_in_scope[]`, hot modules with 6-month commit counts). Run `openspec init`; write `openspec/scope.md` with the adoption block and the "Not yet specified" list pre-filled with the hot modules not chosen; write an empty `openspec/_debt.md`. Create no requirement.
+- **`spec-init`** (input: repo kind → `scope: full|partial`, modules chosen → `modules_in_scope[]`, hot modules with 6-month commit counts). Run the init command of `rules/SDD.md § 3`; write `openspec/scope.md` with the adoption block and the "Not yet specified" list pre-filled with the hot modules not chosen; write an empty `openspec/_debt.md`. Create no requirement.
 - **`spec-scope`** (input: modules picked). Edit `openspec/scope.md` only: add them to `modules_in_scope[]`, delete their lines from "Not yet specified". Never touch `sdd_adopted`: moving it rewrites every metric. The user picks modules; brainstorm never does, since the list sets the measurement denominator.
 
 ## Closeout inputs

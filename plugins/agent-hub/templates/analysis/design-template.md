@@ -1,4 +1,3 @@
-<!-- headings to be confirmed by probe P-OS -->
 # Design: {change}
 
 ## Context
