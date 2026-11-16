@@ -98,6 +98,19 @@ class RealCore(unittest.TestCase):
         self.assertEqual(core.count("[<agent> \u00b7 model: <haiku|sonnet|opus>]"), 1)
         self.assertEqual(len(re.findall(r"(?m)^<!-- main-only:begin -->$", core)) + len(re.findall(r"(?m)^<!-- main-only:end -->$", core)), 2 * len(re.findall(r"(?m)^<!-- main-only:begin -->$", core)))
 
+    def test_four_principles_first_section_of_both_views(self):
+        for view in (main_view(), sub_view()):
+            heads = [l for l in view.splitlines() if l.startswith("## ")]
+            self.assertEqual(heads[0], "## Four principles (HARD)")
+        self.assertNotIn("## Coding principles", core_text())
+
+    def test_subagent_view_fits_a_90_char_root(self):
+        root = "/" + "r" * 89
+        self.assertLessEqual(len(ri.render(core_text(), root, "en", "subagent")), 6000)
+
+    def test_no_memory_tool_name_in_core(self):
+        self.assertNotIn("mem0", core_text())
+
     def test_main_only_fences_balanced_in_real_core(self):
         core = core_text()
         self.assertEqual(core.count("<!-- main-only:begin -->"), core.count("<!-- main-only:end -->"))
@@ -279,9 +292,9 @@ class Language(unittest.TestCase):
 
 
 class Subagent(unittest.TestCase):
-    def test_scout_gets_nothing_implement_gets_subagent_view(self):
+    def test_scout_and_implement_get_subagent_view(self):
         p = run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:scout"}')
-        self.assertEqual((p.returncode, p.stdout), (0, ""))
+        self.assertEqual(ctx(p), ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent"))
         p = run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:implement"}')
         c = ctx(p)
         self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["hookEventName"], "SubagentStart")

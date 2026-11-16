@@ -84,8 +84,6 @@ def main(argv):
     if event not in ("SessionStart", "SubagentStart") or n < 1:
         sys.stderr.write("rules_inject: usage: rules_inject.py <SessionStart|SubagentStart> <n>\n")
         return 0
-    if event == "SubagentStart" and str(data.get("agent_type", "")) == "agent-hub:scout":
-        return 0
     root = _common.plugin_root()
     try:
         core = (root / "rules" / "core.md").read_text(encoding="utf-8")
