@@ -1,4 +1,7 @@
 .claude-plugin/marketplace.json	PORT+EDIT	.claude-plugin/marketplace.json	L
+.github/workflows/ci.yml	PORT+EDIT	.github/workflows/ci.yml	B
+.gitignore	PORT	.gitignore	A
+.secret-scan-allow	PORT	.secret-scan-allow	A
 CLAUDE.md	REWRITE	CLAUDE.md	L
 LICENSE	PORT	LICENSE	A
 README.md	REWRITE	README.md	L
@@ -249,34 +252,6 @@ tests/hooks/test_rules_inject.py	PORT+EDIT	tests/hooks/test_rules_inject.py	E
 tests/hooks/test_session_hooks.py	PORT	tests/hooks/test_session_hooks.py	A
 tests/hooks/test_worktree_hooks.py	PORT	tests/hooks/test_worktree_hooks.py	A
 tests/local-services/test_docker_preflight.py	PORT	tests/local-services/test_docker_preflight.py	A
-tests/scripts/test_lesson_ledger.py	PORT	tests/scripts/test_lesson_ledger.py	A
-tests/scripts/test_plan_check.py	NEW	blueprint 2.3	I
-tests/scripts/test_plan_paths.py	PORT+EDIT	tests/scripts/test_plan_paths.py	I
-tests/scripts/test_review_packet.py	PORT+EDIT	tests/scripts/test_review_packet.py	I
-tests/scripts/test_secret_scan.py	PORT	tests/scripts/test_secret_scan.py	A
-tests/scripts/test_store_match.py	NEW	blueprint 2.3	M1
-tests/scripts/test_worktree_sweep.py	PORT	tests/scripts/test_worktree_sweep.py	A
-tests/tools/test_context_mode_patch.py	PORT	tests/tools/test_context_mode_patch.py	A
-tests/tools/test_mem0_migrate.py	PORT	tests/tools/test_mem0_migrate.py	A
-tests/tools/test_package.py	PORT+EDIT	tests/tools/test_package.py	D
-tests/tools/test_scrub_check.py	PORT	tests/tools/test_scrub_check.py	A
-tools/check-ruleset.sh	PORT+EDIT	tools/check-ruleset.sh	B
-tools/check.py	PORT+EDIT	tools/check.py	I
-tools/context-mode-patch.py	PORT	tools/context-mode-patch.py	A
-tools/measure/first_call.py	NEW	R/r2_firstcall.py	C
-tools/measure/floors.py	NEW	R/r2_floors.py	C
-tools/measure/tool_use.py	NEW	R/r2_tooluse.py	C
-tools/mem0-to-claude-mem.py	PORT	tools/mem0-to-claude-mem.py	A
-tools/package.py	PORT+EDIT	tools/package.py	D
-tools/scrub_check.py	PORT	tools/scrub_check.py	A
-tools/scrub_patterns.yaml	PORT+EDIT	tools/scrub_patterns.yaml	D
-tools/upstream/manifest.yaml	NEW	blueprint 2.3	D
-tools/v2-manifest.tsv	NEW	this build	A
-.gitignore	PORT	.gitignore	A
-.secret-scan-allow	PORT	.secret-scan-allow	A
-.github/workflows/ci.yml	PORT+EDIT	.github/workflows/ci.yml	B
-tests/tools/test_store_checks.py	NEW	blueprint 3.4	M1
-tools/store_checks.py	NEW	blueprint 3.4	M1
 tests/scripts/fixtures/store_match/antd_repo/package.json	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/catalog.yaml	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/empty_repo/README.md	NEW	blueprint 5 row M	M1
@@ -287,10 +262,35 @@ tests/scripts/fixtures/store_match/mono_repo/packages/web/package.json	NEW	bluep
 tests/scripts/fixtures/store_match/mono_repo/packages/web/src/a.txt	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/ts_repo/tsconfig.json	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/wp_repo/demo.php	NEW	blueprint 5 row M	M1
-tools/v2-dropped.tsv	NEW	this build	A
-tests/tools/test_check_ruleset_pending.py	NEW	WP-B part 2	B
-tools/attribution_check.py	NEW	WP-D pinned upstream / attribution	D
+tests/scripts/test_lesson_ledger.py	PORT	tests/scripts/test_lesson_ledger.py	A
+tests/scripts/test_plan_check.py	NEW	blueprint 2.3	I
+tests/scripts/test_plan_paths.py	PORT+EDIT	tests/scripts/test_plan_paths.py	I
+tests/scripts/test_review_packet.py	PORT+EDIT	tests/scripts/test_review_packet.py	I
+tests/scripts/test_secret_scan.py	PORT	tests/scripts/test_secret_scan.py	A
+tests/scripts/test_store_match.py	NEW	blueprint 2.3	M1
+tests/scripts/test_worktree_sweep.py	PORT	tests/scripts/test_worktree_sweep.py	A
 tests/tools/test_attribution_check.py	NEW	WP-D pinned upstream / attribution	D
+tests/tools/test_check_ruleset_pending.py	NEW	WP-B part 2	B
+tests/tools/test_context_mode_patch.py	PORT	tests/tools/test_context_mode_patch.py	A
+tests/tools/test_measure_first_call.py	NEW	-	C
+tests/tools/test_measure_floors.py	NEW	-	C
+tests/tools/test_measure_tool_use.py	NEW	-	C
+tests/tools/test_mem0_migrate.py	PORT	tests/tools/test_mem0_migrate.py	A
+tests/tools/test_package.py	PORT+EDIT	tests/tools/test_package.py	D
+tests/tools/test_scrub_check.py	PORT	tests/tools/test_scrub_check.py	A
+tests/tools/test_store_checks.py	NEW	blueprint 3.4	M1
+tools/attribution_check.py	NEW	WP-D pinned upstream / attribution	D
+tools/check-ruleset.sh	PORT+EDIT	tools/check-ruleset.sh	B
+tools/check.py	PORT+EDIT	tools/check.py	I
+tools/context-mode-patch.py	PORT	tools/context-mode-patch.py	A
+tools/measure/first_call.py	NEW	R/r2_firstcall.py	C
+tools/measure/floors.py	NEW	R/r2_floors.py	C
+tools/measure/tool_use.py	NEW	R/r2_tooluse.py	C
+tools/mem0-to-claude-mem.py	PORT	tools/mem0-to-claude-mem.py	A
+tools/package.py	PORT+EDIT	tools/package.py	D
+tools/scrub_check.py	PORT	tools/scrub_check.py	A
+tools/scrub_patterns.yaml	PORT+EDIT	tools/scrub_patterns.yaml	D
+tools/store_checks.py	NEW	blueprint 3.4	M1
 tools/upstream/DietrichGebert-ponytail/LICENSE	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/DietrichGebert-ponytail/skills/ponytail-debt/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/DietrichGebert-ponytail/skills/ponytail-review/SKILL.md	NEW	WP-D pinned upstream / attribution	D
@@ -305,6 +305,7 @@ tools/upstream/addyosmani-agent-skills/skills/test-driven-development/SKILL.md	N
 tools/upstream/cloudflare-security-audit-skill/LICENSE	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/cloudflare-security-audit-skill/skills/security-audit/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/cloudflare-security-audit-skill/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md	NEW	WP-D pinned upstream / attribution	D
+tools/upstream/manifest.yaml	NEW	blueprint 2.3	D
 tools/upstream/mattpocock-skills/LICENSE	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattpocock-skills/skills/engineering/codebase-design/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattpocock-skills/skills/productivity/writing-for-agents/SKILL.md	NEW	WP-D pinned upstream / attribution	D
@@ -319,3 +320,5 @@ tools/upstream/obra-superpowers/skills/subagent-driven-development/task-reviewer
 tools/upstream/obra-superpowers/skills/systematic-debugging/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/test-driven-development/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/verification-before-completion/SKILL.md	NEW	WP-D pinned upstream / attribution	D
+tools/v2-dropped.tsv	NEW	this build	A
+tools/v2-manifest.tsv	NEW	this build	A
