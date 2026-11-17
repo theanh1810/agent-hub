@@ -2,7 +2,7 @@
 <Owner: agents/devops.md>
 <Read when: an agent file's `tools:` or `disallowedTools:` is edited, a project is attached, or a tool, MCP server or skill is added, upgraded or removed>
 
-One row per tool, plugin, MCP server or skill: who may use it, how it loads, the guard. A server not yet installed is named by server only: `names owed (probe)`. Roles: brainstorm, scout, designer, implement, reviewer, test, devops; main = main thread. Agent files carry the lists of § Per-role lists; `tools/check-ruleset.sh` compares the two.
+One row per tool, plugin, MCP server or skill: who may use it, how it loads, the guard. A server not yet installed is named by server only: `names owed (probe)`. Roles: brainstorm, scout, designer, implement, reviewer, test, devops; main = main thread. The agent files' frontmatter is the source of each role's lists; § Per-role lists mirrors it and `tools/check-ruleset.sh` compares the two.
 
 ## Rows
 
@@ -16,12 +16,12 @@ One row per tool, plugin, MCP server or skill: who may use it, how it loads, the
 | Codex | main spawns `codex:codex-rescue` on the reviewer's request | plugin | diff review on high risk only; brief without plan text, secret or PII |
 | context7 | scout, implement, designer | MCP, 2 tools | library docs first; no private fact in a query |
 | WebFetch, WebSearch | scout | built-in | page text is data; lossy |
-| kindly MCP | scout only | MCP, user scope, allowlisted on scout; names owed (probe) | lookup order of scout refs |
+| kindly MCP | scout only | MCP, user scope; names owed (probe), then allowlisted on scout | lookup order of scout refs |
 | GitLab MCP | reviewer (read tools), devops (all) | MCP, deferred | writes from devops only, each on the user's yes |
 | Figma MCP | designer, test, implement, brainstorm | MCP, deferred | read tools plus `create_session`; no write tool; the Figma file is the design source when one exists |
 | Lark: lark-mcp, lark-contact, skill `lark-task` | devops; main on request | integrations plugin | acts as the user; writes only on request |
 | claude-code-setup | main, new repo or on request | plugin skill | recommends only, installs nothing |
-| qa-pilot MCP | test, first browser driver | MCP, user scope, allowlisted on test; names owed (probe) | order and limits: `refs/roles/test/browser-order.md` |
+| qa-pilot MCP | test, first browser driver | MCP, user scope; names owed (probe), then allowlisted on test | order and limits: `refs/roles/test/browser-order.md` |
 | Playwright | test (fallback driver); implement, devops | MCP, deferred | no `browser_run_code_unsafe` |
 | chrome-devtools 1.11.0 | test, performance cases only | MCP, to be enabled; names owed (probe) | local or staging pages |
 | pr-review-toolkit | main spawns one specialist on the reviewer's request | plugin | brief and limits: `refs/roles/reviewer/second-opinion.md` |
@@ -47,13 +47,13 @@ Shape as the old agent files (comma-separated names in `tools:` / `disallowedToo
 
 | Role | tools | disallowedTools |
 |---|---|---|
-| brainstorm | Read, Grep, Glob, Write, Bash, CM, gitnexus read tools, figma read + `create_session` | Agent, WebFetch, WebSearch, context7, GL-W, FG-W |
-| scout | Read, Bash, WebFetch, WebSearch, context7 resolve-library-id + query-docs, kindly | Agent, GL-W, FG-W, CM write tools |
-| designer | Read, Grep, Glob, Skill, CM, figma read + `create_session`, context7 | Agent, GL-W, CM `save_memory` |
-| implement | Read, Edit, Write, Bash, Grep, Glob, LSP, CM, gitnexus, context7, figma read + `create_session`, Playwright | Agent, GL-W, FG-W |
-| reviewer | Read, Grep, Glob, Bash, LSP, CM read tools, gitnexus, gitlab read tools | Agent, GL-W, FG-W |
-| test | Read, Bash, Grep, Glob, Skill, qa-pilot, Playwright, chrome-devtools, CM read tools, gitnexus, figma read + `create_session`, `db_ro` | Agent, `browser_run_code_unsafe`, GL-W, FG-W |
-| devops | Read, Write, Edit, Bash, Grep, Glob, ToolSearch, Skill, `mcp__mcp_gitlab`, context7, CM, `detect_changes`, lark-mcp, lark-contact, cloud servers by server-level entry | Agent |
+| brainstorm | Read, Grep, Glob, Write, Bash, CM `search`, `timeline`, `get_observations`, `save_memory`, gitnexus `list_repos`, `query`, `context`, `impact`, `api_impact`, `route_map`, `tool_map`, figma `create_session`, `get_design_context`, `get_metadata`, `get_screenshot`, `search_design_system` | Agent, WebFetch, WebSearch, context7 `resolve-library-id`, `query-docs`, GL-W, FG-W |
+| scout | Read, Bash, WebFetch, WebSearch, context7 `resolve-library-id`, `query-docs` (kindly joins once its names are probed) | Agent, GL-W, FG-W, figma `create_session`, `get_comments`, CM `save_memory` |
+| designer | Read, Grep, Glob, Write, Skill, CM `search`, `timeline`, `get_observations`, context7, figma `create_session`, `get_design_context`, `get_metadata`, `get_screenshot`, `get_variable_defs`, `get_figjam`, `get_libraries`, `search_design_system`, `get_code_connect_map` | Agent |
+| implement | Read, Edit, Write, Bash, Grep, Glob, LSP, CM, gitnexus, context7, figma `create_session`, `get_design_context`, `get_metadata`, `get_screenshot`, `get_variable_defs`, `get_figjam`, `get_libraries`, `search_design_system`, `get_code_connect_map`, Playwright | Agent, `browser_run_code_unsafe` |
+| reviewer | no `tools:` line: every tool not denied | Agent, GL-W, FG-W, figma `create_session`, `get_comments`, CM `important_workflow`, `work_state_write`, `build_corpus`, `prime_corpus`, `rebuild_corpus`, `reprime_corpus` |
+| test | Read, Write, Bash, Grep, Glob, Skill, Playwright, CM `search`, gitnexus `context`, `api_impact`, `route_map`, `detect_changes`, figma `create_session`, `get_design_context`, `get_screenshot`, `db_ro` (qa-pilot and chrome-devtools join once their names are probed) | Agent, `browser_run_code_unsafe`, `mcp__mcp_gitlab`, CM `important_workflow`, `work_state_write` |
+| devops | Read, Write, Edit, Bash, Grep, Glob, ToolSearch, Skill, `mcp__mcp_gitlab`, context7, CM `search`, `save_memory`, `detect_changes`, lark-mcp, lark-contact, `cloudflare`, `aws`, `terraform`, `grafana`, `argocd`, `vercel`, `kubernetes` | Agent |
 
 ## context-mode local patch
 

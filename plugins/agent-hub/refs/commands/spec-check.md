@@ -3,7 +3,7 @@ description: "Internal reference read by /spec check (commands/spec.md) — not 
 disable-model-invocation: true
 ---
 
-# /spec check — the four metrics, and scenario coverage from three sources
+# /spec check — scenario coverage from three sources, and Trace Ratio
 <Owner: commands/spec.md § check>
 <Read when: `/spec check` runs. Paths resolve as the opening paragraph of `commands/spec.md` states.>
 
@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 **Mandatory step 0**: read the adoption block at the top of `openspec/scope.md` for `sdd_adopted`, `scope`, `modules_in_scope[]`.
 
-No such block: print `N/A` for all 4 metrics and suggest `/spec init`. Never print `0%`: an old repo with unnamed tests reads 0%, easily misread as "no tests".
+No such block: print `N/A` for both metrics and suggest `/spec init`. Never print `0%`: an old repo with unnamed tests reads 0%, easily misread as "no tests".
 
 Run directly: read-and-count work, no agent.
 
@@ -56,4 +56,4 @@ for r in $(echo $REPOS); do git -C "$r" log --since="<sdd_adopted>" --oneline | 
 
 `$TEST_PATHS` reaches grep and find as `$(echo "$TEST_PATHS")` because zsh splits a command substitution but not an unquoted parameter. Always print the `scanned:` line.
 
-Print a table of the 4 metrics + denominator + threshold + one sentence reading out what each means. Scenario coverage splits into three states: **Tested** / **Missing test** / **Not measurable**. Thresholds and how to read them: `${CLAUDE_PLUGIN_ROOT}/rules/SDD.md § 8`.
+Print a table of the two metrics, each with its numerator, denominator and one sentence reading out what it means: scenario coverage in three states, **Tested** / **Missing test** / **Not measurable** (the denominator is the scenarios of `modules_in_scope[]`; `rules/SDD.md § 8.2`), and Trace Ratio (step 6). No threshold is set, so print no pass or fail.

@@ -1,5 +1,7 @@
 """Tests for scripts/plan-check.py: the five checks of the plan lane and the approval stamp."""
+import contextlib
 import importlib.util
+import io
 import re
 import subprocess
 import sys
@@ -113,7 +115,7 @@ class CheckTests(Case):
 
     def test_added_file_path_makes_the_stamp_stale(self):
         put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md'))
-        self.assertEqual(self.failed(), [4])
+        self.assertEqual(self.failed(stamped=True), [4])
 
     def test_missing_stamp_fails_check_4_when_stamped_is_required(self):
         (self.change / 'approval.md').unlink()
@@ -129,16 +131,59 @@ class CheckTests(Case):
         (self.change / 'approval.md').unlink()
         self.assertEqual(PC.main([str(self.change), '--stamped']), 1)
 
-    def test_stale_stamp_fails_in_both_modes(self):
+    def test_stale_stamp_is_pending_before_the_gate_and_fails_when_stamped(self):
         put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md'))
-        self.assertEqual(self.failed(), [4])
+        self.assertEqual(self.failed(), [])
+        detail = [r for r in PC.run_checks(self.change) if r[0] == 4][0]
+        self.assertIsNone(detail[1])
+        self.assertTrue(detail[2].startswith('stamp ') and detail[2].endswith(': re-approval pending'), detail)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(PC.main([str(self.change)]), 0)
+        self.assertEqual(out.getvalue().splitlines()[-1], 'plan-check: 4/4 passed, stamp pending')
         self.assertEqual(self.failed(stamped=True), [4])
-        self.assertEqual(PC.main([str(self.change)]), 1)
-        self.assertEqual(PC.main([str(self.change), '--stamped']), 1)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(PC.main([str(self.change), '--stamped']), 1)
+
+    def test_stale_stamp_with_another_failure_exits_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md')
+            .replace('Covers: Valid login', 'Covers: Valid login, Ghost scenario'))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(PC.main([str(self.change)]), 1)
+        self.assertEqual(out.getvalue().splitlines()[-1], 'plan-check: 3/5 passed')
+
+    def test_restamp_keeps_earlier_words(self):
+        words_a = (self.root / 'words.txt').read_text(encoding='utf-8').strip()
+        old = PC.STAMP_LINE.search((self.change / 'approval.md').read_text(encoding='utf-8')).group(1)
+        put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md'))
+        put(self.root / 'words2.txt', 'duyệt lại bản đã sửa\n')
+        self.assertEqual(PC.main(['stamp', str(self.change), '--words', str(self.root / 'words2.txt')]), 0)
+        text = (self.change / 'approval.md').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'(?m)^stamp:.*$', text), [f'stamp: {PC.compute_stamp(self.change)}'])
+        self.assertIn('## Earlier approvals', text)
+        self.assertIn(f'### earlier stamp {old}', text)
+        self.assertIn(words_a, text)
+        self.assertIn('duyệt lại bản đã sửa', text.split('## Earlier approvals')[0])
+        self.assertEqual(PC.main([str(self.change), '--stamped']), 0)
+
+    def test_second_restamp_keeps_both_earlier_blocks(self):
+        first = PC.STAMP_LINE.search((self.change / 'approval.md').read_text(encoding='utf-8')).group(1)
+        put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/y.md'))
+        put(self.root / 'w2.txt', 'hai\n')
+        self.assertEqual(PC.main(['stamp', str(self.change), '--words', str(self.root / 'w2.txt')]), 0)
+        second = PC.STAMP_LINE.search((self.change / 'approval.md').read_text(encoding='utf-8')).group(1)
+        put(self.change / 'tasks.md', TASKS.replace('Files: docs/x.md', 'Files: docs/x.md, docs/z.md'))
+        put(self.root / 'w3.txt', 'ba\n')
+        self.assertEqual(PC.main(['stamp', str(self.change), '--words', str(self.root / 'w3.txt')]), 0)
+        text = (self.change / 'approval.md').read_text(encoding='utf-8')
+        self.assertEqual(len(re.findall(r'(?m)^stamp:', text)), 1)
+        self.assertLess(text.index(f'### earlier stamp {second}'), text.index(f'### earlier stamp {first}'))
+        self.assertIn('duyệt kế hoạch này', text)
 
     def test_changed_spec_makes_the_stamp_stale(self):
         put(self.change / 'specs/auth/spec.md', SPEC + '\n#### Scenario: Another\n')
-        self.assertEqual(self.failed(), [4])
+        self.assertEqual(self.failed(stamped=True), [4])
 
     def test_rewording_prose_keeps_the_stamp_current(self):
         put(self.change / 'design.md', 'Other design words.\n')

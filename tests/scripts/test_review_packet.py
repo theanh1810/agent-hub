@@ -170,7 +170,7 @@ class PacketTests(unittest.TestCase):
         put(root / 'g.txt', 'g2\n')
         put(self.fx.plan / 'tasks.md', TASKS.replace('a.txt, b.txt', 'a.txt, g.txt'))
         self.fx.run('--base-ref', sha)
-        self.assertIn(f'git {sha}', self.fx.packet())
+        self.assertIn(f'git {sha} (.)', self.fx.packet())
         self.assertIn('-g1', self.fx.packet())
         self.assertIn('+g2', self.fx.packet())
 
@@ -243,6 +243,192 @@ class PacketTests(unittest.TestCase):
         finally:
             RP.os.replace = real
         self.assertEqual([p.name for p in d.iterdir() if p.name.startswith('.review-packet-')], [])
+
+
+def git(repo, *argv):
+    out = subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t', *argv], check=True, capture_output=True, text=True)
+    return out.stdout.strip()
+
+
+def init_repo(repo, branch='main'):
+    Path(repo).mkdir(parents=True, exist_ok=True)
+    git(repo, 'init', '-q')
+    git(repo, 'symbolic-ref', 'HEAD', f'refs/heads/{branch}')
+
+
+def commit_all(repo, msg='base'):
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-q', '-m', msg)
+
+
+@unittest.skipIf(shutil.which('git') is None, 'git missing')
+class SubRepoTests(unittest.TestCase):
+    """a workspace root that is not a git work tree, with the code in sub-repos (R35)"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix='review-packet-ws-')
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.plan = self.root / 'openspec/changes/foo'
+        self.bk = self.root / 'bk'
+        self.out = self.root / 'out'
+        self.only = self.root / 'd.md'
+
+    def tasks(self, files):
+        put(self.plan / 'tasks.md', TASKS.split('- [ ] 1.2')[0].replace('a.txt, b.txt', files))
+
+    def run_rp(self, *extra):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = RP.main([str(self.plan), '--round', '0', '--backups', str(self.bk), '--out-dir', str(self.out),
+                            '--diff-only-out', str(self.only), *extra])
+        return code, err.getvalue()
+
+    def packet(self):
+        return (self.out / 'review-packet-r0.md').read_text(encoding='utf-8')
+
+    def test_sub_repo_under_non_git_root_diffs_against_ref(self):
+        put(self.root / 'api/a.py', 'x = 1\n')
+        init_repo(self.root / 'api')
+        commit_all(self.root / 'api')
+        put(self.root / 'api/a.py', 'x = 2\n')
+        self.tasks('api/a.py')
+        code, _ = self.run_rp('--base-ref', 'HEAD')
+        self.assertEqual(code, 0)
+        only = self.only.read_text(encoding='utf-8')
+        self.assertIn('### api/a.py', only)
+        self.assertIn('+x = 2', only)
+        self.assertIn('-x = 1', only)
+        self.assertNotIn('NO BASE', only)
+        self.assertIn('| api/a.py | git HEAD (api) |', self.packet())
+
+    def test_sub_repo_directory_path_expands_in_its_repo(self):
+        put(self.root / 'api/pkg/old.py', 'old\n')
+        put(self.root / 'api/pkg/keep.py', 'keep\n')
+        init_repo(self.root / 'api')
+        commit_all(self.root / 'api')
+        (self.root / 'api/pkg/old.py').unlink()
+        put(self.root / 'api/pkg/new.py', 'new\n')
+        self.tasks('api/pkg/')
+        code, _ = self.run_rp('--base-ref', 'HEAD')
+        self.assertEqual(code, 0)
+        only = self.only.read_text(encoding='utf-8')
+        self.assertIn('### api/pkg/old.py', only)
+        self.assertIn('-old', only)
+        self.assertIn('### api/pkg/new.py', only)
+        self.assertIn('+new', only)
+
+    def test_ref_missing_in_one_sub_repo_exits_2(self):
+        for name, branch in (('api', 'main'), ('web', 'master')):
+            put(self.root / name / 'f.py', 'v1\n')
+            init_repo(self.root / name, branch)
+            commit_all(self.root / name)
+        self.tasks('api/f.py, web/f.py')
+        code, err = self.run_rp('--base-ref', 'main')
+        self.assertEqual(code, 2)
+        self.assertIn('--base-ref main: not a commit in', err)
+        self.assertIn('web', err)
+        self.assertFalse(self.out.exists())
+
+    def test_non_repo_path_beside_sub_repo_uses_backup(self):
+        put(self.root / 'api/a.py', 'x = 1\n')
+        init_repo(self.root / 'api')
+        commit_all(self.root / 'api')
+        put(self.root / 'api/a.py', 'x = 2\n')
+        put(self.root / 'notes/x.md', 'after\n')
+        self.tasks('api/a.py, notes/x.md')
+        code, _ = self.run_rp('--base-ref', 'HEAD')
+        self.assertEqual(code, 1)
+        rows = [r for r in self.packet().splitlines() if r.startswith('| ') and 'NO BASE' in r]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0].startswith('| notes/x.md |'), rows)
+        self.assertIn('NO BASE: no backup at', rows[0])
+        self.assertIn('| api/a.py | git HEAD (api) |', self.packet())
+        put(self.bk / 'foo/1.1/notes/x.md', 'before\n')
+        code, _ = self.run_rp('--base-ref', 'HEAD')
+        self.assertEqual(code, 0)
+        self.assertIn('| api/a.py | git HEAD (api) |', self.packet())
+        self.assertRegex(self.packet(), r'\| notes/x\.md \| backup ')
+        self.assertIn('-before', self.only.read_text(encoding='utf-8'))
+
+
+class NoPlanTests(unittest.TestCase):
+    """--files and --root: a lane with no tasks.md and no openspec/ folder (N1)"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix='review-packet-np-')
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.root = self.tmp / 'ws'
+        self.record = self.root / 'docs/changes/adhoc/2026-11-17-fix-x'
+        self.bk = self.tmp / 'bk'
+        self.out = self.tmp / 'out'
+        self.only = self.tmp / 'd.md'
+
+    def run_rp(self, *extra, record=None):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = RP.main([str(record or self.record), '--round', '0', '--backups', str(self.bk), '--out-dir', str(self.out),
+                            '--diff-only-out', str(self.only), *extra])
+        return code, err.getvalue()
+
+    def packet(self):
+        return (self.out / 'review-packet-r0.md').read_text(encoding='utf-8')
+
+    @unittest.skipIf(shutil.which('git') is None, 'git missing')
+    def test_files_and_root_diff_exactly_those_files_in_a_git_repo(self):
+        for n in ('a.txt', 'b.txt', 'c.txt'):
+            put(self.root / n, f'{n} old\n')
+        init_repo(self.root)
+        commit_all(self.root)
+        for n in ('a.txt', 'b.txt', 'c.txt'):
+            put(self.root / n, f'{n} new\n')
+        code, _ = self.run_rp('--files', 'a.txt, b.txt', '--root', str(self.root), '--base-ref', 'HEAD')
+        self.assertEqual(code, 0)
+        only = self.only.read_text(encoding='utf-8')
+        self.assertIn('### a.txt', only)
+        self.assertIn('### b.txt', only)
+        self.assertIn('+a.txt new', only)
+        self.assertNotIn('c.txt', only)
+        self.assertNotIn('NO BASE', only)
+        self.assertIn('# Review packet: 2026-11-17-fix-x round 0', self.packet())
+        self.assertEqual(list(self.tmp.rglob('tasks.md')), [])
+        self.assertFalse(list(self.tmp.rglob('openspec')))
+
+    def test_path_outside_root_is_refused(self):
+        put(self.root / 'a.txt', 'a\n')
+        put(self.tmp / 'secret.txt', 'TOP-SECRET-BODY\n')
+        code, _ = self.run_rp('--files', '../secret.txt', '--root', str(self.root))
+        self.assertEqual(code, 1)
+        self.assertIn('NO BASE: outside workspace', self.packet())
+        self.assertNotIn('TOP-SECRET-BODY', self.packet())
+
+    def test_files_without_root_and_no_openspec_exits_2_naming_root(self):
+        put(self.root / 'a.txt', 'a\n')
+        code, err = self.run_rp('--files', 'a.txt')
+        self.assertEqual(code, 2)
+        self.assertIn('--root', err)
+        self.assertFalse(self.out.exists())
+
+    def test_no_git_files_lane_uses_the_pre_edit_backup(self):
+        put(self.root / 'a.txt', 'after\n')
+        put(self.bk / '2026-11-17-fix-x/1/a.txt', 'before\n')
+        code, _ = self.run_rp('--files', 'a.txt', '--root', str(self.root))
+        self.assertEqual(code, 0)
+        self.assertIn('-before', self.only.read_text(encoding='utf-8'))
+        self.assertIn('+after', self.only.read_text(encoding='utf-8'))
+        self.assertEqual(self.run_rp('--files', 'a.txt', '--root', str(self.root), '--task-id', '2')[0], 1)
+
+    def test_files_lane_without_root_uses_an_openspec_ancestor(self):
+        (self.root / 'openspec').mkdir(parents=True)
+        put(self.root / 'a.txt', 'after\n')
+        put(self.bk / '2026-11-17-fix-x/1/a.txt', 'before\n')
+        self.assertEqual(self.run_rp('--files', 'a.txt')[0], 0)
+
+    def test_empty_files_list_exits_2(self):
+        code, err = self.run_rp('--files', ' , ', '--root', str(self.root))
+        self.assertEqual(code, 2)
+        self.assertIn('--files', err)
 
 
 if __name__ == '__main__':

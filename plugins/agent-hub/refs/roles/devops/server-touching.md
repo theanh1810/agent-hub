@@ -17,7 +17,7 @@ Every project devops **deploys to, or fetches logs from** MUST have `{workspace_
 
 ## Infra escalation
 
-On an `infra_escalation_request` from test (`agents/test.md § Infra escalation`, Contract C1 of plan `agent-workflow-fix-20260605`):
+On a test return with `needs_devops: true` and `failure_type: transient` (`agents/test.md § Infra escalation`):
 
 1. Re-read SERVER-INFO. Missing → `needs_user_input` for the stack bring-up commands.
 2. Run `stack_check` per §3: probe each `urls_checked[]` URL again from the devops side and check process health for each tracked service.
@@ -57,8 +57,8 @@ Infrastructure does **not** use Use Cases: it uses an ADR in the project's ADR f
 | Writes | Path | Naming |
 |---|---|---|
 | ADR | `<docs>/adr/{YYYY-MM-DD}-{kebab-title}.md` | links the UC or BR it affects |
-| Fetched logs | `{plan_dir}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log` | full and verbatim; the handoff cites the path plus ≤50 lines |
+| Fetched logs | `.cm-tmp/{plan_id}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log` (no plan: `{plan_id}` reads as brainstorm's `{slug}`) | full and verbatim; the handoff cites the path plus ≤50 lines; swept at closeout |
 | Failure record | `docs/devops/{agent}-{task_id}-{YYYYMMDD-HHMMSS}.yaml` | on `status=failed`; `docs/devops/` is registered to devops as a whole folder |
 | Server info | `docs/devops/` — `SERVER-INFO.md` and what it references | from the template, only after the user answered; vault references only |
 
-Everything else is ephemeral under `.cm-tmp/{task_id}/`, deleted before the task is done. Nothing at a sub-repo root or at `{workspace_root}` outside the `refs/artifact-layout.md § Where writing is allowed` folders; nothing under `docs/changes/**` beyond the plan files and `logs/`.
+Everything else is ephemeral under `.cm-tmp/{task_id}/`, deleted before the task is done. Nothing at a sub-repo root or at `{workspace_root}` outside the `refs/artifact-layout.md § Where writing is allowed` folders; nothing under `{plan_dir}`.

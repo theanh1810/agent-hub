@@ -1,6 +1,6 @@
 # Browser flow
 
-1. **Setup**: fixtures from `task_definition.fixtures`; seed per the plan; capture baselines if `visual_regression.baselines` is defined; clear the network and console buffers. Pick elements and wait for pages as `refs/roles/test/browser-lifecycle.md § Finding things on a page` says.
+1. **Setup**: fixtures the brief names (missing: the fixture row of `agents/test.md § Gates`); compare against `docs/reviews/baselines/` where a baseline exists; clear the network and console buffers. Pick elements and wait for pages as `refs/roles/test/browser-lifecycle.md § Finding things on a page` says.
 2. **Per flow**: init `flow_context: { flow_id, current_step, state, results, api_observations: [], ui_api_links: [] }`; run setup → steps → teardown; keep it across the scenarios of the flow, never lose it between them. An element not found is not a fail until re-snapshotted.
 3. **Wait strategies**: `network_idle` | `element_visible:selector` | `element_hidden:selector` | `url_contains:fragment` | `dom_content_loaded` | `load`. Always wait for a condition, never a guessed time.
 4. **Per step**:

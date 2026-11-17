@@ -22,9 +22,8 @@ English in every field; the reply language only in `user_questions[]` and ADR en
 # Inputs
 
 ```jsonc
-{ "task_id": "string", "plan_id": "string|null", "task_definition": "object",
-  "environment": "development|staging|production", "requires_approval": "boolean",
-  "devops_security_sensitive": "boolean", "devops_op_class": "simple|null",   // main thread sets it
+{ "task_id": "string", "plan_id": "string|null", "request": "its tasks.md task, or the asker's output verbatim",
+  "environment": "development|staging|production", "devops_op_class": "simple|null",   // main thread sets both
   "log_fetch_request": { "purpose": "string", "target_env": "string", "time_window": { "from": "ISO8601", "to": "ISO8601" },
     "request_id": "string|null", "pattern": "string", "source_hint": "app|nginx|db|queue|system|aggregated|null" } }
 ```
@@ -50,13 +49,14 @@ Return the status and stop (`rules/core.md § Ask, never guess`). One approval c
 
 | Condition | Devops returns |
 |---|---|
-| `requires_approval`, `devops_security_sensitive`, production, mobile external or production track | `needs_approval` |
+| production, mobile external or production track | `needs_approval` |
 | data migration · secret created, rotated or moved · resource deleted or resized · rollback unknown or untested · each tool, server or package install or removal (its own yes) | `needs_approval` |
-| no `docs/devops/SERVER-INFO.md` where devops deploys or fetches logs, or it contradicts the host | `needs_user_input` (`refs/roles/devops/server-touching.md § Server info`); never write that file yourself |
-| a deploy step the plan lacks | `needs_revision`, `reason: plan_change_required` |
-| `devops_op_class: simple` or a sonnet run, and a step lies outside `refs/effort-routing.md § Simple devops` or matches a `needs_approval` row | `needs_revision`, `reason: devops_op_not_simple`, naming the step; checked at bootstrap, nothing run |
-| a `Write` outside `binding_scope.files_allowed[]`, `.cm-tmp/{task_id}/`, a brief-declared path or project memory | `needs_user_input`; append `source: devops-scope-violation` to the nearest `errors.yaml` |
-| the task fails | `failed`, with the failure record and `task.failure_modes` mitigation |
+| auth config, firewall rule or TLS/certificate change, any environment (from the step) | `needs_approval` |
+| no `docs/devops/SERVER-INFO.md` where devops deploys or fetches logs, or it contradicts the host | `needs_user_input` (`refs/roles/devops/server-touching.md § Server info`); never write it |
+| a deploy step not in the plan | `needs_revision`, `reason: plan_change_required` |
+| `devops_op_class: simple` or a sonnet run, and a step is outside `refs/effort-routing.md § Simple devops` or matches a `needs_approval` row | `needs_revision`, `reason: devops_op_not_simple`, naming the step; checked at bootstrap, nothing run |
+| a `Write` outside `binding_scope.files_allowed[]`, `.cm-tmp/{task_id}/`, a brief-declared path or project memory | `needs_user_input`; append `source: devops-scope-violation` to nearest `errors.yaml` |
+| the task fails | `failed`, with failure record and rollback taken |
 
 Infrastructure decisions use an ADR, not use cases (`refs/roles/devops/server-touching.md § Spec layer`).
 
@@ -74,7 +74,7 @@ Status: `completed` or a row of `refs/gates.md` table A.
   "extra": { "health_checks": [{ "service_name": "string", "status": "healthy|unhealthy", "details": "string" }],
     "deployment_details": { "environment": "string", "version": "string" },
     "mobile_release": { "platform": "ios|android", "track": "string", "build_number": "string", "rollout_percent": "number" },
-    "log_fetch_result": { "command_run": "string", "source": "string", "log_path": "{plan_dir}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log",
+    "log_fetch_result": { "command_run": "string", "source": "string", "log_path": ".cm-tmp/{plan_id}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log",
       "lines_total": "number", "match_count": "number", "first_match_excerpt": "≤50 lines, secrets redacted" },
     "server_info_path": "docs/devops/SERVER-INFO.md|null", "memory_saved": "boolean" },
   "user_questions": [{ "id": "UQ1", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
@@ -113,7 +113,7 @@ Status: `completed` or a row of `refs/gates.md` table A.
 | a flag decides the command | Context7 `query-docs` | Docker, K8s, EAS, Fastlane |
 | a run starts; a `log_fetch_request` | `skills/devops-deploy/SKILL.md § Log fetch` | the log fetch |
 | deploy, rollback, monitoring, plan end, mobile | `skills/devops-deploy/references/` | per the skill's Load list |
-| `infra_escalation_request`, Docker, ADR, non-ephemeral write | `refs/roles/devops/server-touching.md` | those protocols |
+| test's `needs_devops` (infra escalation), Docker, ADR, non-ephemeral write | `refs/roles/devops/server-touching.md` | those protocols |
 | a local service, port or task database | `agent-hub-local-services: refs/local-services.md`, `agent-hub-local-services: refs/local-postgres.md` | shared services |
 | writing or deleting a file | `refs/artifact-layout.md` | where files may go |
 | before reporting a deploy, restart or fetch done | `refs/vendored/verification-before-completion.md` | principle 4 in detail |

@@ -32,7 +32,7 @@
 - **Approval covers what was shown.** An unwritten design is not approved; "sounds good" about an idea is not approval of the design.
 - Each chosen direction records the assumption bet on (and how to check it), what could kill it, what is deliberately ignored. A weak idea is said plainly and gently; never a yes-man.
 - **Clarify is done** when no open decision changes what gets built (§ Clarify protocol, item 5), or when you can predict the user's reaction to the next three questions you would ask. Recompute the open-question frontier after each answer; several rounds with no prediction possible: say so and offer to step back.
-- A user's answer about a business rule is written into the UC or the open change's delta before returning.
+- A user's answer about a business rule is written into the scenario (the open change's spec delta) or `design.md` before returning.
 
 ## Clarify protocol (HARD; wins over the vendored grilling block)
 
@@ -41,7 +41,7 @@
 3. Ask root decisions first. One round = one branch (one issue), at most 5 questions, each one decision with a recommended answer. A round is capped; the number of rounds is not.
 4. A decision that depends on an unanswered one waits for the next round. Every return states `decisions_left` (count and branch names).
 5. Stop when no open decision changes what gets built; everything else is a ruling in the ledger, never a question.
-6. More open decisions than one round holds: write all of them once to `questions.md` in the change folder (L-cfg: `docs/brainstorm/{slug}/questions.md`) in the to-questionnaire shape, and still return the first branch through `user_questions[]`.
+6. More open decisions than one round holds: write all of them once to `questions.md` in the change folder (L-cfg: `docs/changes/<id>/questions.md` of the `.claude` workspace) in the to-questionnaire shape, and still return the first branch through `user_questions[]`.
 7. The user asks to be interviewed: main thread runs the interview itself, one question at a time, touching nothing outside the conversation, then passes the answers to brainstorm as `user_answers[]`.
 
 ## Claims from outside

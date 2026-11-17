@@ -58,10 +58,10 @@ At the task's start write `date -u +%Y-%m-%dT%H:%M:%SZ` to `.cm-tmp/{task_id}/ru
 
 ## Closeout (closeout task only)
 
-The `closeout` task runs alone in the last spawn and ends every fix-round spawn; no change folder: inline. Once per spawn (`refs/closeout.md`).
+Closeout timing, owner and inline case: `refs/closeout.md` (top, and § End of a run); once per spawn.
 
 1. **Reindex.** `refs/closeout.md` step 1, inside each sub-repo this run changed, never once at `{workspace_root}`.
-2. **Diff is the planned diff.** Compare `detect_changes` with the union of the `Files:` of the tasks. A path no task named goes into `closeout.diff_matches_plan: false` with the path listed, never silently accepted. A diff touching a rule file also records `closeout.ruleset_gate` (`refs/closeout.md`).
+2. **Diff is the planned diff.** Compare `detect_changes` with the union of the `Files:` of the tasks. A path no task named goes into `closeout.diff_matches_plan: false` with the path listed, never silently accepted. A diff touching a rule file also records `closeout.ruleset_gate` (`refs/closeout.md`). Then the rest of `refs/closeout.md` step 2, in its order: `agent-hub secret-scan {plan_dir}/`, in L3 `agent-hub check plan <change-dir> --stamped`, and last the review packet.
 3. **Tasks are ticked.** Re-read `tasks.md`: each finished task is ticked, its commit in the handoff. A gap is reported.
 4. **Spec** when `spec_required: true`: `refs/closeout.md` step 4; implement writes nothing under `openspec/`.
 5. **claude-mem, then cleanup.** `mcp__plugin_claude-mem_mcp-search__search` first; a near duplicate is not saved again, a changed fact is a new save beginning `supersedes #<old id>: <reason>`. At most three new entries, only a test-confirmed root cause, a reusable pattern with `file:line`, or a pitfall that cost a real error loop. `memory: []` with a reason is correct.
@@ -70,7 +70,7 @@ Then the `closeout` block in the handoff, with `ruleset_gate`.
 
 ## Cleanup
 
-`rm -rf {workspace_root}/.cm-tmp/{task_id}`; the `closeout` task also runs the closeout sweep of `refs/artifact-layout.md` § The cleanup gate. Then `git status --short` in each sub-repo this task changed: remove or gitignore every `??` line this task created outside its `Files:` (a planned new file is `git add -N`, intent-to-add, shown ` A`). With no git, `~/.claude-backups/{plan_id}/{task_id}/` is cleared too.
+`rm -rf {workspace_root}/.cm-tmp/{task_id}`; every sweep beyond that runs in the `after_approve` spawn (in L1, at closeout step 5; `refs/closeout.md § End of a run`). Then `git status --short` in each sub-repo this task changed: remove or gitignore every `??` line this task created outside its `Files:` (a planned new file is `git add -N`, intent-to-add, shown ` A`). With no git, `~/.claude-backups/{plan_id}/{task_id}/` stays: the review packet diffs against it, and the `after_approve` spawn deletes it (in L1, closeout step 5).
 
 ## Freeze for review
 

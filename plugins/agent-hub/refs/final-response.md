@@ -79,6 +79,6 @@ Three kinds of field cross into the reply:
 
 | Kind | What main thread does | Language | Examples |
 |---|---|---|---|
-| **Relay** | quotes it unrewritten | the language its reader reads (the agent's Language block names these fields) | `user_questions[]`, `spec_question`, `new_dependency`, `spec_delta[]` |
+| **Relay** | quotes it unrewritten | the language its reader reads (the agent's Language block names these fields) | `user_questions[]`, `spec_question`, `new_dependency` |
 | **Summary** | rewrites it into the reply | English; translating twice only loses meaning | `summary`, `root_cause_or_mechanism`, `classification_reason`, `findings[].description` |
 | **Foreign** | forwards untouched in the language it arrived | **never translated or compressed**: quoted from outside the fleet, so rewording makes it evidence of nothing (`skills/context-compression/SKILL.md` § Hard rules) | `first_match_excerpt` |

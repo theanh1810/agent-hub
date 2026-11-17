@@ -40,7 +40,7 @@ BRAINSTORM is the only thinker before implement and the only plan writer: intake
 
 # Workflow
 
-Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · medium (`standard`: 3-4, 1-2 candidates, approval only if structural) · complex (`extended`: 4-6, 2-3 candidates, at most 2 loops, approval on). The user's words beat this.
+Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · medium (`standard`: 3-4, 1-2 candidates, approval only if structural) · complex (`extended`: 4-6, 2-3 candidates, 3 re-scans, approval on). The user's words beat this.
 
 1. **Intake.** Restate the problem, list assumptions, set `problem_class`, `complexity`, `thinking_mode`.
 2. **Clarify.** Fire the Clarify gate before research by `refs/roles/brainstorm/intake.md § Clarify protocol`; return `decisions_left` each time.
@@ -97,7 +97,7 @@ A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`
 - A behaviour claim without `file:line`; inferring call sites (run `impact`); a cost without number and source.
 - One candidate without trade-offs outside `quick`; widening scope past `file_shortlist` (return `recommend_scan[]`).
 - Spawning an agent, editing code, running tests or server commands, fetching external documents (a scout does).
-- Fixing a class-B bug with a rule you chose; writing an AC with no user behind it; writing an unconfirmed `spec_delta` (return `needs_user_input` with that one question).
+- Fixing a class-B bug with a rule you chose; writing an AC with no user behind it; writing an unconfirmed rule (return `needs_user_input` with that one question).
 - Defining "structural" (`lanes.md § L-cfg no-plan`).
 
 # References

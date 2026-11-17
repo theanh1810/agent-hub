@@ -34,7 +34,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/reviews/annex-<n>.md` | main thread | a second opinion's result, beside `review.md` (`refs/gates.md`) |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/reviews/annex-<n>.md` | main thread | a second opinion's result of a run with no plan, beside its `independent.md` (`refs/gates.md`) |
 | `{plan_dir}/evidence/` | reviewer · test | only when images or logs must outlive the run: **at most 3 files** per task, only what a finding cites |
-| `.cm-tmp/{plan_id}/` | implement · devops | throwaway outputs of a run: the review packets built by `agent-hub review-packet` as closeout's last command, fetched server logs; swept at closeout (§ The cleanup gate) |
+| `.cm-tmp/{plan_id}/` | implement · devops | throwaway outputs of a run: the review packets built by `agent-hub review-packet` as closeout's last command, fetched server logs; swept by the `after_approve` spawn (§ The cleanup gate) |
 | `openspec/glossary.md` (else `docs/glossary.md`) | brainstorm | the project's terms, one file, living |
 | `openspec/_debt.md` (else `docs/spec-debt.md`) | brainstorm · implement | spec debt, one file, living |
 | `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png` | test | the only test output that survives; updated only after a green run |
@@ -56,8 +56,8 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `~/.claude/logs/` | any | **global**; the cleanup gate does **not** touch it |
 | `templates/thresholds/thresholds.yaml` | implement | **global**; the master copy of every vendor number this ruleset cites, grouped, each with its source; read per `refs/thresholds.md`, copied into a project only as `docs/thresholds.yaml` |
 | `docs/thresholds.yaml` | implement | the project copy of the master: written at closeout when absent, each approved group stamped (`refs/thresholds.md`); with the workspace, edited in place |
-| `.cm-tmp/{task_id}/` | any | **ephemeral**: deleted when the task closes, swept at closeout |
-| `~/.claude-backups/{plan_id}/{task_id}/` | any | **global, outside every workspace root**; the pre-edit copy, deleted at the cleanup gate; a fix round's copies of its `fix_list[].files[]` are `~/.claude-backups/{plan_id}/fix-r{round}/` |
+| `.cm-tmp/{task_id}/` | any | **ephemeral**: deleted when the task closes, swept by the `after_approve` spawn |
+| `~/.claude-backups/{plan_id}/{task_id}/` | any | **global, outside every workspace root**; the pre-edit copy and the review packet's no-git base, deleted by the `after_approve` spawn (L1: at its closeout); a fix round's copies of its `fix_list[].files[]` are `~/.claude-backups/{plan_id}/fix-r{round}/` |
 
 Anything outside this table is not created unless the user named it. A decision record is 1-3 sentences and exists only when the decision is hard to reverse, surprising without its context, and a real trade-off. Template and numbering: `refs/rule-authoring.md` § ADRs.
 
@@ -71,26 +71,26 @@ A spawn with no `task_id` reads `{task_id}` in every `.cm-tmp/` and `evidence/` 
 
 **Plan-scope runs.** The `test` and `reviewer` spawns after the last wave carry the round: `{plan_id}-r{round}-test`, `-test-heavy`, `-reviewer`, `-independent` (`refs/error-loop.md`). Each run deletes its own folder once every case or finding has a result, the `after_approve` sweep takes any left, and no round writes into another's.
 
-**Checkpoint runs.** The `test` spawn of a checkpoint (`mode=script`, after a wave whose checkpoint the design names) writes under `{plan_id}-{wave_id}-checkpoint`; kept while its gate is RED (brainstorm `error-batch` reads it), deleted by the run whose gate is GREEN; one still present at `cap_reached` is deleted by the closeout.
+**Checkpoint runs.** The `test` spawn of a checkpoint (`mode=script`, after a wave whose checkpoint the design names) writes under `{plan_id}-{wave_id}-checkpoint`; kept while its gate is RED (brainstorm `error-batch` reads it), deleted by the run whose gate is GREEN; one still present at `cap_reached` is deleted by the `after_approve` sweep.
 
 **`.gitignore`.** Where the workspace root is inside a git repo, the first agent to create `.cm-tmp/` adds it to that repo's `.gitignore` (checking for a duplicate); where no git root sits at the workspace root, add the entry only in a sub-repo whose tree would show it.
 
-**A pre-edit backup goes outside the tree it protects (HARD).** With no git history (`~/.claude`), copy a file to `~/.claude-backups/{plan_id}/{task_id}/` before editing, never into `.cm-tmp/`: a copy inside the tree answers `grep -r` and a citation lands on it (`rules/core.md § No invented rule`). The agent that made it deletes it at the cleanup gate once validation passed; left behind it is `artifact-litter`. With git, a parallel run uses a `git worktree`.
+**A pre-edit backup goes outside the tree it protects (HARD).** With no git history (`~/.claude`), copy a file to `~/.claude-backups/{plan_id}/{task_id}/` before editing, never into `.cm-tmp/`: a copy inside the tree answers `grep -r` and a citation lands on it (`rules/core.md § No invented rule`). The `after_approve` spawn deletes it (in L1, the implement spawn at closeout step 5; `refs/closeout.md § End of a run`); left behind after that it is `artifact-litter`. With git, a parallel run uses a `git worktree`.
 
 ## The cleanup gate (HARD)
 
 A task is **not done** until:
 
 1. At most **3** cited images or logs are copied to `{plan_dir}/evidence/` with meaningful names (`alerts-empty-state.png`, never `dash-1.png`).
-2. `shutil.rmtree` on the exact path `.cm-tmp/{task_id}`, plus `~/.claude-backups/{plan_id}/{task_id}` when § Ephemeral output required one; in a plan, that backup and its review snapshot go in the `after_approve` spawn (`refs/gates.md § Gate procedures`).
+2. `shutil.rmtree` on the exact path `.cm-tmp/{task_id}`, while a `~/.claude-backups/{plan_id}/{task_id}` backup and its review snapshot stay until the `after_approve` spawn, in every lane with a final gate (`refs/closeout.md § End of a run`).
 3. `git status --short` **inside each sub-repo this task changed, looping over them**, and the same for `detect_changes` (the workspace root is usually not a repo). Every `??` this task created is deleted, gitignored or deliberately committed.
 4. The handoff says so: `cleanup: deleted N temp files, kept M at <path>`.
 
 Skipping it is a workflow violation: log `pattern: artifact-litter`.
 
-**Closeout sweep (HARD).** Deleted without asking, one `shutil.rmtree` per exact path (never a glob, so a lock directory survives): `{workspace_root}/.cm-tmp/{id}` for every task id and the `plan_id` of the closing change and every wave-end or round folder above; with no plan, every `implement`, `test` or `devops` spawn of the run plus `{session_id}-gate-test` and `{session_id}-gate-reviewer`. It runs at closeout step 5 (`refs/closeout.md`) and again in the `after_approve` spawn (`refs/gates.md § Gate procedures`). Kept, reason named: a folder holding a `*.lock` directory; a test folder holding `progress.yaml` (`refs/roles/test/resume.md` § Ending). `cleanup:` gives the count, the `du -sk` size before deleting, and each kept path.
+**Closeout sweep (HARD).** Deleted without asking, one `shutil.rmtree` per exact path (never a glob, so a lock directory survives): `{workspace_root}/.cm-tmp/{id}` for every task id and the `plan_id` of the closing change and every wave-end or round folder above; with no plan, every `implement`, `test` or `devops` spawn of the run plus `{session_id}-gate-test` and `{session_id}-gate-reviewer`. It runs only in the `after_approve` spawn, after the reviewer has read the packet and the user approved (`refs/closeout.md § End of a run`); in L1, which has no final gate, at closeout step 5. The same spawn deletes `~/.claude-backups/{plan_id}/<task id>` for every task id and `~/.claude-backups/{plan_id}/fix-r<round>` for every round, one exact path each. Kept, reason named: a folder holding a `*.lock` directory; a test folder holding `progress.yaml` (`refs/roles/test/resume.md` § Ending). `cleanup:` gives the count, the `du -sk` size before deleting, and each kept path.
 
-**Worktree and litter sweep (HARD).** In the `after_approve` spawn and at closeout step 5, `agent-hub worktree-sweep --apply --repo <each changed sub-repo> --orphans ~/.claude/worktrees` removes a worktree only when its HEAD is reachable from a local branch or `refs/backup/wt/*` (a HEAD on neither is pinned there first), nothing uncommitted or ignored differs from the main worktree except build output, no process runs in it, and git removes it without force; it also deletes `.<name>.complete` markers of gone worktrees. Every `KEEP` line goes to `cleanup:` and the final reply; one kept for uncommitted files is named under `Risk`. Then `os.rmdir` an empty `.cm-tmp`, and delete the files under `.playwright-mcp/` the run modified (`os.rmdir` it when empty). No git: `worktrees: n/a - no git`.
+**Worktree and litter sweep (HARD).** In the `after_approve` spawn (in L1, at closeout step 5), `agent-hub worktree-sweep --apply --repo <each changed sub-repo> --orphans ~/.claude/worktrees` removes a worktree only when its HEAD is reachable from a local branch or `refs/backup/wt/*` (a HEAD on neither is pinned there first), nothing uncommitted or ignored differs from the main worktree except build output, no process runs in it, and git removes it without force; it also deletes `.<name>.complete` markers of gone worktrees. Every `KEEP` line goes to `cleanup:` and the final reply; one kept for uncommitted files is named under `Risk`. Then `os.rmdir` an empty `.cm-tmp`, and delete the files under `.playwright-mcp/` the run modified (`os.rmdir` it when empty). No git: `worktrees: n/a - no git`.
 
 This is the one cited exception to the must-ask on deleting data (`rules/core.md § Safety`): level 2, covering `.cm-tmp/` and a worktree passing the four conditions above. A `~/.claude-backups/{plan_id}/{task_id}` closeout did not make, and a branch, commit or worktree with unsaved work, stay level 1: list what would be lost and wait for the typed word.
 

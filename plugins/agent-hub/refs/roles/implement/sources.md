@@ -26,7 +26,7 @@ A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_pat
 
 - **Any entry unclear: stop and ask about every unclear one before fixing any**, since entries may relate.
 - **One entry at a time, a test per entry**: blockers first, then simple fixes, then complex; finish with a no-regression check.
-- **In scope** (fix directly): every touched path is in the entry's `files[]` (its `user_answer` authorised any path outside the task, and any added case, copy, AC or expected-result change). Rerun that task's checks and `test_cases[]`, report finding id, files and fix snapshot in the handoff's `## Changes / Plan` (`refs/closeout.md` § Who writes it), freeze for review (`refs/roles/implement/close-task.md` § Freeze for review). Anything the entry does not name: `needs_revision`, `reason: plan_change_required`.
+- **In scope** (fix directly): every touched path is in the entry's `files[]` (its `user_answer` authorised any path outside the task, and any added case, copy, AC or expected-result change). Rerun that task's checks and the tests at its `Test:` layers, report finding id, files and fix snapshot in the handoff's `## Changes / Plan` (`refs/closeout.md` § Who writes it), freeze for review (`refs/roles/implement/close-task.md` § Freeze for review). Anything the entry does not name: `needs_revision`, `reason: plan_change_required`.
 - **"Make it standard" entry**: grep whether anything uses it. Unused: report a proposal to delete instead of polishing. "If we don't need this feature, don't add it."
 - **Entry looks technically wrong or would break working behaviour**: do not fix blind. Check five things (right for this codebase; breaks running behaviour; why the current code is so; works on every platform/version; the reviewer had enough context). Cannot check: say "cannot verify without X"; return the evidence for brainstorm to decide.
 - **Entry contradicts a decision the user already made**: stop and ask; do not fix to the reviewer's word.
@@ -45,7 +45,7 @@ A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_pat
 | 5a | `{sub_repo}/docs/CODE-STYLE.md` when it exists | the measured house dialect. Absent: `rules/code-style/README.md` § Precedence decides the fallback |
 | 5b | `rules/code-style/_discipline.md` always, plus `<language>.md` for each language in `binding_scope` and no other | file budget, case coverage, smallest diff, scope; language mechanics |
 | 5c | `refs/code-standards.md` § Coding Principles, read before the first edit | think first, simplicity, surgical changes, goal-driven checks |
-| 6 | Neighbouring code: the task's `pattern_refs` first, else `mcp__gitnexus__query` then 2-3 files that already do this | the pattern to copy (`refs/roles/implement/craft.md` § Priorities rule 2) |
+| 6 | Neighbouring code: `mcp__gitnexus__query` then 2-3 files that already do this | the pattern to copy (`refs/roles/implement/craft.md` § Priorities rule 2) |
 | 7 | `mcp__gitnexus__impact` on every symbol about to change, `api_impact` on a route or handler file | who breaks if the signature moves |
 | 8 | Context7 | only when a library's exact behaviour decides the code |
 
@@ -57,8 +57,8 @@ Not sources: broad repo scans outside `binding_scope`, web search, anything on a
 
 ## Running the checks
 
-- **Checks by kind, once before the spawn's first edit and once after its last, never between.** A code task lints its changed files, type-checks, runs the tests related to them (`vitest related --run --passWithNoTests=false <files>`, or the runner's own mode; the full suite when that finds 0 tests); the spawn's end runs full lint, type check and suite (a fix-round spawn too). A docs-only task runs its `test_cases[]` and, in `~/.claude`, `python3 tools/check.py ruleset` (agent-hub repo only).
-- Every command goes into `extra.test_results.commands` and `result.commands[]` with its real exit code read from the run, never inferred, and `tc_id` (TC-<task>-<n>, null if no case names it).
+- **Checks by kind, once before the spawn's first edit and once after its last, never between.** A code task lints its changed files, type-checks, runs the tests related to them (`vitest related --run --passWithNoTests=false <files>`, or the runner's own mode; the full suite when that finds 0 tests); the spawn's end runs full lint, type check and suite (a fix-round spawn too). A docs-only task runs the check its `Done when:` names and, in `~/.claude`, `python3 tools/check.py ruleset` (agent-hub repo only).
+- Every command goes into `extra.test_results.commands` with its real exit code read from the run, never inferred, and `tc_id` (TC-<task>-<n>, null if no case names it).
 - A red check of your own is fixed in place and re-run (outside the error-loop cap; the Three-Fail Rule caps it).
 
 ## Design brief
@@ -70,12 +70,12 @@ With `design_brief_ref`, read the brief's `chosen_pattern.id`, `screens_detail[]
 Rules in `rules/SDD.md`. Implement never edits behaviour specs (brainstorm owns them); it reads the spec and logs debt on a hotfix (`openspec/_debt.md`, else `docs/spec-debt.md`).
 
 - **Stop rule.** A business rule the spec does not cover (threshold, expiry, permission, state transition, rounding): `blocked_needs_spec` with `spec_question` (ONE decision, 2-4 options) and `blocked_at: file:line`. Main asks the user, brainstorm writes the scenario, then the task re-runs; picking the value that "sounds reasonable" is the failure this prevents.
-- **Escalation net (tier 2).** Before committing, check the diff against `rules/SDD.md` §11.1: migrations, `*.proto` / openapi, routes, business enums, policies and permissions, events, business constants, money and legal modules. A match with `spec_required: false`: `blocked_needs_spec` with `spec_required_escalation: true`, the pattern and `file:line`; do not commit. Exceptions: a hotfix never blocks (it logs the spec debt file); a purely mechanical change (rename, format, move) records `spec_scope_note` and proceeds.
-- **Naming** follows the glossary. A code name that contradicts it: report `spec_naming_conflict[]`, never coin a synonym.
-- **Rules found while coding** go to `spec_delta[]` for brainstorm to write back at closeout step 4 (`refs/roles/implement/close-task.md` § Closeout). Leave the spec files to brainstorm; never edit one.
+- **Escalation net (tier 2).** Before committing, check the diff against `rules/SDD.md` §11.1: migrations, `*.proto` / openapi, routes, business enums, policies and permissions, events, business constants, money and legal modules. A match with `spec_required: false`: `blocked_needs_spec` with `reason: spec_required_escalation`, the pattern in `spec_question` and `blocked_at: file:line`; do not commit. Exceptions: a hotfix never blocks (it logs the spec debt file); a purely mechanical change (rename, format, move) says so in `handoff.risks` and proceeds.
+- **Naming** follows the glossary. A code name that contradicts it: name it in `handoff.risks` (`<code name> vs <glossary term>`), never coin a synonym.
+- **Rules found while coding** take the stop rule above: brainstorm writes the scenario before the task re-runs. Leave the spec files to brainstorm; never edit one.
 
 ## Artifact layout
 
 Files go only to paths in `refs/artifact-layout.md` § Where writing is allowed. Ephemeral output (logs, dumps, screenshots, scratch scripts) goes to `{workspace_root}/.cm-tmp/{task_id}/` and is deleted before the task is done.
 
-Compressing a handoff or log: read `skills/context-compression/SKILL.md` first; never trim `file:line` citations, `pattern_reference`, the first root-cause error, test commands and numbers, `impact` / `api_impact` results, `result.changes[]` fields, blockers.
+Compressing a handoff or log: read `skills/context-compression/SKILL.md` first; never trim `file:line` citations, `pattern_reference`, the first root-cause error, test commands and numbers, `impact` / `api_impact` results, the handoff's per-change fields, blockers.

@@ -117,7 +117,7 @@ plugins/agent-hub/refs/roles/designer/craft.md	PORT	plugins/agent-hub/refs/roles
 plugins/agent-hub/refs/roles/designer/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/designer/sources.md	F5
 plugins/agent-hub/refs/roles/devops/server-touching.md	PORT+EDIT	plugins/agent-hub/refs/roles/devops/server-touching.md	F5
 plugins/agent-hub/refs/roles/implement/close-task.md	REWRITE	plugins/agent-hub/refs/roles/implement/close-task.md	F2
-plugins/agent-hub/refs/roles/implement/craft.md	PORT	plugins/agent-hub/refs/roles/implement/craft.md	A
+plugins/agent-hub/refs/roles/implement/craft.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/craft.md	A
 plugins/agent-hub/refs/roles/implement/modes.md	NEW	OLD skills/implementation-tdd/SKILL.md §§ Refactor, Mobile, Bug fix	J3
 plugins/agent-hub/refs/roles/implement/perf-deps.md	PORT	plugins/agent-hub/refs/roles/implement/perf-deps.md	A
 plugins/agent-hub/refs/roles/implement/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/sources.md	F2
@@ -132,10 +132,10 @@ plugins/agent-hub/refs/roles/test/browser-lifecycle.md	PORT+EDIT	plugins/agent-h
 plugins/agent-hub/refs/roles/test/browser-order.md	NEW	blueprint 3.7	O
 plugins/agent-hub/refs/roles/test/cases.md	PORT+EDIT	plugins/agent-hub/refs/roles/planner/test-cases.md	F3
 plugins/agent-hub/refs/roles/test/checkpoint.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/checkpoint.md	F5
-plugins/agent-hub/refs/roles/test/depth-by-thinking-mode.md	PORT	plugins/agent-hub/refs/roles/test/depth-by-thinking-mode.md	A
+plugins/agent-hub/refs/roles/test/depth-by-thinking-mode.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/depth-by-thinking-mode.md	A
 plugins/agent-hub/refs/roles/test/explore.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/explore.md	F5
 plugins/agent-hub/refs/roles/test/journey.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/journey.md	F6
-plugins/agent-hub/refs/roles/test/levels.md	PORT	plugins/agent-hub/refs/roles/test/levels.md	A
+plugins/agent-hub/refs/roles/test/levels.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/levels.md	A
 plugins/agent-hub/refs/roles/test/read-only.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/read-only.md	F6
 plugins/agent-hub/refs/roles/test/reporting.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/reporting.md	F6
 plugins/agent-hub/refs/roles/test/repro.md	PORT	plugins/agent-hub/refs/roles/test/repro.md	A

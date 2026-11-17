@@ -20,7 +20,7 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 
 **Inputs.** The cited root cause, the chosen candidate with its scores, `binding_scope`, `user_decisions_verbatim[]`, the glossary, the live specs the change touches, and the scout results.
 
-**Writes** (files and shapes: `refs/plan-lane.md`): `proposal.md`, `design.md`, `tasks.md`, the spec deltas, `plan.vi.md`, and the machine record `design.yaml`. When it assigns the change id, it moves the inbox record `docs/brainstorm/{slug}.yaml` and the files of `docs/brainstorm/{slug}/` into the change folder, one `mv` each, content unchanged. A no-UC flow goes into the record as `flows:` and into `plan.vi.md`; test reads it there (`refs/roles/test/two-pass.md`).
+**Writes** (files and shapes: `refs/plan-lane.md`): `proposal.md`, `design.md`, `tasks.md`, the spec deltas, `plan.vi.md`, and the machine record `design.yaml`. When it assigns the change id, it moves the inbox record `docs/brainstorm/{slug}.yaml` and the files of `docs/brainstorm/{slug}/` into the change folder, one `mv` each, content unchanged. The record holds `flows:` (also written into `plan.vi.md`), `causal_chain[]` and `affected_surfaces[]`; test and reviewer read them there (`refs/roles/test/two-pass.md`).
 
 **Decides, never leaves to implement:**
 - task split: vertical slices through every layer, sized by `refs/plan-lane.md § tasks.md shape`; each wave edge backed by an `impact` result; independent subsystems are one plan in parts, never several plans;
@@ -28,7 +28,7 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 - every scenario a task covers, and a business rule paired valid and violating (`refs/business-rule-testing.md`);
 - the decisions a user must make: copy, screen states, how far a check reaches, what is out of scope, anything irreversible, any dependency (`rules/core.md`, the must-ask list). A decision needing a user fact is a clarify question first, written to `user_decisions_verbatim[]` before it is relied on;
 - the contract and migration decisions, the module boundaries, the test seams, each recorded in `design.md ## Decisions`;
-- the flows of the test task: one case per business flow of each requirement a user-facing task covers, or one `script` case when no task reaches a user (`refs/roles/test/two-pass.md`).
+- the pass-2 flows, written as `flows:` in `design.yaml` and in `plan.vi.md`: one per business flow of each requirement a user-facing task covers, or one `script` flow when no task reaches a user (`refs/roles/test/two-pass.md`).
 
 **Test plan.** Name the test layer per task in `Test:` by `refs/roles/test/cases.md § Layers by what the task touches`; no two cases on the same scenario, layer and state; a bug's first case is the failing reproduction.
 
@@ -44,7 +44,7 @@ Records and analyses one red round in one pass; `errors.yaml` is the fix contrac
 
 ## spec-convert
 
-**When.** Work starts on a project with `docs/specs/**` and no `openspec/specs/`. **Inputs.** The approved UCs and BRs of the modules in scope. **Writes.** the init command of `rules/SDD.md § 3`, then the live specs by hand with the mapping there (no bulk tool); `openspec validate --specs --strict` must pass. **Returns.** `completed` with the converted specs listed for the plan gate, where the user approves them with the plan; `docs/specs/**` is not touched.
+**When.** Work starts on a project with `docs/specs/**` and no `openspec/specs/`. **Inputs.** The approved UCs and BRs of the modules in scope. **Writes.** the init command of `rules/SDD.md § 3`, then each converted spec by hand with the mapping there (no bulk tool) as an ADDED delta in the change folder (path: `rules/SDD.md § 3`), never into the live `openspec/specs/`; `agent-hub check plan` must pass. **Returns.** `completed` with the converted specs listed for the plan gate, where the user approves them with the plan (the stamp hashes them); `openspec archive <change> --yes`, run by main thread after the final `Approve`, merges them into `openspec/specs/`, and on Cancel the change folder is discarded; `docs/specs/**` is not touched.
 
 ## reverse-engineer, spec-debt, spec-init, spec-scope
 

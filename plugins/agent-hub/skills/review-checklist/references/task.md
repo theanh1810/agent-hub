@@ -1,6 +1,6 @@
 # task (compliance)
 
-- The task aligns with the PRD's features, decisions, state machines and error codes. All `acceptance_criteria` are met; declared files exist.
+- The task aligns with the PRD's features, decisions, state machines and error codes. Every `Done when:` holds and every `Covers:` scenario is met; declared files exist.
 - A test file the diff **adds**, as `code-style/README.md` § Test layout defines one, sits where that section puts it in this repo; anywhere else is a finding. A test file the diff only edits never is.
 - An old repo's first `tests/` file comes with the runner config widened, not replaced, and the handoff quoting both test-list counts and an empty `comm -23`.
 - A task of a plan that edits only the `~/.claude` ruleset: run `python3 tools/check.py ruleset` (agent-hub repo only), compare each `files[]` path against its pre-edit backup, and re-run two of the task's test cases (an `edge` one first when there is one), not every case.

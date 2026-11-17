@@ -2,15 +2,23 @@
 """review-packet: write a change's review packet and a diff-only copy for the independent code review.
 
 usage: review-packet.py CHANGE_DIR --round N [--backups DIR] [--base-ref REF] [--base-dir DIR] [--out-dir DIR] [--diff-only-out PATH]
+                        [--files PATH,PATH,... --root DIR [--task-id ID]]
 
 CHANGE_DIR is openspec/changes/<change> holding tasks.md. The packet is <root>/.cm-tmp/<change>/review-packet-r<N>.md
-(plan_paths.ephemeral_dir; --out-dir replaces that folder); <root> holds the openspec/ folder. It holds (1) the base of each path,
-(2) a task | covers | test table from tasks.md, (3) one unified diff per path any task lists in Files:.
+(plan_paths.ephemeral_dir; --out-dir replaces that folder); <root> holds the openspec/ folder (--root DIR names it instead). It holds
+(1) the base of each path, (2) a task | covers | test table from tasks.md, (3) one unified diff per path any task lists in Files:.
 --diff-only-out writes section (3) alone: no task id, scenario or plan text, and none of the change folder's own files.
+A lane with no plan files (a small change, a config batch) gives --files, the touched paths: they replace the read of tasks.md, section (2)
+has no rows, and CHANGE_DIR is only the record folder whose name is the plan id. With --files and --root the script needs neither tasks.md
+nor an openspec/ folder; --files without --root still looks for an openspec/ ancestor and exits 2 naming --root when there is none.
+--task-id ID (default 1) names the backup folder of those paths: <backups>/<plan id>/<ID>/<path>.
 
-The base of a path is `git show <REF>:<path>` when --base-ref is given and <root> is a git work tree (backups are then ignored; a REF that is
-not a commit is exit 2), else <backups>/<plan id>/<first task id>/<path> (default $AGENT_HUB_BACKUPS, else ~/.claude-backups; the plan id is
-the change folder's name, so another plan's backup never matches), else NO BASE (the diff is skipped). An absolute path is looked up
+The git decision is made per path, never once at <root>: with --base-ref REF, a path inside a git work tree (found from the nearest existing
+folder of <root>/<path>, so a workspace root that is not a repo can hold sub-repos) is read with `git -C <top> show REF:<path relative to
+top>` and a directory path expands with `git ls-tree` there (backups are then ignored; a REF that is not a commit in that top is exit 2).
+A path in no git tree, or no --base-ref: <backups>/<plan id>/<first task id>/<path> (default $AGENT_HUB_BACKUPS, else ~/.claude-backups;
+the plan id is the change folder's name, so another plan's backup never matches), else NO BASE (the diff is skipped). Section (1) names
+the repo as `git REF (<top relative to root>)`, `.` for the root or a repo above it. An absolute path is looked up
 relative to <root>. A path that resolves outside <root> is never read: one `NO BASE: outside workspace` row.
 --base-dir DIR (a fix round) replaces the task paths: it diffs every file under DIR, plus every file the last errors.yaml round
 names in analysis.fix_list, against its copy DIR/<path>, or against empty when it has none. A missing DIR or no changed path is one NO BASE row.
@@ -81,21 +89,40 @@ def under(ref, root, name):
     return os.path.join(ref, os.path.relpath(name, root) if os.path.isabs(name) else name)
 
 
-def expand(root, path, kind, ref):
-    """-> [file path]: a directory path becomes the files under it, base side and live side"""
+def rel_to(top, root, name):
+    """name (relative to root, or absolute) as a posix path relative to the git top that holds it"""
+    return os.path.relpath(os.path.realpath(os.path.join(root, name)), top).replace(os.sep, '/')
+
+
+def git_top(root, path, tops):
+    """-> the git top-level of root/path, found from its nearest existing folder (its own, else the first existing parent); None in no git tree.
+    tops caches the answer per folder."""
+    d = os.path.join(root, path)
+    while not os.path.isdir(d) and d != os.path.dirname(d):
+        d = os.path.dirname(d)
+    if d not in tops:
+        top = (run_git(d, 'rev-parse', '--show-toplevel') or '').strip()
+        tops[d] = os.path.realpath(top) if top else None
+    return tops[d]
+
+
+def expand(root, path, kind, ref, top=None):
+    """-> [file path]: a directory path becomes the files under it, base side and live side; ref is the commit for kind git, with its repo top"""
     names = set()
     if os.path.isdir(os.path.join(root, path)):
         names |= {f'{path.rstrip("/")}/{n}' for n in list_files(os.path.join(root, path))}
     if kind == 'git':
-        names |= set((run_git(root, 'ls-tree', '-r', '--name-only', ref, '--', path) or '').split('\n')) - {''}
+        rel = rel_to(top, root, path)
+        for n in set((run_git(top, 'ls-tree', '-r', '--name-only', ref, '--', rel) or '').split('\n')) - {''}:
+            names.add(path if n == rel else f'{path.rstrip("/")}/{n[len(rel) + 1:]}')
     elif kind == 'backup' and os.path.isdir(under(ref, root, path)):
         names |= {f'{path.rstrip("/")}/{n}' for n in list_files(under(ref, root, path))}
     return sorted(names) or [path]
 
 
-def base_text(root, name, kind, ref):
+def base_text(root, name, kind, ref, top=None):
     if kind == 'git':
-        return run_git(root, 'show', f'{ref}:{name}') or ''
+        return run_git(top, 'show', f'{ref}:{rel_to(top, root, name)}') or ''
     p = under(ref, root, name)
     return read_text(p) if os.path.isfile(p) else ''
 
@@ -107,14 +134,15 @@ def inside(root, name):
     return live == top or top in live.parents
 
 
-def pick_base(root, backups, plan_id, path, task_id, base_ref, is_git):
-    """-> (kind, ref, detail): kind backup|git|glob|none"""
+def pick_base(root, backups, plan_id, path, task_id, base_ref, top):
+    """-> (kind, ref, detail): kind backup|git|glob|none; top is the git top-level holding path, None for no git tree"""
     if any(c in path for c in '*?['):
         return 'glob', None, 'glob: not expanded'
     if not inside(root, path):
         return 'none', None, 'NO BASE: outside workspace'
-    if base_ref and is_git:
-        return 'git', base_ref, f'git {base_ref}'
+    if base_ref and top:
+        shown = os.path.relpath(top, os.path.realpath(root)).replace(os.sep, '/')
+        return 'git', base_ref, f"git {base_ref} ({'.' if shown == '.' or shown.startswith('..') else shown})"
     ref = os.path.join(backups, plan_id, task_id)
     copy = under(ref, root, path)
     if os.path.exists(copy):
@@ -164,21 +192,24 @@ def collect_fix(root, base_dir, extra):
 
 def collect(root, backups, plan_id, tasks, base_ref):
     """-> rows [dict(path, files [(name, diff|None)], detail, none)] in first-touch order; ValueError when base_ref is not a commit"""
-    is_git = (run_git(root, 'rev-parse', '--is-inside-work-tree') or '').strip() == 'true'
-    if base_ref and is_git and run_git(root, 'rev-parse', '--verify', '--quiet', f'{base_ref}^{{commit}}') is None:
-        raise ValueError(f'--base-ref {base_ref}: not a commit in {root}')
+    tops, checked = {}, set()
     rows = []
     for path, tid in first_touch(tasks).items():
-        kind, ref, detail = pick_base(root, backups, plan_id, path, tid, base_ref, is_git)
+        top = git_top(root, path, tops) if base_ref and not any(c in path for c in '*?[') and inside(root, path) else None
+        if top and top not in checked:
+            if run_git(top, 'rev-parse', '--verify', '--quiet', f'{base_ref}^{{commit}}') is None:
+                raise ValueError(f'--base-ref {base_ref}: not a commit in {top}')
+            checked.add(top)
+        kind, ref, detail = pick_base(root, backups, plan_id, path, tid, base_ref, top)
         files = []
-        for name in ([path] if kind in ('glob', 'none') else expand(root, path, kind, ref)):
+        for name in ([path] if kind in ('glob', 'none') else expand(root, path, kind, ref, top)):
             if kind == 'glob':
                 files.append((name, 'glob: not expanded, diff skipped'))
             elif kind == 'none':
                 files.append((name, None))
             else:
                 live = os.path.join(root, name)
-                old = base_text(root, name, kind, ref)
+                old = base_text(root, name, kind, ref, top)
                 if old and not os.path.isfile(live) and 'node_modules' in name.split('/'):
                     files.append((name, f'{name} deleted ({len(old.splitlines())} lines)'))
                 else:
@@ -238,10 +269,27 @@ def main(argv):
     ap.add_argument('--base-dir')
     ap.add_argument('--out-dir')
     ap.add_argument('--diff-only-out')
+    ap.add_argument('--files', help='comma-separated touched paths; replaces the read of tasks.md')
+    ap.add_argument('--root', help='the workspace root; replaces the lookup of an openspec/ ancestor')
+    ap.add_argument('--task-id', default='1', help='backup folder of the --files paths (default 1)')
     a = ap.parse_args(argv)
     try:
-        tasks = load_tasks(a.change_dir)
-        root = workspace_root(a.change_dir)
+        if a.files is not None:
+            names = [n.strip() for n in a.files.split(',') if n.strip()]
+            if not names:
+                raise ValueError('--files names no path')
+            tasks = {a.task_id: {'Files': ','.join(names)}}
+        else:
+            tasks = load_tasks(a.change_dir)
+        if a.root:
+            if not os.path.isdir(a.root):
+                raise ValueError(f'--root {a.root}: not a folder')
+            root = os.path.abspath(a.root)
+        else:
+            try:
+                root = workspace_root(a.change_dir)
+            except ValueError as e:
+                raise ValueError(f'{e}; with --files give --root DIR' if a.files is not None else str(e))
     except ValueError as e:
         print(f'review-packet: {e}', file=sys.stderr)
         return 2
@@ -252,7 +300,7 @@ def main(argv):
         print(f'review-packet: {e}', file=sys.stderr)
         return 2
     folder = a.out_dir or str(ephemeral_dir(root, plan_id))
-    write(os.path.join(folder, f'review-packet-r{a.rnd}.md'), packet(plan_id, tasks, rows, a.rnd))
+    write(os.path.join(folder, f'review-packet-r{a.rnd}.md'), packet(plan_id, {} if a.files is not None else tasks, rows, a.rnd))
     if a.diff_only_out:
         write(a.diff_only_out, diff_only(rows, a.change_dir, root))
     return int(any(r['none'] for r in rows))

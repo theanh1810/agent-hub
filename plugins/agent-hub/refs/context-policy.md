@@ -29,7 +29,7 @@ infra ≤15k (before the first host command) · docs ≤10k
 |---|---|---|---|
 | brainstorm | ≈11,600 | scout | ≈5,200 |
 | designer | ≈8,600 | implement | ≈15,000 |
-| reviewer | ≈14,100 | test | ≈11,500 |
+| reviewer | ≈14,200 | test | ≈11,500 |
 | devops | ≈10,500 | | |
 
 Floor status: targets

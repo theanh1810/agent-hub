@@ -56,7 +56,7 @@ The plugin does not touch your permissions, model, environment variables, status
 /plugin marketplace remove agent-hub
 ```
 
-Repeat the first command for each optional plugin you installed. Files the agents wrote into your projects (`docs/`, `specs/`) are yours and stay.
+Repeat the first command for each optional plugin you installed. Files the agents wrote into your projects (`docs/`, `openspec/`) are yours and stay.
 
 ## Licence
 

@@ -16,7 +16,7 @@ Syntax: `/spec [subcommand] [args]`; no subcommand runs `status`.
 | `new <name>` | A new requirement with scenarios, through the clarify gate with the user |
 | `reverse <module path>` | Reverse-engineer specs from legacy code |
 | `debt` | Repay the spec debt in `openspec/_debt.md` |
-| `check` | Measure Spec Coverage, AC Coverage, Regen Success Rate, Trace Ratio |
+| `check` | Measure scenario coverage (Tested / Missing test / Not measurable) and Trace Ratio |
 | `scope` | View or widen `modules_in_scope[]`; Claude detects hot modules and asks, the user never types a path |
 | `init` | Set up the adoption scope and `openspec/` |
 

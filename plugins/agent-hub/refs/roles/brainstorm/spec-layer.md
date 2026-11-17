@@ -1,6 +1,6 @@
 # Spec layer procedure — bug class A or B, raise-only, spec modes, closeout inputs
 <Owner: agents/brainstorm.md>
-<Read when: `spec_required` is true, the class is a bug, a `/spec` command routed a write here, or closeout handed back `spec_delta[]` / `ac_coverage[]`>
+<Read when: `spec_required` is true, the class is a bug, a `/spec` command routed a write here, or test returned `ac_coverage[]` before archive>
 
 ---
 
@@ -29,16 +29,16 @@ Detection and questions ran on main thread (`commands/spec.md`); these are write
 
 ## Closeout inputs
 
-`implement` runs `closeout` but may not edit specs; it hands brainstorm these and brainstorm writes:
+Brainstorm writes from these returns:
 
 | Input | From | What brainstorm writes |
 |---|---|---|
-| `spec_delta[]` | implement (`blocked_needs_spec`, gates.md table A) | the rule as a requirement or scenario in a delta under the change |
+| `blocked_needs_spec` + `spec_question` | implement (gates.md table A), after the user's answer | the rule as a requirement or scenario in a delta under the change |
 | `ac_coverage[]` | test | the coverage note per scenario; one with no test stays visibly uncovered |
-| `spec_required_escalation` | implement or reviewer | a line in `design.md ## Decisions` saying the run needed a spec it lacked |
+| `reason: spec_required_escalation` (implement) or `spec_required_misclassified` (reviewer) | implement or reviewer | a line in `design.md ## Decisions` saying the run needed a spec it lacked |
 | repaid `_debt.md` lines | implement's handoff (`## Changes / Plan`), read in `mode=spec-debt` | tick only after the user confirms the rule |
 
-A `spec_delta[]` stating an unconfirmed business rule is not written: `needs_user_input` with that one question; closeout waits.
+A rule the user has not confirmed is not written: `needs_user_input` with that one question; closeout waits.
 
 ## spec-only draft
 

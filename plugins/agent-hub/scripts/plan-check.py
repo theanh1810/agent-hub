@@ -2,13 +2,14 @@
 """plan-check: the five machine checks of a change folder, and its approval stamp.
 
 usage: plan-check.py CHANGE_DIR [--stamped]             run the five checks; last line `plan-check: N/5 passed`; exit 0 only when all pass.
-                                                        Before the gate an absent stamp is PENDING, not a failure: last line
-                                                        `plan-check: 4/4 passed, stamp pending`, exit 0. With --stamped (main thread,
-                                                        before each wave and at closeout) an absent stamp fails; a stale one fails in both modes.
-       plan-check.py stamp CHANGE_DIR --words FILE      write approval.md with the stamp and the user's words verbatim
+                                                        Before the gate an absent or stale stamp is PENDING, not a failure: last line
+                                                        `plan-check: 4/4 passed, stamp pending`, exit 0. With --stamped (main thread before each
+                                                        wave, the last implement spawn at closeout) an absent or stale stamp fails.
+       plan-check.py stamp CHANGE_DIR --words FILE      write approval.md with the stamp and the user's words verbatim;
+                                                        a re-stamp keeps the earlier stamps and words under ## Earlier approvals
 
 Checks: (1) every task has Files, Covers, Done when, Test, no task id appears twice and every task line sits under a `## Wave <n>` heading; (2) every Covers names a scenario in the change's spec deltas or the live
-specs; (3) task ids of tasks.md and plan.vi.md are the same set, each once in plan.vi.md; (4) approval.md holds a stamp that matches the folder now (absent: pending before the gate, a failure with --stamped);
+specs; (3) task ids of tasks.md and plan.vi.md are the same set, each once in plan.vi.md; (4) approval.md holds a stamp that matches the folder now (absent or stale: pending before the gate, a failure with --stamped);
 (5) every task block of plan.vi.md holds the data-and-screens section heading (DATA_HEADING) on a line of its own.
 The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it.
 It is computed only when check 1 passes: a duplicated id would otherwise hide a task's Files from it."""
@@ -135,10 +136,27 @@ def run_checks(folder, stamped=False):
         out.append((4, False, f'{P.APPROVAL} has no stamp line') if stamped else (4, None, 'not stamped yet (pending)'))
     else:
         now = compute_stamp(folder)
-        out.append((4, found.group(1) == now, 'ok' if found.group(1) == now else f'stamp {found.group(1)} is stale (now {now})'))
+        out.append((4, True, 'ok') if found.group(1) == now else (4, False, f'stamp {found.group(1)} is stale (now {now})') if stamped
+                   else (4, None, f'stamp {found.group(1)} is stale (now {now}): re-approval pending'))
     bare = [t for t in sorted(vi, key=id_key) if not DATA_LINE.search(unicodedata.normalize('NFC', vi[t]))]
     out.append((5, not bare, f'no data section in {bare}' if bare else 'ok'))
     return out
+
+
+EARLIER = '## Earlier approvals'
+EARLIER_BLOCK = re.compile(r'^### earlier stamp (\S+)\s*$', re.M)
+
+
+def earlier_approvals(old):
+    """-> the `## Earlier approvals` section for a re-stamp: the old file's own stamp and words as one `### earlier stamp <hex>` block,
+    then the blocks that file already held, unchanged. No line of it starts with `stamp:`, so STAMP_LINE matches only the new stamp."""
+    head, _, held = old.partition('\n' + EARLIER + '\n')
+    m = STAMP_LINE.search(head)
+    words = head.split("## User's words", 1)
+    body = words[1].strip('\n') if len(words) == 2 else head.strip('\n') if not m else ''
+    block = f"### earlier stamp {m.group(1) if m else 'none'}\n{body}\n"
+    kept = f"\n{held.strip(chr(10))}\n" if held.strip() else ''
+    return f"\n{EARLIER}\n\n{block}{kept}"
 
 
 def write_stamp(folder, words):
@@ -148,7 +166,10 @@ def write_stamp(folder, words):
         print(f'plan-check: no stamp, check 1 failed: {detail}', file=sys.stderr)
         return False
     text = f"# Approval\n\nstamp: {compute_stamp(folder)}\n\n## User's words\n\n{Path(words).read_text(encoding='utf-8').strip()}\n"
-    (Path(folder) / P.APPROVAL).write_text(text, encoding='utf-8')
+    approval = Path(folder) / P.APPROVAL
+    if approval.is_file():
+        text += earlier_approvals(approval.read_text(encoding='utf-8'))
+    approval.write_text(text, encoding='utf-8')
     return True
 
 

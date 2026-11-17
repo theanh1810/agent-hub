@@ -14,7 +14,7 @@
 - Responsive: no overflow at any viewport in the § Evidence storage list.
 - Mobile: launch <3 s, no crash, stable memory.
 - Network symptom classes to report: CORS, a missing request, a timeout, payload size (addy browser-testing SKILL.md:140-182).
-- Coverage: every AC has at least one case across L1-L4, recorded in `ac_coverage[]`; a gap goes to `missing_test_cases[]`.
+- Coverage: every covered scenario has at least one case across L1-L4, recorded in `ac_coverage[]`; a gap goes to `missing_test_cases[]`.
 
 # Constitutional
 

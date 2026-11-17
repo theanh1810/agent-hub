@@ -17,8 +17,8 @@ A bug is root-caused here, in Phases 3-5 and per group in `error-batch`, never b
 8. **One hypothesis at a time**: "I think X is the root cause because Y", falsifiable ("if X is the cause, changing Y makes the failure vanish"; no prediction means drop or sharpen it), tested by the smallest change, one variable. Each probe answers one prediction (debugger or REPL first, then a log at the boundary separating hypotheses, never "log everything, then grep"). Wrong → a new hypothesis, never a stacked fix; not understanding → say "I don't understand X".
 9. **Read through scout**: every file, history or log the trace needs is a `recommend_scan[]` entry; synthesize from `scout_results_refs[]`.
 10. **Trace backward** from the symptom through the call chain ("what called this, with which value"), asking "why" to the original trigger, and fix at the source, not where it shows (a duplicate in a list → fix the JOIN, not dedupe in the UI). "Fix at source, not at symptom."
-11. **Synthesize**: root cause apart from contributing factors, and a causal chain with every link cited `file:line`, into `root_cause_or_mechanism` and `causal_chain[]`. Below 0.7 confidence it is a hypothesis: label it or ask.
-12. **Compare sibling paths**: every other code path writing the same table or state and every user-facing screen, route or message reached (`impact` or scout) goes in `affected_surfaces`, each with a covering task or a reason.
+11. **Synthesize**: root cause apart from contributing factors, and a causal chain with every link cited `file:line`, into `root_cause_or_mechanism` and the record's `causal_chain[]`. Below 0.7 confidence it is a hypothesis: label it or ask.
+12. **Compare sibling paths**: every other code path writing the same table or state and every user-facing screen, route or message reached (`impact` or scout) goes in the record's `affected_surfaces[]` `{kind: sibling_path|screen|route|message, location: file:line, covered_by: task id|null, reason}`, each with a covering task or a reason.
 13. **Genuinely environmental, timing or external**: record what was investigated, propose handling (retry, timeout, a clear error) and monitoring. "95% of "no root cause" cases are incomplete investigation."
 14. **Signals of patching without understanding**: the user says "stop guessing", "is that not happening?", "think deeper" → back to evidence, no further fix.
 15. **Debug logging** only when the failing line cannot be pinned, the failure is intermittent, or several components interact; brainstorm proposes it (file, what, remove-when), implement adds it, removing it when done and at once anything holding sensitive data. Keep permanently: error boundaries, API error logs with context.
@@ -41,7 +41,7 @@ Gather data, never guess (obra systematic-debugging SKILL.md:58-62; matt diagnos
 
 - A non-deterministic bug: the goal is a higher reproduction rate, so loop the trigger, add stress, narrow the timing window; a 1% flake is not debuggable, a 50% one is.
 - Access or an artefact missing: return `needs_user_input` asking for the environment, a secret-redacted capture, or leave to add temporary instrumentation. Do not hypothesise without a loop.
-- Otherwise design an instrumentation task (D10-b): `implement` adds the temporary logging in its own task and that task's last step removes it. Logs carry a unique tag (`skills/implementation-tdd/SKILL.md` step 5) so one grep removes them.
+- Otherwise design an instrumentation task (D10-b): `implement` adds the temporary logging in its own task and that task's last step removes it. Logs carry a unique tag (`refs/roles/implement/modes.md § Bug fix` step 5) so one grep removes them.
 
 ## Hypotheses and defence in depth
 

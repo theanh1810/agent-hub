@@ -9,4 +9,4 @@ Task id is `<wave>.<n>`. `Files:` lists exact paths, comma-separated. `Covers:` 
   Files: {{path one}}, {{path two}}
   Covers: {{scenario name}}
   Done when: {{one observable result}}
-  Test: {{layer and command}}
+  Test: {{one or more of: unit, integration, contract, e2e, security, script}}

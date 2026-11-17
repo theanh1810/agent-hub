@@ -21,7 +21,7 @@ Spec first, code second: people agree on intent, AI writes code and tests around
 
 ### 1.1 Spec Layer — who does what
 
-- `brainstorm` owns specs, glossary and decisions and writes the user's business answer into the delta before returning. `designer`: the main flow is the primary flow. `implement`: a rule no scenario states is `blocked_needs_spec`; a hotfix logs debt; never edits specs. `reviewer`: reads the spec first; `spec_drift` blocks. `test`: one test per scenario a task's `Covers:` names. `devops`: infrastructure has a `## Decisions` entry.
+- `brainstorm` owns specs, glossary and decisions and writes the user's business answer into the delta before returning. `designer`: the main flow is the primary flow. `implement`: a rule no scenario states is `blocked_needs_spec`; a hotfix logs debt; never edits specs. `reviewer`: the run's `independent` review never opens a spec (`agents/reviewer.md`); in `task` mode on a brief it reads the scenarios first, and `spec_drift` blocks. A run's spec compliance is `test`'s. `test`: one test per scenario a task's `Covers:` names. `devops`: infrastructure has a `## Decisions` entry.
 
 **Blocking gates:** a requirement with no scenario, or a class-B bug with no user answer: no code · `spec_drift`: no merge. A hotfix is never blocked: patch, log the debt, repay within 24 hours.
 
@@ -29,7 +29,7 @@ The initial `spec_required` is a guess; three nets re-evaluate it (§ 11).
 
 ## 2. The spec form
 
-OpenSpec only. Live specs: `openspec/specs/<capability>/spec.md` with `### Requirement: <name>` (SHALL) and `#### Scenario: <name>` (WHEN/THEN). A change states its edits as a delta (`templates/spec/spec-delta-template.md`). Requirement wording, checked by `openspec validate --strict`: SHALL or MUST, at most 500 characters, each scenario with `- **WHEN**` and `- **THEN**` lines; the template holds the form.
+OpenSpec only. Live specs: `openspec/specs/<capability>/spec.md` with `### Requirement: <name>` (SHALL) and `#### Scenario: <name>` (WHEN/THEN). A change states its edits as a delta (`templates/spec/spec-delta-template.md`). A delta that adds a new capability carries a real `## Purpose`: without one, archive writes a placeholder that `openspec validate --specs --strict` rejects. Requirement wording, checked by `openspec validate --strict`: SHALL or MUST, at most 500 characters, each scenario with `- **WHEN**` and `- **THEN**` lines; the template holds the form.
 
 Mapping: a UC becomes a requirement group titled with its old id; an acceptance criterion a `#### Scenario` titled with its old AC id; a BR one `### Requirement` titled with its old id; an entity term a glossary entry (§ 7); an entity rule a requirement.
 
@@ -37,11 +37,11 @@ Old ids survive as names in titles only.
 
 ## 3. Conversion on first touch
 
-On first touch of a project with `docs/specs/**` and no `openspec/specs/`, brainstorm runs `mode=spec-convert`: `openspec init --tools none --no-animation --no-copilot-cloud .` (`--tools claude` would install skills the harness auto-loads), rewrite the approved UCs and BRs by hand with the mapping above, `openspec validate --specs --strict`. No bulk tool. The converted specs are approved at that change's plan gate. `docs/specs/**` stays as history, read by no role, removed only on the user's word.
+On first touch of a project with `docs/specs/**` and no `openspec/specs/`, brainstorm runs `mode=spec-convert`: `openspec init --tools none --no-animation --no-copilot-cloud .` (`--tools claude` would install skills the harness auto-loads), write each approved UC and BR by hand, with the mapping above, as an ADDED delta under `openspec/changes/<change>/specs/<capability>/spec.md`; nothing is written to the live `openspec/specs/` before approval. No bulk tool. The plan gate and its stamp cover the converted specs; after the final `Approve`, `openspec archive <change> --yes` (main thread) merges them into `openspec/specs/`; on Cancel the change folder is discarded. `docs/specs/**` stays as history, read by no role, removed only on the user's word.
 
 ### 3.1 Closing a change
 
-`openspec archive <change> --yes` merges the deltas into the live specs (`refs/plan-lane.md § Close`). Before it runs, brainstorm checks every `spec_delta[]` is a delta under the change and every scenario has a test in `ac_coverage[]` or is stated uncovered. An unconfirmed rule is not written: `needs_user_input`.
+`openspec archive <change> --yes` merges the deltas into the live specs (`refs/plan-lane.md § Close`). Before it runs, brainstorm checks every requirement the change adds or edits is a delta under the change and every scenario has a test in `ac_coverage[]` or is stated uncovered. An unconfirmed rule is not written: `needs_user_input`.
 
 ## 4. Spec prose style
 
@@ -117,5 +117,5 @@ A floor, not a ceiling.
 ### 11.2 The three nets
 
 - **Net 1, brainstorm:** after the dependency trace, raise `spec_required` on a shared symbol, contract, route, schema or § 11.1 match; record `spec_required_escalated_from`. Never lower.
-- **Net 2, implement, before committing:** `spec_required: false` but § 11.1 matches or a business rule is added: `blocked_needs_spec`, `spec_required_escalation: true`, pattern, `file:line`. A hotfix logs debt; a mechanical change records `spec_scope_note`.
+- **Net 2, implement, before committing:** `spec_required: false` but § 11.1 matches or a business rule is added: `blocked_needs_spec`, `reason: spec_required_escalation`, pattern, `file:line`. A hotfix logs debt; a mechanical change says so in `handoff.risks`.
 - **Net 3, reviewer:** at `false`, a new field, enum value, route, event, migration or unsourced business constant is finding `spec_required_misclassified` (major); the user decides.

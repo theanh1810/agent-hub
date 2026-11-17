@@ -21,7 +21,7 @@ React Native + Expo, Flutter; UI floors (HIG / Material, safe areas, touch targe
 
 > Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
 
-1. Write the regression test from brainstorm's failing reproduction (the task's first `Test:` case). Run it on the unfixed code: it must fail for the reason the root cause states; record it as `red_before_fix`. Green on old code does not reproduce the bug: `needs_revision`, `reason: root_cause_unconfirmed`.
+1. Write the regression test from brainstorm's failing reproduction (the first case at the task's `Test:` layer). Run it on the unfixed code: it must fail for the reason the root cause states; record it as `red_before_fix`. Green on old code does not reproduce the bug: `needs_revision`, `reason: root_cause_unconfirmed`.
 2. Forcing red by editing code or data: compare against the original with python3 difflib, not bare `diff`, to prove the edit landed. No correct seam (the test would hit the same failure pattern as the call site)? Record exactly that.
 3. Apply the fix; the same test passes.
 4. A bug from bad data: also validate at every layer the data passes (entry point, business logic, environment guard, audit trail).

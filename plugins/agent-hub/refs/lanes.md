@@ -16,7 +16,7 @@ Main thread sends the request straight to `implement` only when all four hold: (
 
 ## L2 small
 
-A feature or bug of at most 6 files with no contract or shared-symbol change: brainstorm, implement (`mode=simplify` as its last step), then `reviewer` and `test` in parallel over one frozen state, then the final gate. No plan files and no approval gate unless brainstorm raises `approval_required`. A bug starts at brainstorm (root cause); implement applies the analysed fix and diagnoses nothing. After `Approve`, on the user's word, `devops` pushes the branch and opens the MR; the user merges.
+A feature or bug of at most 6 files with no contract or shared-symbol change: brainstorm, implement (`mode=simplify` as its last step), then `reviewer` and `test` in parallel over one frozen state, then the final gate (order and owners: `refs/closeout.md § End of a run`). No plan files and no approval gate unless brainstorm raises `approval_required`. A bug starts at brainstorm (root cause); implement applies the analysed fix and diagnoses nothing. After `Approve`, on the user's word, `devops` pushes the branch and opens the MR; the user merges.
 
 ## L-cfg no-plan
 
@@ -24,7 +24,7 @@ The lane row is in `rules/core.md § Routing`. Brainstorm returns the design and
 
 ## L3 planned
 
-Every other project: complex, more than 6 files, cross-system, or a contract, route or schema change. Brainstorm runs clarify, candidates, the approval gate, then writes the plan (`refs/plan-lane.md`). Before the plan gate only machines read it: `openspec validate <change> --strict`, then `agent-hub check plan <change>`; no reviewer reads a plan. Then implement, one spawn per wave; after the last wave one `implement mode=simplify`; then `test`, one `reviewer` pass blind to the plan, the final gate, and archive at closeout.
+Every other project: complex, more than 6 files, cross-system, or a contract, route or schema change. Brainstorm runs clarify, candidates, the approval gate, then writes the plan (`refs/plan-lane.md`). Before the plan gate only machines read it: `agent-hub check plan openspec/changes/<change>`, which runs `openspec validate --strict` itself (`refs/plan-lane.md § Checks before the gate`); no reviewer reads a plan. Then the end-of-run sequence of `refs/closeout.md § End of a run`: implement per wave, one `implement mode=simplify` that ends with the closeout, `test` and one `reviewer` pass blind to the plan, the final gate, archive after `Approve`.
 
 ## L-inv
 
