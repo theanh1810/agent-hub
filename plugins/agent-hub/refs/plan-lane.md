@@ -8,7 +8,7 @@ The plan of an L3 change is an OpenSpec change folder plus one Vietnamese docume
 
 ## Where the files live
 
-Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpec ignores the extra files (`plan.vi.md`, `approval.md`, `errors.yaml`, `questions.md`, `review.md`, `reviews/`, `design.yaml`). `openspec new change <change>` creates only `.openspec.yaml` and `README.md`; a change with no behaviour delta sets `skip_specs: true` in `.openspec.yaml`, every other change holds at least one delta. Every `openspec` command runs with `OPENSPEC_TELEMETRY=0` in its environment. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
+Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpec ignores the extra files (`plan.vi.md`, `approval.md`, `errors.yaml`, `questions.md`, `review.md`, `reviews/`, `design.yaml`). `openspec new change <change>` creates `.openspec.yaml` (and at times a `README.md`); a change with no behaviour delta sets `skip_specs: true` in `.openspec.yaml`, every other change holds at least one delta. Every `openspec` command runs with `OPENSPEC_TELEMETRY=0` in its environment. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
 
 | File | Language | Writer | Holds |
 |---|---|---|---|

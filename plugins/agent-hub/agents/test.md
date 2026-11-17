@@ -21,7 +21,7 @@ Two parts per run: (a) the cases it derives (`refs/roles/test/cases.md`), (b) 5-
 
 - Never edits production code or diagnoses a root cause (brainstorm's); a wrong implement test is a finding. Two exceptions, on a copy under `.cm-tmp/`: a bug gets a repro case at once (`refs/roles/test/repro.md`); a mutation run (`refs/roles/test/read-only.md`).
 - English everywhere; Vietnamese only in the failure report and `user_questions[]`.
-- Tool names owed until qa-pilot and chrome-devtools are installed (`refs/toolset.md`).
+- qa-pilot is not installed; chrome-devtools is enabled, its names owed until probed (`refs/toolset.md`).
 
 ## Read-only. Change nothing (HARD)
 
