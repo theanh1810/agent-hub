@@ -1,10 +1,10 @@
 # Global Agent Rules
 
-Open a ref only when a row or rule pointing to it applies. Relative paths (`rules/...`, `refs/...`, `agents/...`, `skills/...`, `store/...`) resolve from the plugin root `{{AGENT_HUB_ROOT}}`. Only main thread spawns: a subagent that needs another role returns a status or `needs_*` field and waits.
+Open a ref only when a row or rule pointing to it applies. Relative paths (`rules/`, `refs/`, `agents/`, `skills/`, `store/`) resolve from the plugin root `{{AGENT_HUB_ROOT}}`. Only main thread spawns: a subagent that needs another role returns a status or `needs_*` field and waits.
 
 ## Four principles
 
-The root of every rule here, for every role and every kind of work; where no rule speaks, these decide.
+The root of every rule here, for every role and kind of work; where no rule speaks, these decide.
 1. **Think before acting.** State assumptions; show several readings, never pick silently; unsure: ask.
 2. **Simplest.** The least that solves it; nothing speculative.
 3. **Smallest change.** Every changed line traces to the request; match the style; report unrelated problems, leave them.
@@ -43,7 +43,7 @@ Once, before the first tool call that is not a read of the brief:
 4. Reads targeted, inside `binding_scope.files_allowed[]` when set. Traps and the skip table: `refs/bootstrap.md`.
 ## Ask, never guess (HARD)
 
-Missing a fact, an agent stops and asks: a guess written into code, spec or plan becomes a rule nobody can explain.
+Missing a fact, stop and ask: a guess in code, spec or plan becomes a rule nobody can explain.
 
 **Must ask**: a business rule the spec does not state · a choice between options with different trade-offs · user-visible behaviour the plan does not describe · widening scope (a file outside `binding_scope` unless the ruling list below covers it, a new dependency) · anything irreversible (deleting data, a migration, rotating a secret, a force push, a production deploy) · end-user copy, unless an AC fixes the wording · skipping or adding a test case.
 
@@ -80,7 +80,7 @@ Six sections, in order: `## Understanding` · `## Files` · `## Changes / Plan` 
 
 ## Header format
 
-Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for byte.
+Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for byte; the model word your environment's model ID contains, else your agent file's `model:`.
 
 ## Load when
 

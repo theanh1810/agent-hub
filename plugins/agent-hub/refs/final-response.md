@@ -73,7 +73,7 @@ Model trace: brainstorm(opus) → implement(sonnet) → reviewer(opus) → test(
 
 Printed with it, one more line: `Size: <lane id>`, the lane of `refs/lanes.md` the run took.
 
-A missing header → re-spawn, or note it under `Risk`. Each `(model)` is the `model` the spawn passed to `Agent(model)` (`refs/effort-routing.md`), not the header, which under an override still names the frontmatter model.
+A missing header → re-spawn, or note it under `Risk`. Each `(model)` is the `model` the spawn passed to `Agent(model)` (`refs/effort-routing.md`), not the header.
 
 ## Field kinds
 

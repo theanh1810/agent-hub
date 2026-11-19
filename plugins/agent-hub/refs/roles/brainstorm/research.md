@@ -24,7 +24,7 @@
 
 ## External documents — scout reads, brainstorm never fetches
 
-- Brainstorm fetches no document, library page or web result. It adds `doc_sources[]` (library or official URL) to a `recommend_scan[]` entry; scout reads it under `refs/roles/scout/documents.md` (source hierarchy, quoting, unverified claims, 0-result lookups).
+- Brainstorm fetches no document, library page or web result. It adds `doc_sources[]` (library, official URL, or `search: <question>` when no URL is known) to a `recommend_scan[]` entry; scout reads it under `refs/roles/scout/documents.md` (source hierarchy, quoting, unverified claims, 0-result lookups).
 - Cite the full URL with anchor; quote the passage when the decision is not obvious. No documentation found → "not verified, based on training data that may be stale".
 - Official docs disagree with the code in place (a new hook replacing an old pattern): state both options, the user chooses. Two official sources contradicting: report the gap, test against the exact version.
 
