@@ -194,6 +194,62 @@ class LedgerRecord(unittest.TestCase):
             self.assertIn(f'`{name}`', r.stderr)
             self.assertFalse(self.errors.exists(), name)
 
+    def test_scalar_list_that_is_not_a_list_of_strings_is_refused_naming_the_key(self):
+        cases = {'failed_test_case_ids': [self.tested('a.json', failed_test_case_ids=5),
+                                          self.tested('b.json', failed_test_case_ids='TC-1')],
+                 'minor': [self.review('c.json', minor='a.rs:1 — nit — tidy')],
+                 'minor[1]': [self.review('d.json', minor=['a.rs:1 — nit — tidy', 5])]}
+        for name, paths in cases.items():
+            for path in paths:
+                r = self.record_round(1, path)
+                self.assertEqual(r.returncode, 2, (path.name, r.stdout, r.stderr))
+                self.assertNotIn('Traceback', r.stderr)
+                self.assertIn(f'`{name}`', r.stderr)
+                self.assertFalse(self.errors.exists(), path.name)
+
+    def crlf_round_one(self):
+        """Round 1 with a fix list resolving E1-1, rewritten with CRLF line ends; returns its bytes."""
+        self.assertEqual(self.record_round(1, *self.red_inputs()).returncode, 0)
+        self.add_fix_list('E1-1')
+        before = self.errors.read_bytes().replace(b'\n', b'\r\n')
+        self.errors.write_bytes(before)
+        return before
+
+    def test_crlf_file_keeps_its_bytes_and_the_appended_round_ends_lines_the_same_way(self):
+        before = self.crlf_round_one()
+        r = self.record_round(2, self.review('r.json', minor=['a.rs:1 — nit — tidy']))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        after = self.errors.read_bytes()
+        self.assertTrue(after.startswith(before))
+        self.assertEqual(after.count(b'\n'), after.count(b'\r\n'))
+        self.assertEqual(self.rounds()[0]['entries'][0]['text'], FINDING)
+        self.assertEqual(self.rounds()[1]['entries'][0]['text'], 'a.rs:1 — nit — tidy')
+
+    def test_crlf_file_gets_its_closed_in_line_with_a_crlf_end(self):
+        before = self.crlf_round_one()
+        r = self.record_round(2, self.review('r.json'), self.tested('t.json'), flags=('--close-resolved',))
+        self.assertEqual((r.returncode, json.loads(r.stdout or '{}').get('closed')), (0, ['E1-1']), r.stderr)
+        after = self.errors.read_bytes()
+        self.assertEqual(after.count(b'\r\n        closed_in: 2'), 1)
+        self.assertTrue(after.replace(b'\r\n        closed_in: 2', b'').startswith(before))
+        self.assertEqual(after.count(b'\n'), after.count(b'\r\n'))
+        self.assertEqual(self.rounds()[0]['entries'][0]['closed_in'], 2)
+
+    def test_entry_id_written_as_an_anchor_or_an_alias_is_refused_and_nothing_written(self):
+        self.assertEqual(self.record_round(1, *self.red_inputs()).returncode, 0)
+        self.add_fix_list('E1-1', 'E1-2')
+        plain = self.errors.read_text(encoding='utf-8')
+        anchored = plain.replace('    - id: E1-1\n', '    - id: &x E1-1\n')
+        aliased = plain.replace('  error_loop_count: 0\n', '  error_loop_count: 0\n  last: &x E1-2\n').replace('    - id: E1-2\n', '    - id: *x\n')
+        for name, text in (('anchor', anchored), ('alias', aliased)):
+            self.assertNotEqual(text, plain, name)
+            self.errors.write_text(text, encoding='utf-8')
+            before = self.errors.read_bytes()
+            r = self.record_round(2, self.review('r.json'), self.tested('t.json'), flags=('--close-resolved',))
+            self.assertEqual(r.returncode, 3, (name, r.stdout, r.stderr))
+            self.assertIn('alias or anchor', r.stderr)
+            self.assertEqual(self.errors.read_bytes(), before, name)
+
     def test_failed_case_takes_the_severity_test_gave_and_a_default_is_marked(self):
         test = self.tested(gate='RED', failed_test_case_ids=['TC-1', 'TC-2', 'TC-3'],
                            flow_results=[{'test_case_id': 'TC-1', 'severity': 'critical'}, {'test_case_id': 'TC-2', 'severity': 'minor'}])

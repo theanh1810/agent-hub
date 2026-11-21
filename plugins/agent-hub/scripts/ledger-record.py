@@ -13,7 +13,7 @@ when absent): one entry per finding and per failed case, its text verbatim, its 
 suggestion become critical, major, minor; a failed case takes the severity test gave it). A severity the return
 does not give is recorded as major with `severity_defaulted: true`. A `minor[]` line opening `[out-of-diff 🔴|🟠|🟡]`
 stays `severity: minor` and gains `out_of_diff: true` and `real_severity` (critical, major or minor), its text
-untouched. Every minor entry is also listed, with its description, under the round's `deferred_errors[]`. Earlier rounds keep every byte, with one exception: with
+untouched. Every minor entry is also listed, with its description, under the round's `deferred_errors[]`. Earlier rounds keep every byte, line ends included (a CRLF file gets CRLF lines), with one exception: with
 --close-resolved, on a pass that is not red, each earlier open entry named in `resolves[]` of a fix entry
 (`errors[*].analysis.fix_list[*]`, nowhere else) gains a `closed_in: N` line under its `id`. --close-resolved
 needs a reviewer return and a test return among the inputs: one of them alone cannot show a defect fixed.
@@ -21,9 +21,10 @@ stdout: one JSON line {"round", "verdict", "critical", "major", "minor", "entry_
 `analysis` and `meta` stay with brainstorm mode=error-batch: the script writes neither.
 
 Exit 0 round written (any verdict) · 2 usage error, an unreadable or malformed input, a return that is not
-`completed`, a case id that is not a plain file name · 3 FILE has a shape this script does not append to (round N
-already there, `errors:` is not the last top-level key, or with --close-resolved FILE is not valid YAML or an
-entry to close is written in flow style). Nothing is written on 2 or 3.
+`completed`, `minor` or `failed_test_case_ids` that is not a list of strings, a case id that is not a plain file
+name · 3 FILE has a shape this script does not append to (round N already there, `errors:` is not the last
+top-level key, or with --close-resolved FILE is not valid YAML or an entry to close is written in flow style or
+has a YAML alias or anchor as its `id`). Nothing is written on 2 or 3.
 """
 import argparse
 import json
@@ -45,6 +46,7 @@ CASE_ID = re.compile(r'[A-Za-z0-9._-]+')
 FINDING_FIELDS = ('rule', 'recommendation', 'confidence', 'repro')
 OUT_OF_DIFF = re.compile(r'\[out-of-diff (🔴|🟠|🟡)\]\s*')
 REAL_SEVERITY = {'🔴': 'critical', '🟠': 'major', '🟡': 'minor'}
+ID_REFERENCE = re.compile(r'[ \t]*:[ \t]*[*&]')   # what follows an `id` key written as a YAML alias or anchor
 
 
 class Shape(Exception):
@@ -84,6 +86,19 @@ def objects(ret, key):
     return items
 
 
+def strings(ret, key):
+    """The list under key, every item a string; raises ValueError naming the key or the first item that is not."""
+    items = ret.get(key)
+    if items is None:
+        return []
+    if not isinstance(items, list):
+        raise ValueError(f'`{key}` is not a list')
+    for i, item in enumerate(items):
+        if not isinstance(item, str):
+            raise ValueError(f'`{key}[{i}]` is not a string: {json.dumps(item, ensure_ascii=False)[:80]}')
+    return items
+
+
 def severity_of(given):
     """{severity} as given, or major marked as a default when the return gives none this script knows."""
     if given in SEVERITY:
@@ -93,7 +108,7 @@ def severity_of(given):
 
 def minor_entry(line):
     """Fields of one `minor[]` line: its location, and the real severity of an out-of-diff finding. The text stays verbatim."""
-    text = str(line)
+    text = line
     tag = OUT_OF_DIFF.match(text)
     extra = {'out_of_diff': True, 'real_severity': REAL_SEVERITY[tag.group(1)]} if tag else {}
     return {'severity': 'minor', **extra, 'location': text[tag.end() if tag else 0:].split(' — ')[0].strip(), 'text': text}
@@ -122,13 +137,12 @@ def entries_of(ret, docs_dir):
         for f in objects(ret, 'findings'):
             out.append({**base, **severity_of(f.get('severity')), 'location': f.get('location') or '',
                         **{k: f[k] for k in FINDING_FIELDS if f.get(k)}, 'text': str(f.get('description') or '')})
-        for line in ret.get('minor') or []:
+        for line in strings(ret, 'minor'):
             out.append({**base, **minor_entry(line)})
         return out
     flows = {f.get('test_case_id'): f for f in objects(ret, 'flow_results')}
-    for case_id in ret.get('failed_test_case_ids') or []:
-        flow = flows.get(case_id) if isinstance(case_id, str) else None
-        flow = flow or {'test_case_id': case_id}
+    for case_id in strings(ret, 'failed_test_case_ids'):
+        flow = flows.get(case_id) or {'test_case_id': case_id}
         evidence, text = failure_doc(docs_dir, case_id, json.dumps(flow, ensure_ascii=False))
         out.append({'source': 'test', 'evidence': evidence, **severity_of(flow.get('severity')), 'location': case_id, 'text': text})
     for case in objects(ret, 'exploratory_cases'):
@@ -151,7 +165,7 @@ def literal(text, indent):
     return ' |2-\n' + '\n'.join(pad + line if line else '' for line in text.split('\n'))
 
 
-def render_round(number, source, verdict, entries, base):
+def render_round(number, source, verdict, entries, base, eol='\n'):
     b = ' ' * base
     out = [f'{b}- round: {number}', f'{b}  round_source: {source}', f'{b}  verdict: {verdict}',
            f'{b}  entries:' + ('' if entries else ' []')]
@@ -171,25 +185,26 @@ def render_round(number, source, verdict, entries, base):
                             f'location: {quoted(e["location"])}, description: {quoted(e["text"])}, '
                             f'reason: {quoted(MINOR_REASON)}, round: {number}}}')
     out += [f'{b}  deferred_errors:' + ('' if deferred else ' []'), *deferred, f'{b}  user_decisions: []']
-    return '\n'.join(out) + '\n'
+    return ('\n'.join(out) + '\n').replace('\n', eol)
 
 
 def read_existing(path, number):
-    """(text ending in a newline, indent of `- round:`); raises Shape when a round cannot be appended."""
+    """(text ending in a line end, indent of `- round:`, the file's line end); raises Shape when a round cannot be appended."""
     if not os.path.exists(path):
-        return NEW_FILE, 2
-    text = open(path, encoding='utf-8').read()
+        return NEW_FILE, 2, '\n'
+    text = open(path, encoding='utf-8', newline='').read()
+    eol = '\r\n' if re.search(r'\r?\n|$', text).group() == '\r\n' else '\n'   # the first line's own ending
     tops = re.findall(r'(?m)^([A-Za-z_][\w-]*):', text)
-    head = re.search(r'(?m)^errors:[ \t]*(\[\s*\])?[ \t]*$', text)
+    head = re.search(r'(?m)^errors:[ \t]*(\[\s*\])?[ \t]*\r?$', text)
     if not tops or tops[-1] != 'errors' or not head:
         raise Shape('`errors:` is not the last top-level key')
     if head.group(1):
-        text = text[:head.start()] + 'errors:\n' + text[head.end():].lstrip('\n')
+        text = text[:head.start()] + 'errors:' + eol + text[head.end():].lstrip('\r\n')
     first = re.search(r'(?m)^( *)- round:', text[head.start():])
     base = len(first.group(1)) if first else 2
-    if re.search(rf'(?m)^ {{{base}}}- round: {number}[ \t]*$', text):
+    if re.search(rf'(?m)^ {{{base}}}- round: {number}[ \t]*\r?$', text):
         raise Shape(f'round {number} is already recorded')
-    return (text if text.endswith('\n') else text + '\n'), base
+    return (text if text.endswith('\n') else text + eol), base, eol
 
 
 def child(node, key):
@@ -205,7 +220,7 @@ def items(node):
     return node.value if isinstance(node, yaml.SequenceNode) else []
 
 
-def close_resolved(text, number):
+def close_resolved(text, number, eol='\n'):
     """Add `closed_in: number` under the `id` of each open entry a fix entry resolves. Returns (text, closed ids).
 
     The file is parsed, so finding text is never read as structure: `resolves` counts only in
@@ -225,11 +240,15 @@ def close_resolved(text, number):
             if not isinstance(value, yaml.ScalarNode) or value.value not in resolved or child(entry, 'closed_in')[0]:
                 continue
             line_start = text.rfind('\n', 0, key.start_mark.index) + 1
+            if ID_REFERENCE.match(text, key.end_mark.index):
+                raise Shape(f'entry {value.value} has a YAML alias or anchor as its `id`, cannot add `closed_in`')
             line_end = text.find('\n', value.end_mark.index)
+            if line_end > 0 and text[line_end - 1] == '\r':
+                line_end -= 1
             lead = text[line_start:key.start_mark.index]
             if entry.flow_style or lead.strip(' -') or value.style in ('|', '>') or '\n' in text[line_start:value.end_mark.index]:
                 raise Shape(f'entry {value.value} is not a block mapping with a one-line `id`, cannot add `closed_in`')
-            inserts.append((len(text) if line_end < 0 else line_end, f'\n{" " * len(lead)}closed_in: {number}'))
+            inserts.append((len(text) if line_end < 0 else line_end, f'{eol}{" " * len(lead)}closed_in: {number}'))
             closed.append(value.value)
     for at, line in reversed(inserts):
         text = text[:at] + line + text[at:]
@@ -241,7 +260,7 @@ def write_atomic(path, text):
     os.makedirs(folder, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=folder, prefix='.ledger-', suffix='.tmp')
     try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='') as f:
             f.write(text)
         os.replace(tmp, path)
     except BaseException:
@@ -263,11 +282,11 @@ def record(errors_path, number, inputs, source='review-test', docs_dir=None, clo
     entries = [(f'E{number}-{i}', e) for i, e in enumerate(found, 1)]
     count = {s: sum(1 for _, e in entries if e['severity'] == s) for s in ('critical', 'major', 'minor')}
     verdict = 'red' if count['critical'] or count['major'] else 'yellow' if count['minor'] else 'green'
-    text, base = read_existing(errors_path, number)
+    text, base, eol = read_existing(errors_path, number)
     closed = []
     if close and verdict != 'red':
-        text, closed = close_resolved(text, number)
-    write_atomic(errors_path, text + render_round(number, source, verdict, entries, base))
+        text, closed = close_resolved(text, number, eol)
+    write_atomic(errors_path, text + render_round(number, source, verdict, entries, base, eol))
     return {'round': number, 'verdict': verdict, **count, 'entry_ids': [i for i, _ in entries], 'closed': closed}
 
 
