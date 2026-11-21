@@ -6,16 +6,23 @@ usage: ledger-record.py --errors FILE --round N --input RETURN.json [--input ...
        ledger-record.py --self-test
 
 Each --input holds one reviewer or test return: the JSON object, with or without the header line before it.
-The script appends round N to FILE (created with `meta.error_loop_count: 0` when absent): one entry per finding
-and per failed case, its text verbatim, its severity mapped (blocking, warning, suggestion become critical, major,
-minor; a failed planned case is major unless test tagged it), and every minor entry also listed under
-`analysis.deferred_errors[]`. Earlier rounds keep every byte, with one exception: with --close-resolved, on a pass
-that is not red, each earlier open entry named in a fix entry's `resolves[]` gains `closed_in: N`.
+Only a return with `status: completed` is recorded; any other status is refused, because a failed or partial
+return says nothing about the build. The script appends round N to FILE (created with `meta.error_loop_count: 0`
+when absent): one entry per finding and per failed case, its text verbatim, its `location`, `rule`,
+`recommendation`, `confidence` and `repro` as fields of their own, its severity mapped (blocking, warning,
+suggestion become critical, major, minor; a failed case takes the severity test gave it). A severity the return
+does not give is recorded as major with `severity_defaulted: true`. Every minor entry is also listed, with its
+description, under the round's `deferred_errors[]`. Earlier rounds keep every byte, with one exception: with
+--close-resolved, on a pass that is not red, each earlier open entry named in `resolves[]` of a fix entry
+(`errors[*].analysis.fix_list[*]`, nowhere else) gains a `closed_in: N` line under its `id`. --close-resolved
+needs a reviewer return and a test return among the inputs: one of them alone cannot show a defect fixed.
 stdout: one JSON line {"round", "verdict", "critical", "major", "minor", "entry_ids", "closed"}; status on stderr.
-`analysis` of a red round and `meta` stay with brainstorm mode=error-batch.
+`analysis` and `meta` stay with brainstorm mode=error-batch: the script writes neither.
 
-Exit 0 round written (any verdict) · 2 usage error or an unreadable input · 3 FILE has a shape this script does
-not append to (round N already there, or `errors:` is not the last top-level key). Nothing is written on 2 or 3.
+Exit 0 round written (any verdict) · 2 usage error, an unreadable or malformed input, a return that is not
+`completed`, a case id that is not a plain file name · 3 FILE has a shape this script does not append to (round N
+already there, `errors:` is not the last top-level key, or with --close-resolved FILE is not valid YAML or an
+entry to close is written in flow style). Nothing is written on 2 or 3.
 """
 import argparse
 import json
@@ -24,11 +31,17 @@ import re
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
+import yaml  # noqa: E402  (the plugin's bundled copy)
+
 SEVERITY = {'blocking': 'critical', 'warning': 'major', 'suggestion': 'minor',
             'critical': 'critical', 'major': 'major', 'minor': 'minor'}
 CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85  ]')
 NEW_FILE = 'meta:\n  error_loop_count: 0\nerrors:\n'
 MINOR_REASON = 'minor: filed by agent-hub ledger, not fixed in this run'
+RECORDED_STATUS = 'completed'
+CASE_ID = re.compile(r'[A-Za-z0-9._-]+')
+FINDING_FIELDS = ('rule', 'recommendation', 'confidence', 'repro')
 
 
 class Shape(Exception):
@@ -48,38 +61,73 @@ def load_return(path):
     obj, _ = json.JSONDecoder().raw_decode(raw[start:])
     if not isinstance(obj, dict):
         raise ValueError(f'{path}: the return is not a JSON object')
+    if obj.get('status') != RECORDED_STATUS:
+        raise ValueError(f'{path}: status is {obj.get("status")!r}; only a `{RECORDED_STATUS}` return is recorded')
     return obj
 
 
+def is_review(ret):
+    return 'verdict' in ret or 'review_file' in ret
+
+
+def objects(ret, key):
+    """The list under key, every item an object; raises ValueError naming the first entry that is not."""
+    items = ret.get(key) or []
+    if not isinstance(items, list):
+        raise ValueError(f'`{key}` is not a list')
+    for i, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise ValueError(f'`{key}[{i}]` is not an object: {json.dumps(item, ensure_ascii=False)[:80]}')
+    return items
+
+
+def severity_of(given):
+    """{severity} as given, or major marked as a default when the return gives none this script knows."""
+    if given in SEVERITY:
+        return {'severity': SEVERITY[given]}
+    return {'severity': 'major', 'severity_defaulted': True}
+
+
+def failure_doc(docs_dir, case_id, fallback):
+    """(evidence path, text) of a failed case: its failure doc when DIR holds one, else the fallback text."""
+    if not isinstance(case_id, str) or not CASE_ID.fullmatch(case_id) or '..' in case_id:
+        raise ValueError(f'case id {case_id!r} is not a plain name (letters, digits, `-`, `_`, `.`, no `..`)')
+    if not docs_dir:
+        return '', fallback
+    root = os.path.realpath(docs_dir)
+    path = os.path.join(docs_dir, f'{case_id}.md')
+    if not os.path.isfile(path):
+        return '', fallback
+    if os.path.dirname(os.path.realpath(path)) != root:
+        raise ValueError(f'case id {case_id!r}: {path} resolves outside {docs_dir}')
+    return path, open(path, encoding='utf-8').read()
+
+
 def entries_of(ret, docs_dir):
-    """[(source, evidence, severity, location, text)] for one reviewer or test return."""
+    """One dict per finding or failed case of a reviewer or test return: source, evidence, severity, location, text."""
     out = []
-    if 'verdict' in ret or 'review_file' in ret:
-        source = 'reviewer-' + str(ret.get('mode') or 'task')
-        evidence = ret.get('review_file') or ''
-        for f in ret.get('findings') or []:
-            lines = [str(f.get('description') or '').strip('\n')]
-            lines += [f'{k}: {f[k]}' for k in ('location', 'rule', 'recommendation', 'confidence', 'repro') if f.get(k)]
-            out.append((source, evidence, SEVERITY.get(f.get('severity'), 'major'), f.get('location') or '', '\n'.join(lines)))
+    if is_review(ret):
+        base = {'source': 'reviewer-' + str(ret.get('mode') or 'task'), 'evidence': ret.get('review_file') or ''}
+        for f in objects(ret, 'findings'):
+            out.append({**base, **severity_of(f.get('severity')), 'location': f.get('location') or '',
+                        **{k: f[k] for k in FINDING_FIELDS if f.get(k)}, 'text': str(f.get('description') or '')})
         for line in ret.get('minor') or []:
-            out.append((source, evidence, 'minor', str(line).split(' — ')[0].strip(), str(line)))
+            out.append({**base, 'severity': 'minor', 'location': str(line).split(' — ')[0].strip(), 'text': str(line)})
         return out
-    flows = {f.get('test_case_id'): f for f in ret.get('flow_results') or []}
-
-    def doc_or(case_id, fallback):
-        path = os.path.join(docs_dir, f'{case_id}.md') if docs_dir else ''
-        return (path, open(path, encoding='utf-8').read()) if path and os.path.isfile(path) else ('', fallback)
-
+    flows = {f.get('test_case_id'): f for f in objects(ret, 'flow_results')}
     for case_id in ret.get('failed_test_case_ids') or []:
-        flow = flows.get(case_id) or {'test_case_id': case_id}
-        evidence, text = doc_or(case_id, json.dumps(flow, ensure_ascii=False))
-        out.append(('test', evidence, SEVERITY.get(flow.get('severity'), 'major'), str(case_id), text))
-    for case in ret.get('exploratory_cases') or []:
+        flow = flows.get(case_id) if isinstance(case_id, str) else None
+        flow = flow or {'test_case_id': case_id}
+        evidence, text = failure_doc(docs_dir, case_id, json.dumps(flow, ensure_ascii=False))
+        out.append({'source': 'test', 'evidence': evidence, **severity_of(flow.get('severity')), 'location': case_id, 'text': text})
+    for case in objects(ret, 'exploratory_cases'):
         if case.get('status') == 'fail':
-            evidence, text = doc_or(case.get('id'), f"{case.get('id')}: {case.get('oracle')}")
-            out.append(('test-explore', evidence, SEVERITY.get(case.get('severity'), 'major'), str(case.get('id')), text))
-    for finding in ret.get('fidelity_findings') or []:
-        out.append(('test', finding.get('source_ref') or '', 'major', str(finding.get('screen') or ''), json.dumps(finding, ensure_ascii=False)))
+            evidence, text = failure_doc(docs_dir, case.get('id'), f"{case.get('id')}: {case.get('oracle')}")
+            out.append({'source': 'test-explore', 'evidence': evidence, **severity_of(case.get('severity')),
+                        'location': case['id'], 'text': text})
+    for finding in objects(ret, 'fidelity_findings'):
+        out.append({'source': 'test', 'evidence': finding.get('source_ref') or '', 'severity': 'major',
+                    'location': str(finding.get('screen') or ''), 'text': json.dumps(finding, ensure_ascii=False)})
     return out
 
 
@@ -97,14 +145,18 @@ def render_round(number, source, verdict, entries, base):
     out = [f'{b}- round: {number}', f'{b}  round_source: {source}', f'{b}  verdict: {verdict}',
            f'{b}  entries:' + ('' if entries else ' []')]
     deferred = []
-    for entry_id, (src, evidence, severity, location, text) in entries:
-        out += [f'{b}    - id: {entry_id}', f'{b}      source: {src}', f'{b}      evidence: {quoted(evidence)}',
-                f'{b}      severity: {severity}', f'{b}      text:' + literal(text, base + 8)]
-        if severity == 'minor':
-            deferred.append(f'{b}      - {{id: {quoted(entry_id)}, severity: minor, source: {quoted(src)}, '
-                            f'location: {quoted(location)}, reason: {quoted(MINOR_REASON)}, round: {number}}}')
-    out += [f'{b}  analysis:', f'{b}    groups: []', f'{b}    fix_list: []',
-            f'{b}    deferred_errors:' + ('' if deferred else ' []'), *deferred, f'{b}  user_decisions: []']
+    for entry_id, e in entries:
+        out += [f'{b}    - id: {entry_id}', f'{b}      source: {e["source"]}', f'{b}      evidence: {quoted(e["evidence"])}',
+                f'{b}      severity: {e["severity"]}']
+        if e.get('severity_defaulted'):
+            out.append(f'{b}      severity_defaulted: true')
+        out += [f'{b}      {k}: {quoted(e[k])}' for k in ('location', *FINDING_FIELDS) if e.get(k)]
+        out.append(f'{b}      text:' + literal(e['text'], base + 8))
+        if e['severity'] == 'minor':
+            deferred.append(f'{b}    - {{id: {quoted(entry_id)}, severity: minor, source: {quoted(e["source"])}, '
+                            f'location: {quoted(e["location"])}, description: {quoted(e["text"])}, '
+                            f'reason: {quoted(MINOR_REASON)}, round: {number}}}')
+    out += [f'{b}  deferred_errors:' + ('' if deferred else ' []'), *deferred, f'{b}  user_decisions: []']
     return '\n'.join(out) + '\n'
 
 
@@ -126,33 +178,48 @@ def read_existing(path, number):
     return (text if text.endswith('\n') else text + '\n'), base
 
 
+def child(node, key):
+    """(key node, value node) of a mapping node's key, or (None, None)."""
+    if isinstance(node, yaml.MappingNode):
+        for k, v in node.value:
+            if isinstance(k, yaml.ScalarNode) and k.value == key:
+                return k, v
+    return None, None
+
+
+def items(node):
+    return node.value if isinstance(node, yaml.SequenceNode) else []
+
+
 def close_resolved(text, number):
-    """Add `closed_in: number` to each open entry an earlier fix entry resolves. Returns (text, closed ids)."""
-    lines = text.split('\n')
-    resolved = set()
-    for m in re.finditer(r'resolves:[ \t]*\[([^\]]*)\]', text):
-        resolved |= {x.strip().strip('"\'') for x in m.group(1).split(',') if x.strip()}
-    for i, line in enumerate(lines):
-        if re.match(r'^\s*(?:- )?resolves:\s*$', line):
-            j = i + 1
-            while j < len(lines) and (item := re.match(r'^\s*-\s+["\']?(E\d+-\d+)["\']?\s*$', lines[j])):
-                resolved.add(item.group(1))
-                j += 1
-    out, closed = [], []
-    for i, line in enumerate(lines):
-        out.append(line)
-        m = re.match(r'^( *)- id: ["\']?(E\d+-\d+)["\']?\s*(#.*)?$', line)
-        if not m or m.group(2) not in resolved:
-            continue
-        key = m.group(1) + '  '
-        j, has = i + 1, False
-        while j < len(lines) and (lines[j].startswith(key) or not lines[j].strip()):
-            has = has or lines[j].startswith(key + 'closed_in:')
-            j += 1
-        if not has:
-            out.append(f'{key}closed_in: {number}')
-            closed.append(m.group(2))
-    return '\n'.join(out), closed
+    """Add `closed_in: number` under the `id` of each open entry a fix entry resolves. Returns (text, closed ids).
+
+    The file is parsed, so finding text is never read as structure: `resolves` counts only in
+    `errors[*].analysis.fix_list[*]`, and the new line goes right after an entry's own `id` line, never inside a
+    block scalar. Nothing is re-serialised: every existing byte stays."""
+    try:
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError as e:
+        raise Shape(f'not valid YAML, nothing closed: {" ".join(str(e).split())[:200]}')
+    rounds = items(child(root, 'errors')[1])
+    resolved = {r.value for rnd in rounds for fix in items(child(child(rnd, 'analysis')[1], 'fix_list')[1])
+                for r in items(child(fix, 'resolves')[1]) if isinstance(r, yaml.ScalarNode)}
+    inserts, closed = [], []
+    for rnd in rounds:
+        for entry in items(child(rnd, 'entries')[1]):
+            key, value = child(entry, 'id')
+            if not isinstance(value, yaml.ScalarNode) or value.value not in resolved or child(entry, 'closed_in')[0]:
+                continue
+            line_start = text.rfind('\n', 0, key.start_mark.index) + 1
+            line_end = text.find('\n', value.end_mark.index)
+            lead = text[line_start:key.start_mark.index]
+            if entry.flow_style or lead.strip(' -') or value.style in ('|', '>') or '\n' in text[line_start:value.end_mark.index]:
+                raise Shape(f'entry {value.value} is not a block mapping with a one-line `id`, cannot add `closed_in`')
+            inserts.append((len(text) if line_end < 0 else line_end, f'\n{" " * len(lead)}closed_in: {number}'))
+            closed.append(value.value)
+    for at, line in reversed(inserts):
+        text = text[:at] + line + text[at:]
+    return text, closed
 
 
 def write_atomic(path, text):
@@ -170,9 +237,17 @@ def write_atomic(path, text):
 
 
 def record(errors_path, number, inputs, source='review-test', docs_dir=None, close=False):
-    found = [e for path in inputs for e in entries_of(load_return(path), docs_dir)]
+    returns = [(path, load_return(path)) for path in inputs]
+    if close and {is_review(ret) for _, ret in returns} != {True, False}:
+        raise ValueError('--close-resolved needs a reviewer return and a test return, each `completed`')
+    found = []
+    for path, ret in returns:
+        try:
+            found += entries_of(ret, docs_dir)
+        except ValueError as e:
+            raise ValueError(f'{path}: {e}')
     entries = [(f'E{number}-{i}', e) for i, e in enumerate(found, 1)]
-    count = {s: sum(1 for _, e in entries if e[2] == s) for s in ('critical', 'major', 'minor')}
+    count = {s: sum(1 for _, e in entries if e['severity'] == s) for s in ('critical', 'major', 'minor')}
     verdict = 'red' if count['critical'] or count['major'] else 'yellow' if count['minor'] else 'green'
     text, base = read_existing(errors_path, number)
     closed = []
@@ -190,22 +265,24 @@ def self_test():
                 f.write(header + json.dumps(obj, ensure_ascii=False))
             return path
         finding = 'path check: uses `startswith`  # not canonical\n  indented "quoted" line\n\nlast: line'
-        review = put('review.json', {'mode': 'independent', 'verdict': 'blocking', 'review_file': 'review.md ## Round 1',
+        review = put('review.json', {'status': 'completed', 'mode': 'independent', 'verdict': 'blocking', 'review_file': 'review.md ## Round 1',
                                      'findings': [{'severity': 'blocking', 'description': finding, 'location': 'src/a.rs:10'}],
                                      'minor': ['src/b.rs:2 — unused import — delete it']}, '[reviewer · model: opus]\n')
-        test = put('test.json', {'gate': 'RED', 'failed_test_case_ids': ['TC-1-2'],
+        test = put('test.json', {'status': 'completed', 'gate': 'RED', 'failed_test_case_ids': ['TC-1-2'],
                                  'flow_results': [{'test_case_id': 'TC-1-2', 'failed_stage': 'submit', 'severity': 'major'}]})
         errors = os.path.join(d, 'plan', 'errors.yaml')
         first = record(errors, 1, [review, test])
         assert (first['verdict'], first['critical'], first['major'], first['minor']) == ('red', 1, 1, 1), first
         body = open(errors, encoding='utf-8').read()
         assert body.startswith(NEW_FILE) and '          path check: uses `startswith`  # not canonical\n' in body, body
-        assert body.count('- {id: "E1-2", severity: minor') == 1, body
-        fixed = body.replace('    fix_list: []', '    fix_list:\n      - {id: FX-1-1, resolves: [E1-1, E1-3]}', 1)
+        assert body.count('- {id: "E1-2", severity: minor') == 1 and '  analysis:' not in body, body
+        fixed = body.replace('    user_decisions: []', '    analysis:\n      fix_list:\n        - {id: FX-1-1, resolves: [E1-1, E1-3]}\n    user_decisions: []', 1)
         with open(errors, 'w', encoding='utf-8') as f:
             f.write(fixed)
-        clean = put('clean.json', {'mode': 'independent', 'verdict': 'pass', 'review_file': 'review.md ## Round 2', 'findings': []})
-        second = record(errors, 2, [clean], close=True)
+        clean = put('clean.json', {'status': 'completed', 'mode': 'independent', 'verdict': 'pass',
+                                   'review_file': 'review.md ## Round 2', 'findings': []})
+        green = put('green.json', {'status': 'completed', 'gate': 'GREEN', 'failed_test_case_ids': []})
+        second = record(errors, 2, [clean, green], close=True)
         assert (second['verdict'], second['closed']) == ('green', ['E1-1', 'E1-3']), second
         after = open(errors, encoding='utf-8').read()
         assert after.replace('        closed_in: 2\n', '').startswith(fixed) and after.count('closed_in: 2') == 2, after
@@ -215,6 +292,14 @@ def self_test():
             pass
         else:
             raise AssertionError('a repeated round must be refused')
+        assert open(errors, encoding='utf-8').read() == after
+        for refused in ([put('failed.json', {'status': 'failed', 'gate': 'RED'})], [clean]):
+            try:
+                record(errors, 3, refused, close=True)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('a return that is not completed, or a close without both returns, must be refused')
         assert open(errors, encoding='utf-8').read() == after
     print('ledger-record self-test: ok', file=sys.stderr)
     return 0
