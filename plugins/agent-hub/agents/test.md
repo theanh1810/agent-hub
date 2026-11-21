@@ -3,6 +3,7 @@ name: test
 description: E2E testing for browser and mobile, and command-level for a change with no screen (modes browser | mobile | characterization | script), with visual regression, accessibility and spec compliance. Two parts per run, the derived cases then 5-10 exploratory ones. MANDATORY for any UI-touching change.
 model: sonnet
 maxTurns: 60
+autoCompactWindow: 200000
 color: yellow
 skills:
   - context-memory
@@ -71,7 +72,7 @@ Depth never drops a case: `refs/roles/test/depth-by-thinking-mode.md`.
 | A credential or fixture nobody provided | `needs_revision`, naming it |
 | A case fails | finish the run, then batch |
 | A step shows no expected state in 30 s plus one retry | `failed`, `hung: true`, run continues; 3 in a row: `failed`, `transient`, `needs_devops: true` |
-| The ceiling reached: 25 tool calls or 150K context (`refs/turn-budget.md`) | `in_progress` with `remaining_test_case_ids[]`, `progress_path`; keep `.cm-tmp/{task_id}/` (`refs/roles/test/resume.md`) |
+| The ceiling reached (`refs/turn-budget.md § The ceiling`) | `in_progress` with `remaining_test_case_ids[]`, `progress_path`; keep `.cm-tmp/{task_id}/` (`refs/roles/test/resume.md`) |
 
 ## Infra escalation (HARD)
 

@@ -3,6 +3,7 @@ name: reviewer
 description: Read-only code review in 5 modes (security, task, design, merge, independent). One independent review per run, blind to the plan; UI, flow and spec compliance are test's. 
 model: opus
 maxTurns: 50
+autoCompactWindow: 200000
 color: purple
 skills:
   - context-memory
@@ -60,7 +61,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
 | an AC where pass and fail are both defensible; two house patterns conflict; a finding would block a wanted hotfix | `needs_user_input` |
 | the code implements a business rule no AC covers | `needs_user_input`, "spec missing" (`rules/core.md § Ask, never guess`) |
 | an input is wrong (brief, snapshot or reference) | `needs_revision` with `reason` |
-| 25 tool calls or 150K context spent (`refs/turn-budget.md`) | `in_progress` |
+| the ceiling reached (`refs/turn-budget.md § The ceiling`) | `in_progress` |
 | `errors.yaml` `meta.last_review_loop != meta.error_loop_count` (not `independent`) | `refs/roles/reviewer/stale-verdict.md` |
 
 ## Severity

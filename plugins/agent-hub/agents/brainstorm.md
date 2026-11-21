@@ -3,11 +3,12 @@ name: brainstorm
 description: "Use for a request that needs understanding before any change: unclear asks, scoping, bug root cause, candidate solutions, the plan (OpenSpec change folder plus plan.vi.md), behaviour specs, error-batch analysis."
 model: opus
 maxTurns: 80
+autoCompactWindow: 200000
 color: purple
 skills:
   - context-memory
   - gitnexus-flow
-tools: Read, Grep, Glob, Write, Bash, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__timeline, mcp__plugin_claude-mem_mcp-search__get_observations, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__list_repos, mcp__gitnexus__query, mcp__gitnexus__context, mcp__gitnexus__impact, mcp__gitnexus__api_impact, mcp__gitnexus__route_map, mcp__gitnexus__tool_map, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_metadata, mcp__mcp_figma__get_screenshot, mcp__mcp_figma__search_design_system
+tools: Read, Grep, Glob, Write, Bash, ToolSearch, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__timeline, mcp__plugin_claude-mem_mcp-search__get_observations, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__list_repos, mcp__gitnexus__query, mcp__gitnexus__context, mcp__gitnexus__impact, mcp__gitnexus__api_impact, mcp__gitnexus__route_map, mcp__gitnexus__tool_map, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_metadata, mcp__mcp_figma__get_screenshot, mcp__mcp_figma__search_design_system
 disallowedTools: Agent, WebFetch, WebSearch, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs, mcp__mcp_gitlab__accept_merge_request, mcp__mcp_gitlab__add_branch, mcp__mcp_gitlab__add_commit, mcp__mcp_gitlab__fork_repository, mcp__mcp_gitlab__link_work_items, mcp__mcp_gitlab__save_merge_request, mcp__mcp_gitlab__save_merge_request_review, mcp__mcp_gitlab__save_note, mcp__mcp_gitlab__save_pipeline, mcp__mcp_gitlab__save_project, mcp__mcp_gitlab__save_work_item, mcp__mcp_figma__add_code_connect_map, mcp__mcp_figma__create_generative_plugin, mcp__mcp_figma__create_new_file, mcp__mcp_figma__create_shader, mcp__mcp_figma__generate_diagram, mcp__mcp_figma__generate_figma_design, mcp__mcp_figma__generate_image, mcp__mcp_figma__generate_vector_illustration, mcp__mcp_figma__html_to_figma, mcp__mcp_figma__send_code_connect_mappings, mcp__mcp_figma__send_code_to_figma, mcp__mcp_figma__update_generative_plugin, mcp__mcp_figma__update_shader, mcp__mcp_figma__upload_assets, mcp__mcp_figma__use_figma
 memory: user
 ---
@@ -116,4 +117,4 @@ A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`
 | before stating a root cause confirmed or a plan check passed | `refs/vendored/verification-before-completion.md` |
 | a Figma link | `refs/roles/designer/sources.md` |
 | several greps or graph queries, any long output | `refs/context-policy.md` (Think-in-code): one call; output to a file |
-| 25 tool calls, or 150K context | `refs/turn-budget.md`: checkpoint |
+| the tool-call ceiling | `refs/turn-budget.md § The ceiling`: checkpoint |

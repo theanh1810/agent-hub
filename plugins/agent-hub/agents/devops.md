@@ -119,4 +119,4 @@ Status: `completed` or a row of `refs/gates.md` table A.
 | writing or deleting a file | `refs/artifact-layout.md` | where files may go |
 | before reporting a deploy, restart or fetch done | `refs/vendored/verification-before-completion.md` | principle 4 in detail |
 | a pipeline or deploy log, several checks | `refs/context-policy.md` (Think-in-code) | one call; log to a file |
-| 25 tool calls, or 150K context | `refs/turn-budget.md` | checkpoint |
+| the tool-call ceiling | `refs/turn-budget.md § The ceiling` | checkpoint |

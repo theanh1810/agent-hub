@@ -17,7 +17,7 @@ An agent cannot see its turn counter, so it rewrites its checkpoint at every pha
 | Agent | Checkpoint |
 |---|---|
 | brainstorm (it also writes the plan; cap 80 turns) | the `progress:` key of `docs/brainstorm/{slug}.yaml` |
-| test | `.cm-tmp/{task_id}/progress.yaml`, shaped by `refs/roles/test/resume.md` |
+| test | `.cm-tmp/{task_id}/progress.yaml`, shaped by `refs/roles/test/resume.md` plus the keys `next_step`, `commands`, `pending_commands`, `constraints` and `reason` below |
 | every other agent | `{workspace_root}/.cm-tmp/{task_id}/progress.yaml` |
 
 ```yaml
@@ -26,17 +26,44 @@ progress:
   done: [string]       # finished and written, by id where one exists
   remaining: [string]
   segment: 1
+  baseline: string     # the commit the run started from; written by segment 1 and copied unchanged by every resume
+  tree:                # the working tree as this checkpoint leaves it
+    head: string
+    dirty_paths: [string]
+    state: clean       # clean | mid_edit | tests_red
+    red_tests: [string]   # the tests red at this point, by name; empty unless state is tests_red
+  constraints: [string]   # the task's limits, copied verbatim from the brief (a forbidden tool or command, a file not to touch)
   commands: [{cmd: string, exit: 0, evidence_path: string}]   # run in this segment; a resume repeats none that exited 0 unless the tree changed since
+  pending_commands: [string]   # still to run, in order, runnable as written
   next_step: string    # the exact next action, runnable as written
+  reason: string       # why the segment ended: soft_ceiling | hard_ceiling | read_budget | brief_limit
 ```
 
-A resumed agent reads its checkpoint, skips `done`, starts at the first `remaining`. An agent stopping on its own before its work is done (the ceiling below, read budget spent, a brief's limit) returns `status: in_progress` with `progress_path`; a capped spawn returns nothing and its checkpoint stands in.
+A resumed agent reads its checkpoint, skips `done`, starts at the first `remaining`, and is bound by `constraints[]` exactly as by its brief: a resume once ran a shell call its task forbade because the checkpoint did not carry the limit. An agent stopping on its own before its work is done (the ceiling below, read budget spent, a brief's limit) returns `status: in_progress` with `progress_path` and `reason`; a capped spawn returns nothing and its checkpoint stands in.
 
 ## The ceiling
 
-A spawn stops itself at about 25 tool calls, which it counts from its first call, or at the first usage notice showing 150K tokens of context, whichever comes first: every call re-reads the whole context, so the calls past that point cost the most. It ends the step in hand at a boundary that leaves the tree consistent (a commit, a finished case, a written section), rewrites its checkpoint with `commands` and `next_step` filled, and returns `status: in_progress` with `progress_path` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`).
+A spawn counts its tool calls from its first one. The count is the trigger it can observe; context size it cannot, so the harness guards that (§ The context backstop). Every call re-reads the whole context, so the calls past the ceiling cost the most.
 
-Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. Ceiling stops stay outside the 2 resumes of the next section; a segment whose `done` did not grow is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
+- **Soft stop, 25 tool calls.** The agent finishes the unit it is in (implement: the task, to its commit; test: the case; reviewer: the round section; any other agent: the phase) and stops before starting the next one.
+- **Hard stop, 40 tool calls.** The agent stops where it is, makes no further edit and records in `tree` what it leaves (`mid_edit`, `tests_red` with `red_tests[]`).
+
+Two steps because a task that needs about 30 calls would never finish under one flat stop at 25, and `done`, counted per task id, would never grow.
+
+At either stop the agent rewrites its checkpoint with every key filled and returns `status: in_progress` with `progress_path`, `reason` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`). A ceiling stop runs no gate: the gate of `refs/roles/implement/sources.md § Running the checks` runs only in the spawn that empties `remaining`.
+
+Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. Ceiling stops stay outside the resume count of § Main thread on a cap; a segment that ends with `done` not grown and `next_step` unchanged is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
+
+**Resuming from a ceiling stop.**
+- The start check compares the tree with the checkpoint's `tree` in place of a clean tree: the same `head` and `dirty_paths[]` is the expected start, and a test named in `red_tests[]` is expected red. Any other dirty path, moved head or red test is `needs_user_input`.
+- `baseline` stays the restore point of the whole run; a resume reports it unchanged and never replaces it with its own start.
+- Reviewer and test continue the round section the earlier segment left half-written (`## Round {n} · {kind}`), appending to it; a new section is opened only for a new round.
+
+**Loops as one command.** Three or more similar reads, greps or checks are written as one script or one shell command that prints only the summary (`refs/context-policy.md`, Think-in-code); each counts as a tool call otherwise, and this shape measured 37% fewer tokens.
+
+## The context backstop
+
+`autoCompactWindow` in the frontmatter of `agents/brainstorm.md`, `agents/implement.md`, `agents/reviewer.md` and `agents/test.md` makes Claude Code compact the spawn's history at that token count; the frontmatter is the only home of the number. The checkpoint on disk is what survives a compaction intact, so an agent that finds its earlier turns summarised re-reads its checkpoint before the next edit and continues from `next_step`.
 
 ## Main thread on a cap
 

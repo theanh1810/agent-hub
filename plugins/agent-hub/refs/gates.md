@@ -14,7 +14,7 @@
 | `needs_prototype` | brainstorm | implement `mode=prototype` in a throwaway worktree, re-spawn brainstorm with the result; once per change |
 | `needs_more_context` | designer | hand over the named artifact, re-spawn; never let it proceed on a guess |
 | `needs_revision` | brainstorm · devops · implement · reviewer · scout · test | the input was wrong: route by `reason` to the agent that produced the artifact, never back to the reporter. A plan gap (`plan_internal_conflict`, `task_schema_incomplete`) or, after approval, `plan_change_required`: `brainstorm mode=error-batch`; before the plan gate: `brainstorm mode=plan-write`. `devops_op_not_simple`: devops on opus. A mid-run user change waits for the final gate |
-| `in_progress` | brainstorm · designer · devops · implement · reviewer · test | a ceiling or turn-cap stop, not a verdict: after a ceiling stop one fresh spawn from the checkpoint, after a cap at most 2 resumes (`refs/turn-budget.md`); brainstorm with `effort_rise_requested: true` goes one rung up (`refs/effort-routing.md`), at most 2 rises. Not an error loop |
+| `in_progress` | brainstorm · designer · devops · implement · reviewer · test | a ceiling or turn-cap stop, not a verdict: resume it as `refs/turn-budget.md` states (§ The ceiling, § Main thread on a cap), which alone holds the resume count; brainstorm with `effort_rise_requested: true` goes one rung up (`refs/effort-routing.md`), at most 2 rises. Not an error loop |
 | `blocked_needs_spec` | implement | a business rule exists in no scenario: brainstorm drafts it and asks the user; no code before. A hotfix records the spec-debt file and continues (`rules/SDD.md`) |
 | `needs_design_clarification` | designer · implement | the loop hit its cap of 2: designer with the exact question, then the user; no third pass |
 | `needs_approval` | devops | surface change, blast radius and rollback path; re-spawn only on approval, which never carries to the next step |
@@ -31,7 +31,7 @@
 | `needs_repro` | brainstorm | `test mode=script` runs `repro_request`, output passed back verbatim |
 | `second_opinion_request[]` non-empty | reviewer, first pass | one spawn per entry, all in one message; annex path, triage and the skip record: `refs/roles/reviewer/second-opinion.md` |
 
-Reviewer's `verdict` (`pass` · `needs_changes` · `blocking`) is a separate vocabulary: `needs_changes` and `blocking` go to one brainstorm error-batch, never straight to implement. Main thread runs `agent-hub ledger` on every review-and-test pass before that spawn (`refs/error-loop.md § The cycle`, step 1).
+Reviewer's `verdict` (`pass` · `needs_changes` · `blocking`) is a separate vocabulary: `needs_changes` and `blocking` go to one brainstorm error-batch, never straight to implement. Main thread runs `agent-hub ledger` on every review-and-test pass before that spawn (`refs/error-loop.md § The cycle`, step 1), then `agent-hub secret-scan <errors file>` on every round whatever its verdict, masking a hit fully and rescanning until exit 0: a yellow or green round spawns no brainstorm, so no later step scans it. A run with no plan puts its returns under `.cm-tmp/{change_id}/returns/`, the change id being the `<id>` of `docs/changes/<id>/` (L-cfg) or the `{YYYY-MM-DD}-{slug}` of its adhoc record (L2) (`refs/artifact-layout.md § Where writing is allowed`).
 
 # Gate procedures
 

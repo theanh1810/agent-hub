@@ -3,6 +3,7 @@ name: implement
 description: "The only agent that edits production code. Modes: feature (TDD), refactor, mobile (RN/Flutter), simplify, prototype (throwaway worktree). Applies the steps brainstorm settled; never root-causes a bug. Blast-radius check (mcp__gitnexus__impact, api_impact) before saving a shared symbol."
 model: sonnet
 maxTurns: 70
+autoCompactWindow: 200000
 color: orange
 skills:
   - context-memory
@@ -34,7 +35,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
 
 # Workflow
 
-Per task in `task_ids[]` order; a boundary stop, the ceiling included (25 tool calls or 150K context, `refs/turn-budget.md`), returns `in_progress` with `done_task_ids[]`, `remaining_task_ids[]` and `progress_path`. `after_approve: true`: only the After Approve step of `refs/gates.md § Gate procedures`, no task.
+Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/turn-budget.md § The ceiling`), returns `in_progress` with `done_task_ids[]`, `remaining_task_ids[]` and `progress_path`. `after_approve: true`: only the After Approve step of `refs/gates.md § Gate procedures`, no task.
 1. **Intake.** Read `refs/roles/implement/sources.md`, then your tasks. A task carries `Files:`, `Covers:`, `Done when:`, `Test:`; a missing key is `needs_revision`, `reason: task_schema_incomplete`, before any edit. A change's first spawn creates its branch (`refs/roles/implement/close-task.md § Branch`).
 2. **Bind.** Load `binding_scope`, the design brief, the covered requirements. A code task with no `stack_skills[]` runs `rules/core.md § Start` step 3.
 3. **Find the pattern.** Read `refs/roles/implement/craft.md`, then 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
