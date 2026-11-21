@@ -11,8 +11,9 @@ return says nothing about the build. The script appends round N to FILE (created
 when absent): one entry per finding and per failed case, its text verbatim, its `location`, `rule`,
 `recommendation`, `confidence` and `repro` as fields of their own, its severity mapped (blocking, warning,
 suggestion become critical, major, minor; a failed case takes the severity test gave it). A severity the return
-does not give is recorded as major with `severity_defaulted: true`. Every minor entry is also listed, with its
-description, under the round's `deferred_errors[]`. Earlier rounds keep every byte, with one exception: with
+does not give is recorded as major with `severity_defaulted: true`. A `minor[]` line opening `[out-of-diff 🔴|🟠|🟡]`
+stays `severity: minor` and gains `out_of_diff: true` and `real_severity` (critical, major or minor), its text
+untouched. Every minor entry is also listed, with its description, under the round's `deferred_errors[]`. Earlier rounds keep every byte, with one exception: with
 --close-resolved, on a pass that is not red, each earlier open entry named in `resolves[]` of a fix entry
 (`errors[*].analysis.fix_list[*]`, nowhere else) gains a `closed_in: N` line under its `id`. --close-resolved
 needs a reviewer return and a test return among the inputs: one of them alone cannot show a defect fixed.
@@ -42,6 +43,8 @@ MINOR_REASON = 'minor: filed by agent-hub ledger, not fixed in this run'
 RECORDED_STATUS = 'completed'
 CASE_ID = re.compile(r'[A-Za-z0-9._-]+')
 FINDING_FIELDS = ('rule', 'recommendation', 'confidence', 'repro')
+OUT_OF_DIFF = re.compile(r'\[out-of-diff (🔴|🟠|🟡)\]\s*')
+REAL_SEVERITY = {'🔴': 'critical', '🟠': 'major', '🟡': 'minor'}
 
 
 class Shape(Exception):
@@ -88,6 +91,14 @@ def severity_of(given):
     return {'severity': 'major', 'severity_defaulted': True}
 
 
+def minor_entry(line):
+    """Fields of one `minor[]` line: its location, and the real severity of an out-of-diff finding. The text stays verbatim."""
+    text = str(line)
+    tag = OUT_OF_DIFF.match(text)
+    extra = {'out_of_diff': True, 'real_severity': REAL_SEVERITY[tag.group(1)]} if tag else {}
+    return {'severity': 'minor', **extra, 'location': text[tag.end() if tag else 0:].split(' — ')[0].strip(), 'text': text}
+
+
 def failure_doc(docs_dir, case_id, fallback):
     """(evidence path, text) of a failed case: its failure doc when DIR holds one, else the fallback text."""
     if not isinstance(case_id, str) or not CASE_ID.fullmatch(case_id) or '..' in case_id:
@@ -112,7 +123,7 @@ def entries_of(ret, docs_dir):
             out.append({**base, **severity_of(f.get('severity')), 'location': f.get('location') or '',
                         **{k: f[k] for k in FINDING_FIELDS if f.get(k)}, 'text': str(f.get('description') or '')})
         for line in ret.get('minor') or []:
-            out.append({**base, 'severity': 'minor', 'location': str(line).split(' — ')[0].strip(), 'text': str(line)})
+            out.append({**base, **minor_entry(line)})
         return out
     flows = {f.get('test_case_id'): f for f in objects(ret, 'flow_results')}
     for case_id in ret.get('failed_test_case_ids') or []:
@@ -150,10 +161,13 @@ def render_round(number, source, verdict, entries, base):
                 f'{b}      severity: {e["severity"]}']
         if e.get('severity_defaulted'):
             out.append(f'{b}      severity_defaulted: true')
+        real = f'real_severity: {e["real_severity"]}, out_of_diff: true, ' if e.get('out_of_diff') else ''
+        if real:
+            out += [f'{b}      real_severity: {e["real_severity"]}', f'{b}      out_of_diff: true']
         out += [f'{b}      {k}: {quoted(e[k])}' for k in ('location', *FINDING_FIELDS) if e.get(k)]
         out.append(f'{b}      text:' + literal(e['text'], base + 8))
         if e['severity'] == 'minor':
-            deferred.append(f'{b}    - {{id: {quoted(entry_id)}, severity: minor, source: {quoted(e["source"])}, '
+            deferred.append(f'{b}    - {{id: {quoted(entry_id)}, severity: minor, {real}source: {quoted(e["source"])}, '
                             f'location: {quoted(e["location"])}, description: {quoted(e["text"])}, '
                             f'reason: {quoted(MINOR_REASON)}, round: {number}}}')
     out += [f'{b}  deferred_errors:' + ('' if deferred else ' []'), *deferred, f'{b}  user_decisions: []']
@@ -267,23 +281,25 @@ def self_test():
         finding = 'path check: uses `startswith`  # not canonical\n  indented "quoted" line\n\nlast: line'
         review = put('review.json', {'status': 'completed', 'mode': 'independent', 'verdict': 'blocking', 'review_file': 'review.md ## Round 1',
                                      'findings': [{'severity': 'blocking', 'description': finding, 'location': 'src/a.rs:10'}],
-                                     'minor': ['src/b.rs:2 — unused import — delete it']}, '[reviewer · model: opus]\n')
+                                     'minor': ['src/b.rs:2 — unused import — delete it',
+                                               '[out-of-diff 🔴] src/c.rs:7 — token logged — mask it']}, '[reviewer · model: opus]\n')
         test = put('test.json', {'status': 'completed', 'gate': 'RED', 'failed_test_case_ids': ['TC-1-2'],
                                  'flow_results': [{'test_case_id': 'TC-1-2', 'failed_stage': 'submit', 'severity': 'major'}]})
         errors = os.path.join(d, 'plan', 'errors.yaml')
         first = record(errors, 1, [review, test])
-        assert (first['verdict'], first['critical'], first['major'], first['minor']) == ('red', 1, 1, 1), first
+        assert (first['verdict'], first['critical'], first['major'], first['minor']) == ('red', 1, 1, 2), first
         body = open(errors, encoding='utf-8').read()
         assert body.startswith(NEW_FILE) and '          path check: uses `startswith`  # not canonical\n' in body, body
         assert body.count('- {id: "E1-2", severity: minor') == 1 and '  analysis:' not in body, body
-        fixed = body.replace('    user_decisions: []', '    analysis:\n      fix_list:\n        - {id: FX-1-1, resolves: [E1-1, E1-3]}\n    user_decisions: []', 1)
+        assert body.count('- {id: "E1-3", severity: minor, real_severity: critical, out_of_diff: true, ') == 1, body
+        fixed = body.replace('    user_decisions: []', '    analysis:\n      fix_list:\n        - {id: FX-1-1, resolves: [E1-1, E1-4]}\n    user_decisions: []', 1)
         with open(errors, 'w', encoding='utf-8') as f:
             f.write(fixed)
         clean = put('clean.json', {'status': 'completed', 'mode': 'independent', 'verdict': 'pass',
                                    'review_file': 'review.md ## Round 2', 'findings': []})
         green = put('green.json', {'status': 'completed', 'gate': 'GREEN', 'failed_test_case_ids': []})
         second = record(errors, 2, [clean, green], close=True)
-        assert (second['verdict'], second['closed']) == ('green', ['E1-1', 'E1-3']), second
+        assert (second['verdict'], second['closed']) == ('green', ['E1-1', 'E1-4']), second
         after = open(errors, encoding='utf-8').read()
         assert after.replace('        closed_in: 2\n', '').startswith(fixed) and after.count('closed_in: 2') == 2, after
         try:

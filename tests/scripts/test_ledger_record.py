@@ -201,6 +201,27 @@ class LedgerRecord(unittest.TestCase):
         got = [(e['location'], e['severity'], e.get('severity_defaulted')) for e in self.rounds()[0]['entries']]
         self.assertEqual(got, [('TC-1', 'critical', None), ('TC-2', 'minor', None), ('TC-3', 'major', True)])
 
+    def test_out_of_diff_minor_keeps_its_real_severity_and_text(self):
+        lines = ['[out-of-diff 🔴] src/a.rs:9 — token logged — mask it', '[out-of-diff 🟠] src/b.rs:3 — race — lock it',
+                 '[out-of-diff 🟡] src/c.rs:1 — typo — fix it', 'src/d.rs:4 — nit — tidy']
+        self.assertEqual(self.record_round(1, self.review(minor=lines)).returncode, 0)
+        out = json.loads(self.record_round(2, self.review('again.json', minor=lines)).stdout)
+        self.assertEqual((out['verdict'], out['critical'], out['minor']), ('yellow', 0, 4))
+        rnd = self.rounds()[0]
+        got = [(e['severity'], e.get('real_severity'), e.get('out_of_diff'), e['location'], e['text']) for e in rnd['entries']]
+        self.assertEqual(got, [('minor', 'critical', True, 'src/a.rs:9', lines[0]), ('minor', 'major', True, 'src/b.rs:3', lines[1]),
+                               ('minor', 'minor', True, 'src/c.rs:1', lines[2]), ('minor', None, None, 'src/d.rs:4', lines[3])])
+        deferred = [(d.get('real_severity'), d.get('out_of_diff'), d['location'], d['description']) for d in rnd['deferred_errors']]
+        self.assertEqual(deferred, [('critical', True, 'src/a.rs:9', lines[0]), ('major', True, 'src/b.rs:3', lines[1]),
+                                    ('minor', True, 'src/c.rs:1', lines[2]), (None, None, 'src/d.rs:4', lines[3])])
+
+    def test_out_of_diff_tag_elsewhere_in_a_line_or_in_a_finding_is_plain_text(self):
+        review = self.review(findings=[{'severity': 'suggestion', 'description': '[out-of-diff 🔴] quoted in a finding', 'location': 'a.rs:1'}],
+                             minor=['a.rs:2 — mentions [out-of-diff 🔴] — ignore', '[out-of-diff] b.rs:3 — no severity — tag it'])
+        self.assertEqual(self.record_round(1, review).returncode, 0)
+        got = [(e.get('real_severity'), e.get('out_of_diff'), e['location']) for e in self.rounds()[0]['entries']]
+        self.assertEqual(got, [(None, None, 'a.rs:1'), (None, None, 'a.rs:2'), (None, None, '[out-of-diff] b.rs:3')])
+
     def test_refusals_write_nothing(self):
         review, _ = self.red_inputs()
         self.assertEqual(self.record_round(1, review).returncode, 0)
