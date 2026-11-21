@@ -140,7 +140,7 @@ plugins/agent-hub/refs/roles/test/levels.md	PORT+EDIT	plugins/agent-hub/refs/rol
 plugins/agent-hub/refs/roles/test/read-only.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/read-only.md	F6
 plugins/agent-hub/refs/roles/test/reporting.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/reporting.md	F6
 plugins/agent-hub/refs/roles/test/repro.md	PORT	plugins/agent-hub/refs/roles/test/repro.md	A
-plugins/agent-hub/refs/roles/test/resume.md	PORT	plugins/agent-hub/refs/roles/test/resume.md	A
+plugins/agent-hub/refs/roles/test/resume.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/resume.md	A
 plugins/agent-hub/refs/roles/test/retest-scope.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/retest-scope.md	F6
 plugins/agent-hub/refs/roles/test/spec-layer.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/spec-layer.md	F3
 plugins/agent-hub/refs/roles/test/two-pass.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/two-pass.md	F3

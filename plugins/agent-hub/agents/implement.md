@@ -8,7 +8,7 @@ skills:
   - context-memory
   - gitnexus-flow
   - implementation-tdd
-tools: Read, Edit, Write, Bash, Grep, Glob, Skill, LSP, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus, mcp__plugin_context7_context7, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_metadata, mcp__mcp_figma__get_screenshot, mcp__mcp_figma__get_variable_defs, mcp__mcp_figma__get_figjam, mcp__mcp_figma__get_libraries, mcp__mcp_figma__search_design_system, mcp__mcp_figma__get_code_connect_map, mcp__plugin_playwright_playwright
+tools: Read, Edit, Write, Bash, Grep, Glob, ToolSearch, Skill, LSP, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus, mcp__plugin_context7_context7, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_metadata, mcp__mcp_figma__get_screenshot, mcp__mcp_figma__get_variable_defs, mcp__mcp_figma__get_figjam, mcp__mcp_figma__get_libraries, mcp__mcp_figma__search_design_system, mcp__mcp_figma__get_code_connect_map, mcp__plugin_playwright_playwright
 disallowedTools: Agent, mcp__plugin_playwright_playwright__browser_run_code_unsafe
 memory: user
 ---
@@ -34,7 +34,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
 
 # Workflow
 
-Per task in `task_ids[]` order; a boundary stop returns `done_task_ids[]` and `remaining_task_ids[]`. `after_approve: true`: only the After Approve step of `refs/gates.md § Gate procedures`, no task.
+Per task in `task_ids[]` order; a boundary stop, the ceiling included (25 tool calls or 150K context, `refs/turn-budget.md`), returns `in_progress` with `done_task_ids[]`, `remaining_task_ids[]` and `progress_path`. `after_approve: true`: only the After Approve step of `refs/gates.md § Gate procedures`, no task.
 1. **Intake.** Read `refs/roles/implement/sources.md`, then your tasks. A task carries `Files:`, `Covers:`, `Done when:`, `Test:`; a missing key is `needs_revision`, `reason: task_schema_incomplete`, before any edit. A change's first spawn creates its branch (`refs/roles/implement/close-task.md § Branch`).
 2. **Bind.** Load `binding_scope`, the design brief, the covered requirements. A code task with no `stack_skills[]` runs `rules/core.md § Start` step 3.
 3. **Find the pattern.** Read `refs/roles/implement/craft.md`, then 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
@@ -73,7 +73,7 @@ Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
 { "status": "completed|in_progress|needs_revision|needs_user_input|blocked_needs_spec|needs_design_clarification|failed",
   "task_id": "string", "summary": "<=3 sentences", "done_task_ids": [], "remaining_task_ids": [],
   "reason": "string|null", "plan_change_request": "string|null", "missing_task_keys": [],
-  "new_dependency": "string|null", "pattern_reference": "file:line", "spec_question": "string|null", "blocked_at": "file:line|null",
+  "new_dependency": "string|null", "pattern_reference": "file:line", "spec_question": "string|null", "blocked_at": "file:line|null", "progress_path": "string|null",
   "needs_devops": "boolean",
   "closeout": null,   // object from the closeout task only: reindex, diff_matches_plan, unplanned_paths, spec_synced, memory, cleanup, diagram
   "extra": { "mode": "string", "files_modified": 0, "lines_changed": 0,
@@ -113,3 +113,4 @@ Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |
 | `spec_required` | `rules/SDD.md` | scenarios, escalation |
 | the task is FE | `design_brief_ref`, `rules/UI_RULES.md` | screens, tokens |
+| a build, lint or test run; independent commands | `refs/context-policy.md` (Think-in-code) | one call; log to a file |

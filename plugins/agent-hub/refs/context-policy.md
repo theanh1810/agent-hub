@@ -24,7 +24,9 @@ Put the task's most important material last and standing rules and spec first: t
 | Operation | Do | Do not |
 |---|---|---|
 | Analyse, count, parse | a small script printing ≤20 lines; more → a file | read whole files and compute mentally |
-| Large CLI output | run it bare (the context-mode PostToolUse hook compresses main-thread output; subagents pass through, R19), or redirect to a file and grep it | raw `Bash` with the full dump |
+| Build, lint, test and other large CLI output | a subagent redirects it to a file under `.cm-tmp/` and prints the exit code and the failing lines (`grep -n -m 20`); main thread may run it bare (the context-mode PostToolUse hook compresses main-thread output; subagents pass through, R19) | raw `Bash` with the full dump; opening the whole log of a green run |
+| Independent commands | one call, each followed by `; echo "exit=$?"` so every exit code stays visible; a command whose result decides the next one runs alone | one call per command |
+| MCP tools behind `ToolSearch` | one `ToolSearch` call naming every tool the step needs, before the first use | one search per tool |
 | Browser snapshot, network, console | save to a file, read targeted lines | inline the snapshot |
 | Web fetch | `WebFetch` with an extraction prompt | `curl` then read the body |
 
@@ -51,7 +53,7 @@ The sections above set what may be compressed; this is **when**.
 | Stage | Who | Rule |
 |---|---|---|
 | Bootstrap, before any tool call | every agent | Follow `rules/core.md § Start`; read nothing the task does not need. |
-| Mid-work, per tool call | every agent | Verbose CLI, build, test, log → context-mode. Snapshots, dumps, HTML, JSON → a file, then targeted lines. `grep`/`cat`/`find`/`ls` skip context-mode on purpose (`refs/toolset.md`) |
+| Mid-work, per tool call | every agent | Verbose CLI, build, test, log → a file, with the verdict and failing lines printed (the table above). Snapshots, dumps, HTML, JSON → a file, then targeted lines. `grep`/`cat`/`find`/`ls` skip context-mode on purpose (`refs/toolset.md`) |
 | Handoff, on return | every agent | Caveman **lite** on prose only. Paths and `file:line`, never file contents; ≤300 tokens per handoff section |
 | Wave boundary | main thread | Pass the **verbatim** worker output the next agent's brief names; a re-summary drops the `file:line` the next agent needs |
 | Error loop | test → brainstorm | One `RUN-REPORT.md` per run, not a message per failure. `errors.yaml` is byte-exact, never compressed |

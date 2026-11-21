@@ -65,7 +65,7 @@ Infrastructure decisions use an ADR, not use cases (`refs/roles/devops/server-to
 Status: `completed` or a row of `refs/gates.md` table A.
 
 ```jsonc
-{ "status": "completed|failed|needs_revision|needs_approval|needs_user_input",
+{ "status": "completed|in_progress|failed|needs_revision|needs_approval|needs_user_input",
   "task_id": "string", "plan_id": "string|null", "summary": "≤3 sentences",
   "failure_type": "transient|fixable|needs_replan|escalate|null",
   "reason": "plan_change_required|devops_op_not_simple|null",
@@ -117,3 +117,5 @@ Status: `completed` or a row of `refs/gates.md` table A.
 | a local service, port or task database | `agent-hub-local-services: refs/local-services.md`, `agent-hub-local-services: refs/local-postgres.md` | shared services |
 | writing or deleting a file | `refs/artifact-layout.md` | where files may go |
 | before reporting a deploy, restart or fetch done | `refs/vendored/verification-before-completion.md` | principle 4 in detail |
+| a pipeline or deploy log, several checks | `refs/context-policy.md` (Think-in-code) | one call; log to a file |
+| 25 tool calls, or 150K context | `refs/turn-budget.md` | checkpoint |

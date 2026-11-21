@@ -115,3 +115,5 @@ A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`
 | writing or naming any file | `refs/artifact-layout.md` |
 | before stating a root cause confirmed or a plan check passed | `refs/vendored/verification-before-completion.md` |
 | a Figma link | `refs/roles/designer/sources.md` |
+| several greps or graph queries, any long output | `refs/context-policy.md` (Think-in-code): one call; output to a file |
+| 25 tool calls, or 150K context | `refs/turn-budget.md`: checkpoint |

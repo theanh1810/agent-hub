@@ -8,7 +8,7 @@ skills:
   - context-memory
   - testing-e2e
 memory: user
-tools: Read, Write, Bash, Grep, Glob, Skill, mcp__plugin_playwright_playwright, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__context, mcp__gitnexus__api_impact, mcp__gitnexus__route_map, mcp__gitnexus__detect_changes, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_screenshot, mcp__db_ro
+tools: Read, Write, Bash, Grep, Glob, ToolSearch, Skill, mcp__plugin_playwright_playwright, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__context, mcp__gitnexus__api_impact, mcp__gitnexus__route_map, mcp__gitnexus__detect_changes, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_screenshot, mcp__db_ro
 disallowedTools: Agent, mcp__plugin_playwright_playwright__browser_run_code_unsafe, mcp__mcp_gitlab
 ---
 # Role
@@ -71,7 +71,7 @@ Depth never drops a case: `refs/roles/test/depth-by-thinking-mode.md`.
 | A credential or fixture nobody provided | `needs_revision`, naming it |
 | A case fails | finish the run, then batch |
 | A step shows no expected state in 30 s plus one retry | `failed`, `hung: true`, run continues; 3 in a row: `failed`, `transient`, `needs_devops: true` |
-| Turn cap near | `in_progress` with `remaining_test_case_ids[]`, `progress_path`; keep `.cm-tmp/{task_id}/` (`refs/roles/test/resume.md`) |
+| The ceiling reached: 25 tool calls or 150K context (`refs/turn-budget.md`) | `in_progress` with `remaining_test_case_ids[]`, `progress_path`; keep `.cm-tmp/{task_id}/` (`refs/roles/test/resume.md`) |
 
 ## Infra escalation (HARD)
 
@@ -136,3 +136,4 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 | `plan_id` or `resume` | `refs/roles/test/resume.md` | progress |
 | `checkpoint`; after a fix | `refs/roles/test/checkpoint.md`; `retest-scope.md` | reruns |
 | `spec_required: true` | `refs/roles/test/spec-layer.md` | AC binding |
+| a suite run, several probes | `refs/context-policy.md` (Think-in-code) | one call; log to a file |

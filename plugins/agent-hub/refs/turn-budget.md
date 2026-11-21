@@ -1,6 +1,6 @@
 # Turn budget — checkpoint and resume across a turn cap
 <Owner: refs/gates.md, table A, row `in_progress`>
-<Read when: an agent starts work it may not finish in one segment; main thread sees a spawn end partial, with no status, or on a watchdog stop; auditor measures `cap_hit_rate`>
+<Read when: an agent starts work it may not finish in one segment or nears the ceiling; main thread sees a spawn end partial, with no status, or on a watchdog stop; auditor measures `cap_hit_rate`>
 
 ---
 
@@ -26,9 +26,17 @@ progress:
   done: [string]       # finished and written, by id where one exists
   remaining: [string]
   segment: 1
+  commands: [{cmd: string, exit: 0, evidence_path: string}]   # run in this segment; a resume repeats none that exited 0 unless the tree changed since
+  next_step: string    # the exact next action, runnable as written
 ```
 
-A resumed agent reads its checkpoint, skips `done`, starts at the first `remaining`. An agent stopping on its own before its work is done (read budget spent, a brief's limit) returns `status: in_progress` with `progress_path`; a capped spawn returns nothing and its checkpoint stands in.
+A resumed agent reads its checkpoint, skips `done`, starts at the first `remaining`. An agent stopping on its own before its work is done (the ceiling below, read budget spent, a brief's limit) returns `status: in_progress` with `progress_path`; a capped spawn returns nothing and its checkpoint stands in.
+
+## The ceiling
+
+A spawn stops itself at about 25 tool calls, which it counts from its first call, or at the first usage notice showing 150K tokens of context, whichever comes first: every call re-reads the whole context, so the calls past that point cost the most. It ends the step in hand at a boundary that leaves the tree consistent (a commit, a finished case, a written section), rewrites its checkpoint with `commands` and `next_step` filled, and returns `status: in_progress` with `progress_path` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`).
+
+Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. Ceiling stops stay outside the 2 resumes of the next section; a segment whose `done` did not grow is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
 
 ## Main thread on a cap
 

@@ -6,7 +6,7 @@ maxTurns: 30
 color: pink
 skills:
   - design-ui
-tools: Read, Grep, Glob, Write, Skill, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__timeline, mcp__plugin_claude-mem_mcp-search__get_observations, mcp__plugin_context7_context7, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_metadata, mcp__mcp_figma__get_screenshot, mcp__mcp_figma__get_variable_defs, mcp__mcp_figma__get_figjam, mcp__mcp_figma__get_libraries, mcp__mcp_figma__search_design_system, mcp__mcp_figma__get_code_connect_map
+tools: Read, Grep, Glob, Write, ToolSearch, Skill, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__timeline, mcp__plugin_claude-mem_mcp-search__get_observations, mcp__plugin_context7_context7, mcp__mcp_figma__create_session, mcp__mcp_figma__get_design_context, mcp__mcp_figma__get_metadata, mcp__mcp_figma__get_screenshot, mcp__mcp_figma__get_variable_defs, mcp__mcp_figma__get_figjam, mcp__mcp_figma__get_libraries, mcp__mcp_figma__search_design_system, mcp__mcp_figma__get_code_connect_map
 disallowedTools: Agent
 memory: user
 ---
@@ -90,4 +90,4 @@ Statuses are rows of `refs/gates.md` table A (`completed` is plain); `needs_devo
 | `spec_required: true` | `refs/roles/designer/sources.md` Spec hook, then `rules/SDD.md` |
 | a stack-specific UI search | `refs/toolset.md` § Stack skills; script `~/.claude/skills/ui-ux-pro-max/scripts/search.py` <!-- scrub-allow: user-scope skill path, not a fleet file --> |
 | about to say a brief is complete or checked | `refs/vendored/verification-before-completion.md` |
-
+| 25 tool calls, or 150K context | `refs/turn-budget.md`: checkpoint |
