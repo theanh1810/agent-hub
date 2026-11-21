@@ -20,11 +20,13 @@ Measured 2026-11-22 on plugin 0.2.5 (commit 2bcb2e7), Claude Code 2.1.330, 97 su
 
 Startup attachments, characters of JSON per run: `skill_listing` 30.8K · `mcp_instructions_delta` 13.5K · `instructions` 8.4K · `hook_additional_context` 6.3K. `prompt_snapshot` (system prompt and tool schemas, summed over a whole multi-turn run): implement 234K, test 173K, designer 164K, brainstorm 155K, reviewer 132K, devops 71K, scout 63K.
 
+Brainstorm after it listed `ToolSearch`, measured 2026-11-22 at commit cef9f45 with a one-agent probe (the prompt of step 2 naming `agent-hub:brainstorm` alone): 21,765 tokens, down from 38.8K before the change on the same branch; `deferred_tools_delta` present, 1 turn.
+
 ## Pass criteria
 
 - implement and test: first-request context at or under 45,000 tokens.
 - No agent above 60,000 tokens.
-- implement, test and designer show a `deferred_tools_delta` attachment; reviewer shows no `skill_listing`.
+- implement, test, designer and brainstorm show a `deferred_tools_delta` attachment; reviewer shows no `skill_listing`.
 - Each probe ends in 1 turn (a probe that called a tool measured something else: rerun it).
 - `python3 tools/check.py ruleset` exits 0 and the five unit-test directories of `CLAUDE.md § Before a release` pass.
 
