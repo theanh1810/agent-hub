@@ -6,9 +6,9 @@
 
 ## The cycle
 
-Main thread sends every failure to brainstorm first (step 1) and never routes one straight back to `implement`.
+Main thread sends every critical or major failure to brainstorm first (step 1) and never routes one straight back to `implement`.
 
-1. `[main:brainstorm mode=error-batch]` records every red result of one review-and-test pass verbatim as one round in `{plan_dir}/errors.yaml` and analyses it in the same pass (`refs/roles/brainstorm/error-batch.md`). `reviewer` and `test` write no `errors.yaml`; brainstorm is the only writer and counter holder.
+1. Main thread saves each return of one review-and-test pass as a JSON file under `.cm-tmp/{plan_id}/returns/` and runs `agent-hub ledger --errors <errors file> --round <n> --input <each file> --close-resolved` (test's failure docs: `--failure-docs <dir>`). The script records the pass verbatim as one round in `{plan_dir}/errors.yaml`, files every minor entry under `deferred_errors[]` and prints the round's verdict. Only a `red` verdict (a critical or major entry) spawns `[main:brainstorm mode=error-batch]`, which analyses that round (`refs/roles/brainstorm/error-batch.md`); `yellow` and `green` spawn nothing. `reviewer` and `test` write no `errors.yaml`: the script writes the entries, brainstorm writes the analysis and holds the counter.
 2. One `[main:implement]` fix-round spawn works from the round's `fix_list[]`, `closeout` re-run at its end.
 3. `[main:reviewer mode=independent]` `||` `[main:test]` over the fix, one message: the fix round's diff-only file and the previous independent review file for the reviewer (`refs/gates.md`, Final gate, steps 1-2), part (a) in full and part (b) per `refs/roles/test/retest-scope.md`.
 
@@ -23,7 +23,7 @@ Part (a) is always whole on the new build. Main thread passes `rerun_test_case_i
 ## What does not count
 
 - A user's `Request changes` at the final gate: a round with `source: user-final-gate`, fixed through the same cycle, at most once per plan and diff-only (`refs/gates.md`, Final gate, step 5).
-- A yellow round (only 🟡 left): it opens no fix round.
+- A yellow round (only 🟡 left): it opens no fix round and no brainstorm spawn.
 - A checkpoint fix round (build, check, fix, check, stop on an unexpectedly broken test): bounded by implement's three-fail rule.
 - Items a previous run deferred or blocked (`deferred_errors[]`, `accepted_partial` tests): priority input of a new run, a **new pass**, not a loop of the old plan.
 - A turn-cap resume (`refs/turn-budget.md`).

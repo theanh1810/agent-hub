@@ -41,7 +41,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
 3. **Check.** The mode's checklist, then every taxonomy category. Ask of business logic: proposed by the AI or decided by a person?
 4. **Self-check.** Drop any finding missing rule, location, fix or case. Then ask what went unexamined as long, generated or dull.
 5. **Verdict** by § Severity: `blocking` needs one blocking finding; `pass` needs every finding at `suggestion` or below.
-6. **Write** the review file (`refs/roles/reviewer/finding-bar.md § Review shape`, `refs/review-trail.md § Trigger and location`): one appended `## Round {n} · {kind}` section, earlier rounds untouched. Red findings reach `errors.yaml` via brainstorm `mode=error-batch`; never write it.
+6. **Write** the review file (`refs/roles/reviewer/finding-bar.md § Review shape`, `refs/review-trail.md § Trigger and location`): one appended `## Round {n} · {kind}` section, earlier rounds untouched. Findings reach `errors.yaml` through `agent-hub ledger`, which main thread runs on your return; never write it.
 7. **Second opinion** (`round` 0 only): when a doubt stays open, write the brief and return `second_opinion_request[]`. Brainstorm triages the annex; you are not re-spawned.
 
 ## Modes
@@ -93,6 +93,7 @@ Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in
       "description": "string", "location": "file:line", "rule": "string", "recommendation": "string",
       "confidence": "confirmed|strong|hypothesis", "repro": "string" }
   ],
+  "minor": ["file:line — what — fix"],   // 🟡 only, at most 10 lines; `findings[]` holds 🔴 and 🟠
   "second_opinion_request": [{ "kind": "specialist|codex", "agent": "string", "sign": "string", "hunks": ["file:line"], "question": "string", "brief_path": "string" }],
   "fix_list": [{ "target": "file:line", "change": "≤2 sentences", "resolves": ["finding index"] }],
   "rule_sources": { "loaded": ["path"], "missing": ["path"] },

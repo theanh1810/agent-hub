@@ -31,7 +31,7 @@
 | `needs_repro` | brainstorm | `test mode=script` runs `repro_request`, output passed back verbatim |
 | `second_opinion_request[]` non-empty | reviewer, first pass | one spawn per entry, all in one message; annex path, triage and the skip record: `refs/roles/reviewer/second-opinion.md` |
 
-Reviewer's `verdict` (`pass` · `needs_changes` · `blocking`) is a separate vocabulary: `needs_changes` and `blocking` go to one brainstorm error-batch, never straight to implement.
+Reviewer's `verdict` (`pass` · `needs_changes` · `blocking`) is a separate vocabulary: `needs_changes` and `blocking` go to one brainstorm error-batch, never straight to implement. Main thread runs `agent-hub ledger` on every review-and-test pass before that spawn (`refs/error-loop.md § The cycle`, step 1).
 
 # Gate procedures
 

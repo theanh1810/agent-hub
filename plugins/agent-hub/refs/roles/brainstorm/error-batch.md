@@ -5,7 +5,7 @@
 
 ---
 
-Errors are handled as one batch: every error of a pass is recorded first, then analysed, then fixed, then reviewed and tested again as a whole. Brainstorm records the round and analyses it in one pass. An approved plan is never amended: `errors.yaml` is the fix contract.
+Errors are handled as one batch: every error of a pass is recorded first, then analysed, then fixed, then reviewed and tested again as a whole. `agent-hub ledger` records the round and brainstorm analyses a red one. An approved plan is never amended: `errors.yaml` is the fix contract.
 
 ## Inputs
 
@@ -23,7 +23,7 @@ Errors are handled as one batch: every error of a pass is recorded first, then a
 ## Procedure
 
 1. **Read** only the files the inputs name and the `errors.yaml` being written; a second-opinion result (`reviews/annex-<n>.md`, passed in `review_paths[]` beside the review) enters triage like any other finding: the same recording, grouping and verification, the same bar; never a source file beyond the `files[]` a fix entry must name, the plan body or the diff.
-2. **Record one round** (brainstorm is the only writer of `errors.yaml` rounds, `refs/closeout.md` § Who writes it, and when) in `{plan_dir}/errors.yaml`, or `docs/errors/{session_id}.yaml`. Every red finding and case goes in verbatim, never translated or compressed (`rules/core.md` § Handoff contract; `skills/context-compression/SKILL.md` § Hard rules):
+2. **Read the recorded round.** `agent-hub ledger` wrote this round's entries before the spawn (`refs/error-loop.md § The cycle`, step 1); brainstorm adds only `analysis`, `user_decisions`, `closed_in` and `meta`, and writes an entry itself, in the shape below, only for a source the script does not read (`user-final-gate`, `checkpoint`, `plan-gap`). The file is `{plan_dir}/errors.yaml`, or `docs/errors/{session_id}.yaml`. Every red finding and case goes in verbatim, never translated or compressed (`rules/core.md` § Handoff contract; `skills/context-compression/SKILL.md` § Hard rules):
 
    ```yaml
    errors:
@@ -47,7 +47,7 @@ Errors are handled as one batch: every error of a pass is recorded first, then a
 
    `severity` maps from the source: a reviewer `blocking`, `warning` or `suggestion`, and 🔴, 🟠 or 🟡, become `critical`, `major` or `minor`; a failed planned case is `major`, `critical` when its failure doc names a crash, data loss, security hole or access block; a `test-explore` case takes the severity test gave it; a fidelity finding, a `checkpoint` red line and a `user-final-gate` entry are `major`; an untagged finding is `major`.
 
-   A pass that follows a fix round is always recorded, a clean one as a round with `entries: []` and `verdict: green`. Each fix round's report states, per finding, the command run and its output; the re-review reads only the fix diff and marks each finding ADDRESSED or NOT ADDRESSED (obra fix-loop.md:33-48). Recording that pass, brainstorm adds `closed_in: <this round>` to each earlier entry a fix entry `resolves[]` when the re-review marks it ADDRESSED or its failed case now passes in test's report; a NOT ADDRESSED or still failing entry gets nothing, stays open and is named again in this round's `fix_list[].resolves[]`. `closed_in` is the only field brainstorm adds to an earlier round; every other byte of it stays.
+   A pass that follows a fix round is always recorded, a clean one as a round with `entries: []` and `verdict: green`. Each fix round's report states, per finding, the command run and its output; the re-review reads only the fix diff and marks each finding ADDRESSED or NOT ADDRESSED (obra fix-loop.md:33-48). On a red pass brainstorm adds `closed_in: <this round>` to each earlier entry a fix entry `resolves[]` when the re-review marks it ADDRESSED or its failed case now passes in test's report; a NOT ADDRESSED or still failing entry gets nothing, stays open and is named again in this round's `fix_list[].resolves[]`. `closed_in` is the only field brainstorm adds to an earlier round; every other byte of it stays. On a pass that is not red the script adds it instead (`--close-resolved`), to every open entry an earlier fix entry `resolves[]`.
 3. **Scan.** `agent-hub secret-scan <errors file>`. A hit is masked fully (no character of its value kept) and the file rescanned until exit 0.
 4. **Group** by root signature, one root cause per group (`refs/roles/brainstorm/modes.md` § Root cause), and carry over these rules:
    - A `minor` entry goes to `deferred_errors[]` as `{id, severity, source, location, reason, round}` (`id` is the entry's own id) and never into `fix_list[]`; only `critical` and `major` entries are grouped and fixed.

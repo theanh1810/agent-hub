@@ -34,7 +34,7 @@ BRAINSTORM is the only thinker before implement and the only plan writer: intake
 | `clarify-followup` | merge `user_answers[]`, resume at research |
 | `design-followup` | merge the designer's brief, resume at step 6 |
 | `plan-write` | after the pick (or at once with no approval), and after `Edit plan` |
-| `error-batch` | record and analyse one red round; triage every review finding and annex alike |
+| `error-batch` | analyse one red round the ledger recorded; triage every review finding and annex alike |
 | `spec-convert` | a project with `docs/specs/**` and no `openspec/specs/`: convert by hand (`refs/plan-lane.md`) |
 | `reverse-engineer`, `spec-debt`, `spec-init`, `spec-scope` | spec work, OpenSpec form (`rules/SDD.md`) |
 

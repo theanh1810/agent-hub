@@ -18,7 +18,7 @@ What a change touches (tables, columns, stored files, API fields, screens) is th
 
 ## Who writes it, and when
 
-A run's errors are recorded in batches by brainstorm (`mode=error-batch`, `refs/roles/brainstorm/error-batch.md`). A task's record is written by the agent that ran it (implement, devops, test or reviewer) the moment it finishes. A fix-round spawn appends to the record of the task its `fix_list` entry names; an entry naming no task goes to the commit body with its `errors.yaml` entry id.
+A run's errors are recorded in batches by `agent-hub ledger`, which main thread runs after each review-and-test pass (`refs/error-loop.md § The cycle`); brainstorm (`mode=error-batch`, `refs/roles/brainstorm/error-batch.md`) analyses a red round. A task's record is written by the agent that ran it (implement, devops, test or reviewer) the moment it finishes. A fix-round spawn appends to the record of the task its `fix_list` entry names; an entry naming no task goes to the commit body with its `errors.yaml` entry id.
 
 ## What every meaningful change answers
 
