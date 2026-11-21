@@ -16,7 +16,7 @@ Part (a) is always whole on the new build. Main thread passes `rerun_test_case_i
 
 ## The counter
 
-- `meta.error_loop_count` heads `{plan_dir}/errors.yaml` (or `docs/errors/{session_id}.yaml` with no plan): a YAML scalar before the rounds, 0 when absent, written only by brainstorm `mode=error-batch`. Main thread reads `meta:` (`cap_summary` included) and never writes it.
+- `meta.error_loop_count` heads `{plan_dir}/errors.yaml` (or `docs/errors/{session_id}.yaml` with no plan): a YAML scalar before the rounds, 0 when absent, changed only by brainstorm `mode=error-batch` (`agent-hub ledger` creates the file with it at 0). Main thread reads `meta:` (`cap_summary` included) and never writes it.
 - A different signature in a later round belongs to that round; a round counts as 1.
 - Resets only on the user's explicit "reset error loop".
 
