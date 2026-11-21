@@ -481,3 +481,4 @@ plugins/agent-hub/templates/gate/gate.sh	NEW	gate template, item 4	OPT
 plugins/agent-hub/refs/design-pitfalls.md	NEW	design pitfalls, item 5	OPT
 plugins/agent-hub/scripts/ledger-record.py	NEW	ledger script, item 6	OPT
 tests/scripts/test_ledger_record.py	NEW	ledger script tests, item 6	OPT
+docs/measure-startup-context.md	NEW	startup-context measurement recipe	OPT
