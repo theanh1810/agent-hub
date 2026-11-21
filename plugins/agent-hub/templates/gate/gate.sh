@@ -11,11 +11,14 @@ mkdir -p "$(dirname "$LOG")" && : > "$LOG"
 STEPS=0
 
 pin() {   # pin <label> <version CI pins> <command printing the local version>
-  local label="$1" want="$2" got
+  # The first dotted number of the output is compared part by part from the major on:
+  # pin 20 accepts v20.11.0 and rejects v18.20.1; pin 1.75.0 accepts only 1.75.0.
+  local label="$1" want="$2" got ver
   shift 2
   got="$("$@" 2>&1 | head -n 1)"
-  case "$got" in
-    *"$want"*) echo "pin  $label $want" ;;
+  ver="$(printf '%s\n' "$got" | grep -oE '[0-9]+(\.[0-9]+)*' | head -n 1)"
+  case "$ver" in
+    "$want"|"$want".*) echo "pin  $label $want" ;;
     *) echo "FAIL pin $label: CI pins $want, local is: $got"; exit 2 ;;
   esac
 }
