@@ -40,7 +40,7 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 
 ## `error-batch`
 
-Records and analyses one red round in one pass; `errors.yaml` is the fix contract. Triage of every review finding and every annex is the same pass. Inputs, entry shapes, counter and cap: `refs/roles/brainstorm/error-batch.md`. Returns `completed`, or `needs_user_input` on an out-of-plan fix.
+Analyses one red round that `agent-hub ledger` already recorded (`refs/error-loop.md § The cycle`, step 1); a yellow or green round spawns no brainstorm. It writes the analysis and the `fix_list[]` and holds the counter; `errors.yaml` is the fix contract. Triage of every 🔴 and 🟠 finding and every annex is the same pass; a long batch checkpoints as `refs/turn-budget.md` states. Inputs, entry shapes, counter and cap: `refs/roles/brainstorm/error-batch.md`. Returns `completed`, or `needs_user_input` on an out-of-plan fix.
 
 ## spec-convert
 
