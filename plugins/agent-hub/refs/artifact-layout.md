@@ -35,7 +35,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/reviews/annex-<n>.md` | main thread | a second opinion's result, beside `review.md` (`refs/gates.md`) |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/reviews/annex-<n>.md` | main thread | a second opinion's result of a run with no plan, beside its `independent.md` (`refs/gates.md`) |
 | `{plan_dir}/evidence/` | reviewer · test | only when images or logs must outlive the run: **at most 3 files** per task, only what a finding cites |
-| `.cm-tmp/{plan_id}/` | implement · devops · main thread | throwaway outputs of a run: the review packets built by `agent-hub review-packet` as closeout's last command, fetched server logs, the returns `agent-hub ledger` reads (`returns/`); swept by the `after_approve` spawn (§ The cleanup gate) |
+| `.cm-tmp/{plan_id}/` | implement · devops · main thread | throwaway outputs of a run: the review packets built by `agent-hub review-packet` as closeout's last command, fetched server logs, the returns `agent-hub ledger` reads (`returns/`; a run with no plan keeps the folder under its change id, `refs/gates.md`, the paragraph on reviewer's `verdict`); swept by the `after_approve` spawn (§ The cleanup gate) |
 | `openspec/glossary.md` (else `docs/glossary.md`) | brainstorm | the project's terms, one file, living |
 | `openspec/_debt.md` (else `docs/spec-debt.md`) | brainstorm · implement | spec debt, one file, living |
 | `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png` | test | the only test output that survives; updated only after a green run |

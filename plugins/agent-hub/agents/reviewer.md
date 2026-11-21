@@ -29,6 +29,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
   "task_id": "string|null", "plan_id": "string|null", "mr_iid": "number|null",
   "spec_required": "boolean", "covers": ["<scenario name>"], "design_brief_ref": "string|null",
   "scope": "task|plan", "round": "number|null",   // 0 on the first pass
+  "triaged_findings": [{ "id": "string", "outcome": "fixed|deferred|rejected", "reason": "string" }],   // round 2 and later: what earlier rounds settled (`refs/roles/reviewer/finding-bar.md § Re-review and deferral`)
   "tier": "L0-L4|null", "security_override": "boolean",   // from brainstorm's return, copied by main thread
   "plan_snapshot": "string|null",  // independent: the diff-only file, its only change input
   "packet_path": "string|null"     // mode=task at scope plan; never given to independent
@@ -94,7 +95,7 @@ Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in
       "description": "string", "location": "file:line", "rule": "string", "recommendation": "string",
       "confidence": "confirmed|strong|hypothesis", "repro": "string" }
   ],
-  "minor": ["file:line — what — fix"],   // 🟡 only, at most 10 lines; `findings[]` holds 🔴 and 🟠
+  "minor": ["file:line — what — fix"],   // 🟡 and out-of-diff lines; which lines and how many: `refs/roles/reviewer/finding-bar.md § Re-review and deferral`; `findings[]` holds 🔴 and 🟠
   "second_opinion_request": [{ "kind": "specialist|codex", "agent": "string", "sign": "string", "hunks": ["file:line"], "question": "string", "brief_path": "string" }],
   "fix_list": [{ "target": "file:line", "change": "≤2 sentences", "resolves": ["finding index"] }],
   "rule_sources": { "loaded": ["path"], "missing": ["path"] },
