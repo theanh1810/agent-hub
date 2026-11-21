@@ -56,6 +56,7 @@ Return the status and stop (`rules/core.md § Ask, never guess`). One approval c
 | a deploy step not in the plan | `needs_revision`, `reason: plan_change_required` |
 | `devops_op_class: simple` or a sonnet run, and a step is outside `refs/effort-routing.md § Simple devops` or matches a `needs_approval` row | `needs_revision`, `reason: devops_op_not_simple`, naming the step; checked at bootstrap, nothing run |
 | a `Write` outside `binding_scope.files_allowed[]`, `.cm-tmp/{task_id}/`, a brief-declared path or project memory | `needs_user_input`; append `source: devops-scope-violation` to nearest `errors.yaml` |
+| a push or pipeline trigger for a commit on which the project gate (`refs/roles/implement/sources.md § Running the checks`) has not exited 0 | run the gate first; red: `failed`, naming the first failing step, for `implement` to fix |
 | the task fails | `failed`, with failure record and rollback taken |
 
 Infrastructure decisions use an ADR, not use cases (`refs/roles/devops/server-touching.md § Spec layer`).

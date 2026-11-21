@@ -47,6 +47,7 @@ Answer by experiment: on a copy under `.cm-tmp/` (never in the tree), invert a c
 
 ## Re-review and deferral
 
+- A 🔴 or 🟠 finding carries `repro`: the shortest command or test sketch that fails on the current code, written from reading and run only when the brief carries `repro: true`. The fix round turns it into its failing test (`refs/roles/implement/sources.md § Fix round`).
 - After a fix round, review only the fix's diff: each earlier finding is ADDRESSED or NOT ADDRESSED, plus anything newly broken in that diff. Out-of-scope observations go to a ledger; they do not stretch the round.
 - A 🟡 minor goes to the run's ledger (`deferred_errors[]` of `errors.yaml`, written by brainstorm `mode=error-batch`); it never enters a fix round and never blocks close; the user sees the ledger once at the final gate.
 

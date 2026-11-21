@@ -477,3 +477,5 @@ tools/upstream/zhaoxuya520-reverse-skill/LICENSE	NEW	WP-D pinned upstream / attr
 tools/upstream/zhaoxuya520-reverse-skill/skills/apk-reverse/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/v2-dropped.tsv	NEW	this build	A
 tools/v2-manifest.tsv	NEW	this build	A
+plugins/agent-hub/templates/gate/gate.sh	NEW	gate template, item 4	OPT
+plugins/agent-hub/refs/design-pitfalls.md	NEW	design pitfalls, item 5	OPT
