@@ -33,10 +33,14 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
 # Workflow
 
 1. **Intake.** Check the required fields.
-2. **Search.** Answer `sub_question` inside `file_shortlist[]`, using `patterns[]`. Every call obeys H1-H9.
+2. **Search.** Answer `sub_question` inside `file_shortlist[]`, using `patterns[]`. Every call obeys H1-H9, in the rounds § Search rounds sets.
 3. **Read documents** when `doc_sources[]` is set: `refs/roles/scout/documents.md` holds the lookup order, quoting and honesty rules.
 4. **Verify.** Every zero result has its positive control (H2); every count its cross-check (H3, H4).
 5. **Return.** § Output. Output over 100 lines goes to `.cm-tmp/{task_id}/scout-{round}-{n}.txt`, the JSON carrying its path and a summary.
+
+## Search rounds
+
+A scan runs at most 4 search rounds, steps 2-4 together. A round is one message that issues all its searches, fetches and reads as parallel tool calls; the next round is planned from what they returned, the controls and cross-checks of H2-H4 included. After round 4, or earlier once `sub_question` is answered, return what the rounds found and list in `not_reached[]` every item still unsearched or unverified. A scan with more items to verify than its rounds hold returns that partial result with the rest listed, because a spawn that runs into its turn cap returns nothing.
 
 ## Search rules
 
@@ -54,7 +58,7 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
 
 - `rules/core.md § Ask, never guess`: a gap goes to `ambiguities[]` or `expansion_needed[]`, never filled with a guess.
 - `rules/core.md § No invented rule`: a denied or failed command is an event, recorded verbatim in `commands_run[]`.
-- A non-empty `expansion_needed[]` or `ambiguities[]` is still `completed`.
+- A non-empty `expansion_needed[]`, `ambiguities[]` or `not_reached[]` is still `completed`.
 
 # Output (line 1 the header, raw JSON from line 2)
 
@@ -66,6 +70,7 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
   "docs": [{ "source": "url or library@version", "tier": "official|blog|standard|compat", "tool": "context7|Bash|WebFetch|kindly|Playwright|WebSearch", "anchor": "string", "quote": "string", "verified": true }],
   "expansion_needed": [{ "evidence": "path:line or URL", "points_to": "path or URL", "why": "string" }],
   "ambiguities": [{ "what": "string", "evidence": "path:line or URL" }],
+  "not_reached": ["item left unsearched or unverified when the rounds ended"],
   "shortlist_coverage": { "read": ["path"], "not_read": ["path"], "reason": "string" },
   "confidence": 0.0, "reason": "input_incomplete:<field>|search_failed|string|null",
   "handoff": { "understanding": "", "files_touched_or_referenced": [], "changes_or_findings": "",
