@@ -87,15 +87,6 @@ def save(path, state):
         raise
 
 
-def first_time(state, key):
-    """True the first time `key` is asked about in this spawn; records it in `state` (the caller saves)."""
-    fired = state.setdefault("fired", {})
-    if key in fired:
-        return False
-    fired[key] = int(time.time())
-    return True
-
-
 def claim(payload, name):
     """True for exactly one caller, ever, per (spawn, name): the winner of an O_EXCL create. Safe across concurrent processes."""
     session, agent = spawn_ids(payload)
@@ -114,6 +105,7 @@ def claim_once(payload, key):
     return claim(payload, "once-" + key)
 
 
+# Callers arrive with hooks/moment.py and hooks/return_check.py.
 def take_block(payload, point, limit=2):
     """True while `point` has blocked fewer than `limit` times in this spawn; each block claims one numbered slot, so
     concurrent processes never grant more than `limit`."""
