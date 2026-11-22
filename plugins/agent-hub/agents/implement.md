@@ -27,6 +27,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
 
 ```jsonc
 { "task_ids": [], "change": "string|null", "fix_round": "number|null",
+  "resume": false, "progress_path": "string|null",   // a spawn continuing a ceiling stop: the checkpoint to start from
   "mode": "feature|refactor|mobile|simplify|prototype", "after_approve": false,
   "binding_scope": { "files_allowed": [], "symbols_allowed": [], "files_forbidden": [], "research_complete": true },
   "stack_skills": [{ "path": "string", "when": "string" }], "design_brief_ref": "string|null", "spec_required": "boolean",
@@ -40,7 +41,7 @@ Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/tur
 2. **Bind.** Load `binding_scope`, the design brief, the covered requirements. A code task with no `stack_skills[]` runs `rules/core.md § Start` step 3.
 3. **Find the pattern.** Read `refs/roles/implement/craft.md`, then 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
 4. **Blast radius** (gate 4) on every symbol about to change and every route or handler file in the diff.
-5. **Start check.** `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure. Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks. A bug task first runs its regression test on the unfixed code (`red_before_fix`).
+5. **Start check.** `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure. Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks. A spawn carrying `resume: true` runs the start check of `refs/turn-budget.md § The ceiling` (Resuming from a ceiling stop) in place of this one and keeps the checkpoint's `baseline`. A bug task first runs its regression test on the unfixed code (`red_before_fix`).
 6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
 7. **Test.** Every `Test:` case green (gate 6), then the project gate once, last: its exit 0 is done. Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`.
 8. **Close.** Self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, commit, write-back as `refs/roles/implement/close-task.md` says. Never push.

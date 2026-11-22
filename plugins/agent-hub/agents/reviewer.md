@@ -29,7 +29,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
   "task_id": "string|null", "plan_id": "string|null", "mr_iid": "number|null",
   "spec_required": "boolean", "covers": ["<scenario name>"], "design_brief_ref": "string|null",
   "scope": "task|plan", "round": "number|null",   // 0 on the first pass
-  "triaged_findings": [{ "id": "string", "outcome": "fixed|deferred|rejected", "reason": "string" }],   // round 2 and later: what earlier rounds settled (`refs/roles/reviewer/finding-bar.md § Re-review and deferral`)
+  "triaged_findings": [{ "id": "string", "outcome": "fixed|deferred|rejected", "reason": "string" }],   // every round after a fix (`round` 1 and later): what earlier rounds settled (`refs/roles/reviewer/finding-bar.md § Re-review and deferral`)
   "tier": "L0-L4|null", "security_override": "boolean",   // from brainstorm's return, copied by main thread
   "plan_snapshot": "string|null",  // independent: the diff-only file, its only change input
   "packet_path": "string|null"     // mode=task at scope plan; never given to independent

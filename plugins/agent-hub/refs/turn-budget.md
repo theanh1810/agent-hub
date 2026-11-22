@@ -26,12 +26,12 @@ progress:
   done: [string]       # finished and written, by id where one exists
   remaining: [string]
   segment: 1
-  baseline: string     # the commit the run started from; written by segment 1 and copied unchanged by every resume
+  baseline: {head: string, dirty_paths: [string]}   # the restore point of the run, the shape `agents/implement.md` returns as `extra.baseline`; written by segment 1 and copied unchanged by every resume
   tree:                # the working tree as this checkpoint leaves it
     head: string
     dirty_paths: [string]
-    state: clean       # clean | mid_edit | tests_red
-    red_tests: [string]   # the tests red at this point, by name; empty unless state is tests_red
+    state: clean       # clean | mid_edit | tests_red (a tree both mid-edit and red is mid_edit)
+    red_tests: [string]   # every test red at this point, by name, whatever `state` is; empty only when none is red
   constraints: [string]   # the task's limits, copied verbatim from the brief (a forbidden tool or command, a file not to touch)
   commands: [{cmd: string, exit: 0, evidence_path: string}]   # run in this segment; a resume repeats none that exited 0 unless the tree changed since
   pending_commands: [string]   # still to run, in order, runnable as written
@@ -46,13 +46,13 @@ A resumed agent reads its checkpoint, skips `done`, starts at the first `remaini
 A spawn counts its tool calls from its first one. The count is the trigger it can observe; context size it cannot, so the harness guards that (§ The context backstop). Every call re-reads the whole context, so the calls past the ceiling cost the most.
 
 - **Soft stop, 25 tool calls.** The agent finishes the unit it is in (implement: the task, to its commit; test: the case; reviewer: the round section; any other agent: the phase) and stops before starting the next one.
-- **Hard stop, 40 tool calls.** The agent stops where it is, makes no further edit and records in `tree` what it leaves (`mid_edit`, `tests_red` with `red_tests[]`).
+- **Hard stop, 40 tool calls.** The agent stops where it is, makes no further edit and records in `tree` what it leaves (its `state`, and `red_tests[]` whenever a test is red).
 
 Two steps because a task that needs about 30 calls would never finish under one flat stop at 25, and `done`, counted per task id, would never grow.
 
 At either stop the agent rewrites its checkpoint with every key filled and returns `status: in_progress` with `progress_path`, `reason` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`). A ceiling stop runs no gate: the gate of `refs/roles/implement/sources.md § Running the checks` runs only in the spawn that empties `remaining`.
 
-Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. Ceiling stops stay outside the resume count of § Main thread on a cap; a segment that ends with `done` not grown and `next_step` unchanged is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
+Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. A ceiling stop whose segment grew `done` stays outside the resume count of § Main thread on a cap; a hard stop that left `done` unchanged counts as one resume there, which bounds the hard-stop segments one task can take. A segment that ends with `done` not grown and `next_step` unchanged is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
 
 **Resuming from a ceiling stop.**
 - The start check compares the tree with the checkpoint's `tree` in place of a clean tree: the same `head` and `dirty_paths[]` is the expected start, and a test named in `red_tests[]` is expected red. Any other dirty path, moved head or red test is `needs_user_input`.
