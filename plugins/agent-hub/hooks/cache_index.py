@@ -13,13 +13,11 @@ if sys.version_info < (3, 11):  # the doctor hook reports it; stay silent here
     sys.exit(0)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import _common  # noqa: E402
-import _state  # noqa: E402
 
 AT_START = ("scout", "brainstorm")   # these get the index when they start, before any call
 
 
-def load_cache_module():
+def load_cache_module(_common):
     path = _common.plugin_root() / "scripts" / "research-cache.py"
     spec = importlib.util.spec_from_file_location("research_cache", path)
     module = importlib.util.module_from_spec(spec)
@@ -28,6 +26,9 @@ def load_cache_module():
 
 
 def main(argv):
+    import _common  # inside the guarded call: a broken install must end in silence, not a traceback
+    import _state
+    _common.utf8_stdio()
     event = argv[0] if argv else ""
     payload = _common.read_stdin_json()
     if event not in ("SubagentStart", "PreToolUse") or _state.switched_off():
@@ -35,25 +36,21 @@ def main(argv):
     role = _state.agent_role(payload)
     if (event == "SubagentStart") != (role in AT_START):
         return
-    cache = load_cache_module()
+    cache = load_cache_module(_common)
     root = cache.cache_dir()
     if not cache.is_real_dir(root):
         return
-    text = cache.serve_text(root, cache.today())
+    text = cache.serve_text(root, cache.today(), event == "SubagentStart" and role == "scout")
     if not text:
         return
     if event == "PreToolUse":
-        path = _state.state_file(payload)
-        state = _state.load(path)
-        if not _state.first_time(state, "research-cache"):
+        if not _state.claim_once(payload, "research-cache"):
             return
-        _state.save(path, state)
         _state.prune_sometimes()
     _common.emit(event, text)
 
 
 if __name__ == "__main__":
-    _common.utf8_stdio()
     try:
         main(sys.argv[1:])
     except Exception:

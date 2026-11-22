@@ -29,16 +29,6 @@ def blocks_off():
     return os.environ.get("AGENT_HUB_BLOCKS", "").strip() == "0" or (_common.option_env("hook_blocks", "on") or "").lower() == "off"
 
 
-def take_block(state, point, limit=2):
-    """True while `point` has blocked fewer than `limit` times in this spawn; counts the block in `state` (the caller saves)."""
-    blocks = state.setdefault("blocks", {})
-    used = blocks.get(point, 0)
-    if not isinstance(used, int) or used >= limit:
-        return False
-    blocks[point] = used + 1
-    return True
-
-
 def spawn_ids(payload):
     """(session id, agent id) of a hook payload; the main thread's agent id is `main`. ValueError when unusable."""
     session, agent = payload.get("session_id"), payload.get("agent_id", MAIN_AGENT)
@@ -104,6 +94,30 @@ def first_time(state, key):
         return False
     fired[key] = int(time.time())
     return True
+
+
+def claim(payload, name):
+    """True for exactly one caller, ever, per (spawn, name): the winner of an O_EXCL create. Safe across concurrent processes."""
+    session, agent = spawn_ids(payload)
+    if not SAFE_ID.fullmatch(name):
+        raise ValueError("no usable claim name")
+    path = os.path.join(state_dir(), "%s.%s.%s" % (session, agent, name))
+    try:
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600))
+    except FileExistsError:
+        return False
+    return True
+
+
+def claim_once(payload, key):
+    """True the first time `key` is asked about in this spawn, for one process only."""
+    return claim(payload, "once-" + key)
+
+
+def take_block(payload, point, limit=2):
+    """True while `point` has blocked fewer than `limit` times in this spawn; each block claims one numbered slot, so
+    concurrent processes never grant more than `limit`."""
+    return any(claim(payload, "block-%s-%d" % (point, slot)) for slot in range(limit))
 
 
 def prune_sometimes(path=None):
