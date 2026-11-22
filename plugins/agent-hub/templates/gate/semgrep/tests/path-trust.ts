@@ -1,5 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
+import { readFileSync } from "fs";
+import { readFile } from "fs/promises";
 
 const BASE = path.resolve("data");
 
@@ -22,4 +24,35 @@ export function cleanResolved(req: { query: { file: string } }): string {
   }
   // ok: agent-hub-path-trust-js
   return fs.readFileSync(target, "utf8");
+}
+
+export function flaggedNamedImport(req: { query: { file: string } }): Buffer {
+  // ruleid: agent-hub-path-trust-js
+  return readFileSync(req.query.file);
+}
+
+export async function flaggedPromisesImport(req: { params: { file: string } }): Promise<Buffer> {
+  // ruleid: agent-hub-path-trust-js
+  return readFile(req.params.file);
+}
+
+export function flaggedCopyTarget(req: { body: { dest: string } }): void {
+  // ruleid: agent-hub-path-trust-js
+  fs.copyFileSync(path.join(BASE, "a.json"), req.body.dest);
+}
+
+export function cleanDataArgument(req: { body: { content: string } }): void {
+  // ok: agent-hub-path-trust-js
+  fs.writeFileSync(path.join(BASE, "out.json"), req.body.content);
+}
+
+export async function cleanPromisesResolved(req: { params: { file: string } }): Promise<Buffer> {
+  const target = path.resolve(BASE, req.params.file);
+  if (!target.startsWith(BASE + path.sep)) {
+    throw new Error("outside base");
+  }
+  // ok: agent-hub-path-trust-js
+  fs.copyFileSync(path.join(BASE, "a.json"), target);
+  // ok: agent-hub-path-trust-js
+  return readFile(target);
 }

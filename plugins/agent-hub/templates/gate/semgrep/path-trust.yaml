@@ -1,8 +1,10 @@
 # agent-hub path-trust rules, run by the gate's `paths` step (templates/gate/gate.sh) with Semgrep CE.
 # Class: a file path taken from input (argv, environment, request, parsed JSON) reaches a filesystem
 # call without being resolved and checked against a base directory.
-# Limits, accepted: taint is intraprocedural (a flow through another function is not followed), and a
-# check is credited when it is called on the resolved value, whatever the branch does with its answer.
+# Limits, accepted: taint is intraprocedural (a flow through another function is not followed); a check
+# is credited when it is called on the resolved value, whatever the branch does with its answer and
+# whatever its argument is (`startsWith` with no trailing separator, `relative_to` against any base);
+# a filesystem call not listed as a sink below is not checked.
 # Silence one line only with `# nosemgrep: <rule-id> - <reason>`; the reviewer reads every such line.
 # Fixtures: tests/path-trust.py and tests/path-trust.ts; `semgrep --test --metrics off --config <this dir> <this dir>/tests` exits 0.
 rules:
@@ -34,14 +36,19 @@ rules:
               - pattern: os.replace($S, $P, ...)
               - pattern: os.remove($P, ...)
               - pattern: os.unlink($P, ...)
+              - pattern: os.mkdir($P, ...)
+              - pattern: os.makedirs($P, ...)
               - pattern: shutil.$F($P, ...)
               - pattern: shutil.$F($S, $P, ...)
               - pattern: $P.write_text(...)
               - pattern: $P.write_bytes(...)
+              - pattern: $P.read_text(...)
+              - pattern: $P.read_bytes(...)
+              - pattern: $P.mkdir(...)
               - pattern: $P.open(...)
               - pattern: $P.unlink(...)
               - pattern: $P.rename(...)
-              - pattern: $P.replace(...)
+              - pattern: $P.replace($T)
           - focus-metavariable: $P
     pattern-sanitizers:
       - by-side-effect: true
@@ -72,11 +79,22 @@ rules:
       - patterns:
           - pattern-either:
               - pattern: fs.$F($P, ...)
-              - pattern: fs.$F($S, $P, ...)
               - pattern: fs.promises.$F($P, ...)
-              - pattern: fs.promises.$F($S, $P, ...)
               - pattern: fsp.$F($P, ...)
+              - patterns:
+                  - pattern-inside: |
+                      import { $F } from "fs/promises";
+                      ...
+                  - pattern: $F($P, ...)
+          - focus-metavariable: $P
+      - patterns:
+          - pattern-either:
+              - pattern: fs.$F($S, $P, ...)
+              - pattern: fs.promises.$F($S, $P, ...)
               - pattern: fsp.$F($S, $P, ...)
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(rename|copyFile|cp|symlink|link)(Sync)?$
           - focus-metavariable: $P
     pattern-sanitizers:
       - by-side-effect: true

@@ -58,7 +58,12 @@ step_opt() {  # step_opt <name> <tool> <command...>: as step, but with <tool> no
 # step fmt   cargo fmt --all -- --check
 # step lint  cargo clippy --all-targets -- -D warnings
 # step types pnpm exec tsc --noEmit
-# step_opt paths semgrep semgrep scan --metrics off --error --config scripts/semgrep <changed source paths>
+# `paths`: changed and untracked source files against the merge base with the target branch (EDIT origin/main),
+# the rule folder and its fixtures excluded; no such file runs no `paths` step. A path holding a space is not supported.
+# SRC=('*.py' '*.js' '*.jsx' '*.ts' '*.tsx' ':(exclude)scripts/semgrep')
+# PATHS_BASE=$(git merge-base HEAD origin/main) || { echo "FAIL paths: no merge base with origin/main"; exit 1; }
+# CHANGED=$({ git diff --name-only --diff-filter=d "$PATHS_BASE" -- "${SRC[@]}"; git ls-files --others --exclude-standard -- "${SRC[@]}"; } | sort -u)
+# if [ -n "$CHANGED" ]; then step_opt paths semgrep semgrep scan --metrics off --error --config scripts/semgrep $CHANGED; fi
 # step test  pnpm test
 
 if [ "$STEPS" -eq 0 ]; then echo "FAIL gate has no step: fill the EDIT lines from the CI file"; exit 1; fi

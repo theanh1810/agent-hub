@@ -40,3 +40,41 @@ def clean_is_relative_to(raw):
         raise ValueError("outside base")
     # ok: agent-hub-path-trust-python
     target.write_text("x")
+
+
+def flagged_reads_and_dirs():
+    target = Path(sys.argv[1])
+    # ruleid: agent-hub-path-trust-python
+    target.read_text()
+    # ruleid: agent-hub-path-trust-python
+    target.read_bytes()
+    # ruleid: agent-hub-path-trust-python
+    target.mkdir()
+    # ruleid: agent-hub-path-trust-python
+    os.makedirs(sys.argv[1])
+    # ruleid: agent-hub-path-trust-python
+    os.mkdir(sys.argv[1])
+    # ruleid: agent-hub-path-trust-python
+    target.replace(BASE / "kept")
+
+
+def clean_reads_and_dirs():
+    target = (BASE / sys.argv[1]).resolve()
+    target.relative_to(BASE)
+    # ok: agent-hub-path-trust-python
+    target.read_text()
+    # ok: agent-hub-path-trust-python
+    target.read_bytes()
+    # ok: agent-hub-path-trust-python
+    target.mkdir()
+    # ok: agent-hub-path-trust-python
+    os.makedirs(target)
+    # ok: agent-hub-path-trust-python
+    os.mkdir(target)
+    # ok: agent-hub-path-trust-python
+    target.replace(BASE / "kept")
+
+
+def clean_str_replace():
+    # ok: agent-hub-path-trust-python
+    return os.environ.get("PATHS", "").replace(":", ",")
