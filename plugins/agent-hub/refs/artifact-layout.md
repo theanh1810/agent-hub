@@ -21,7 +21,7 @@ Artifacts live at the **workspace root**, one level above the code: `{workspace_
 
 ## Where writing is allowed
 
-Every path below resolves from `{workspace_root}` (§ Where the workspace root is) unless the row names another root. The seven that do not (two of them, `openspec/glossary.md` and `openspec/_debt.md`, resolve from the repo `openspec/` root): `docs/CODE-STYLE.md` belongs to the sub-repo it describes, `docs/design-library/` is pinned globally under `~/.claude/`, `~/.claude/logs/` holds the fleet's machine-wide logs, `templates/thresholds/` holds the master threshold file (global, one copy for every project), and `~/.claude-backups/` sits outside every workspace root on purpose (§ Ephemeral output).
+Every path below resolves from `{workspace_root}` (§ Where the workspace root is) unless the row names another root. The eight that do not (two of them, `openspec/glossary.md` and `openspec/_debt.md`, resolve from the repo `openspec/` root): `docs/CODE-STYLE.md` belongs to the sub-repo it describes, `docs/design-library/` is pinned globally under `~/.claude/`, `~/.claude/logs/` holds the fleet's machine-wide logs, `templates/thresholds/` holds the master threshold file (global, one copy for every project), `~/.claude-backups/` sits outside every workspace root on purpose (§ Ephemeral output), and `<Claude config dir>/research-cache/` is global like the logs.
 
 | Path | Who | Lifetime |
 |---|---|---|
@@ -60,6 +60,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `docs/thresholds.yaml` | implement | the project copy of the master: written at closeout when absent, each approved group stamped (`refs/thresholds.md`); with the workspace, edited in place |
 | `.cm-tmp/{task_id}/` | any | **ephemeral**: deleted when the task closes, swept by the `after_approve` spawn |
 | `~/.claude-backups/{plan_id}/{task_id}/` | any | **global, outside every workspace root**; the pre-edit copy and the review packet's no-git base, deleted by the `after_approve` spawn (L1: at its closeout); a fix round's copies of its `fix_list[].files[]` are `~/.claude-backups/{plan_id}/fix-r{round}/` |
+| `<Claude config dir>/research-cache/` | scout (`pending/<slug>.md` only); main thread, via `agent-hub cache promote` | **global, outside every workspace root**; living: an entry stays until it is archived (`refs/research-cache.md`) |
 
 Anything outside this table is not created unless the user named it. A decision record is 1-3 sentences and exists only when the decision is hard to reverse, surprising without its context, and a real trade-off. Template and numbering: `refs/rule-authoring.md` § ADRs.
 
