@@ -94,3 +94,15 @@ def clean_rename_destination():
     Path(BASE / "a").replace(dest)
     # ok: agent-hub-path-trust-python
     Path(BASE / "a").rename(dest)
+
+
+def clean_dataframe_rename(frame):
+    mapping = json.loads(sys.argv[1])
+    # ok: agent-hub-path-trust-python
+    return frame.rename(mapping)
+
+
+def flagged_rename_destination_of_a_path_variable():
+    source = BASE / "a"
+    # ruleid: agent-hub-path-trust-python
+    source.rename(os.environ["DEST"])

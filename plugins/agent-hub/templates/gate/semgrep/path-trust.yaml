@@ -49,7 +49,21 @@ rules:
               - pattern: $P.unlink(...)
               - pattern: $P.rename(...)
               - pattern: $P.replace($T)
-              - pattern: $X.rename($P)
+              - patterns:
+                  - pattern: $X.rename($P)
+                  - pattern-either:
+                      - pattern: Path(...).rename($P)
+                      - pattern: pathlib.Path(...).rename($P)
+                      - pattern: ($A / $B).rename($P)
+                      - pattern-inside: |
+                          $X = Path(...)
+                          ...
+                      - pattern-inside: |
+                          $X = pathlib.Path(...)
+                          ...
+                      - pattern-inside: |
+                          $X = $A / $B
+                          ...
               - pattern: $X.replace($P)
           - focus-metavariable: $P
     pattern-sanitizers:
