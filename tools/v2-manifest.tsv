@@ -488,3 +488,4 @@ plugins/agent-hub/templates/gate/semgrep/path-trust.yaml	NEW	path-trust rules, o
 plugins/agent-hub/templates/gate/semgrep/tests/path-trust.py	NEW	path-trust rule fixture, opt-structure B3	OPT
 plugins/agent-hub/templates/gate/semgrep/tests/path-trust.ts	NEW	path-trust rule fixture, opt-structure B3	OPT
 tests/scripts/test_gate_template.py	NEW	gate template tests, opt-structure B3	OPT
+plugins/agent-hub/hooks/_state.py	NEW	per-spawn hook state, rule-delivery	OPT
