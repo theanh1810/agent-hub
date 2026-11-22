@@ -17,11 +17,12 @@ text or tool input. A line that is not JSON, not an assistant message or has no 
 stdout: the table, or with --json one JSON object {"groups", "total", "top_rewrites"}; status on stderr.
 
 Exit 0 report printed (or self-test passed) · 1 self-test failed · 2 usage error, or a path that is not an
-existing file or directory.
+existing regular file or directory (a FIFO, a device and `/` are refused).
 """
 import argparse
 import json
 import re
+import stat
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -43,26 +44,51 @@ def number(value):
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
-def read_calls(path):
-    """The model calls of one transcript in time order: [{at, write, write_5m, write_1h, read}]."""
-    calls, by_id = [], {}
+def is_regular(path):
+    """True for a regular file, after following a symlink: a FIFO or device would block a read forever."""
     try:
-        text = path.read_text(encoding='utf-8', errors='replace')
+        return stat.S_ISREG(path.stat().st_mode)
     except OSError:
-        return calls
-    for line in text.splitlines():
+        return False
+
+
+def parse_stamp(text):
+    """A timestamp as an aware datetime; a trailing `Z` is `+00:00` because Python below 3.11 rejects `Z`."""
+    if text.endswith('Z'):
+        text = text[:-1] + '+00:00'
+    at = datetime.fromisoformat(text)
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+
+
+def parse_lines(handle):
+    """(message, usage, at) of each assistant line of an open transcript, read line by line."""
+    for line in handle:
         try:
             entry = json.loads(line)
             message = entry['message']
             usage = message['usage']
             if entry['type'] != 'assistant' or message.get('model') == SYNTHETIC_MODEL:
                 continue
-            at = datetime.fromisoformat(entry['timestamp'])
-            split = usage.get('cache_creation')
+            at = parse_stamp(entry['timestamp'])
+            if not isinstance(usage, dict):
+                continue
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
-        if at.tzinfo is None:
-            at = at.replace(tzinfo=timezone.utc)
+        yield message, usage, at
+
+
+def read_calls(path):
+    """The model calls of one transcript in time order: [{at, write, write_5m, write_1h, read}]."""
+    calls, by_id = [], {}
+    if not is_regular(path):
+        return calls
+    try:
+        with path.open(encoding='utf-8', errors='replace') as handle:
+            parsed = list(parse_lines(handle))
+    except OSError:
+        return calls
+    for message, usage, at in parsed:
+        split = usage.get('cache_creation')
         split = split if isinstance(split, dict) else {}
         call = {'at': at, 'write': number(usage.get('cache_creation_input_tokens')),
                 'write_5m': number(split.get('ephemeral_5m_input_tokens')),
@@ -87,6 +113,18 @@ def agent_type(transcript):
     except (OSError, ValueError, KeyError, TypeError):
         return UNKNOWN
     return name if isinstance(name, str) and AGENT_TYPE.fullmatch(name) else UNKNOWN
+
+
+def is_subagent_transcript(path):
+    return path.name.startswith('agent-') and path.suffix == '.jsonl'
+
+
+def direct_label(transcript):
+    """A subagent transcript given on its own: its meta file's agent type, else its file name."""
+    label = agent_type(transcript)
+    if label != UNKNOWN:
+        return label
+    return transcript.stem if AGENT_TYPE.fullmatch(transcript.stem) else UNKNOWN
 
 
 def session_files(target):
@@ -128,11 +166,14 @@ def add_stream(group, name, calls, rewrites):
 
 
 def build(target):
-    transcript, session_dir = session_files(target)
-    streams = [(MAIN, transcript)] if transcript else []
-    agents = session_dir / 'subagents'
-    if agents.is_dir():
-        streams += [(agent_type(p), p) for p in sorted(agents.glob('agent-*.jsonl'))]
+    if target.is_file() and is_subagent_transcript(target):
+        streams = [(direct_label(target), target)]
+    else:
+        transcript, session_dir = session_files(target)
+        streams = [(MAIN, transcript)] if transcript else []
+        agents = session_dir / 'subagents'
+        if agents.is_dir():
+            streams += [(agent_type(p), p) for p in sorted(agents.glob('agent-*.jsonl')) if is_regular(p)]
     groups, rewrites = {}, []
     for name, path in streams:
         add_stream(groups.setdefault(name, new_group()), name, read_calls(path), rewrites)
@@ -216,8 +257,8 @@ def main(argv=None):
         ap.print_usage(sys.stderr)
         return 2
     target = Path(a.session).expanduser().resolve()
-    if not target.exists():
-        print('idle-report: not an existing file or directory', file=sys.stderr)
+    if not target.name or not (target.is_dir() or is_regular(target)):
+        print('idle-report: not an existing regular file or directory', file=sys.stderr)
         return 2
     report = build(target)
     print(json.dumps(report) if a.json else render(report))

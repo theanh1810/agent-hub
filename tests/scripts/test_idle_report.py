@@ -2,10 +2,12 @@
 import importlib.machinery
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,7 +17,7 @@ PRIVATE = 'PRIVATE-TEXT-never-printed'
 
 
 def run(*args):
-    return subprocess.run([sys.executable, '-B', '-I', str(SCRIPT), *map(str, args)], capture_output=True, text=True)
+    return subprocess.run([sys.executable, '-B', '-I', str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=20)
 
 
 def call(message_id, stamp, write=0, read=0, m5=None, h1=0, model='claude-test'):
@@ -127,6 +129,52 @@ class IdleReport(unittest.TestCase):
 
     def test_no_path_is_exit_2(self):
         self.assertEqual(run().returncode, 2)
+
+    def test_a_fifo_is_exit_2_and_never_blocks(self):
+        fifo = self.d / 'pipe.jsonl'
+        os.mkfifo(fifo)
+        done = run(fifo)
+        self.assertEqual((done.returncode, done.stdout), (2, ''))
+
+    def test_a_symlink_to_a_fifo_is_exit_2(self):
+        os.mkfifo(self.d / 'pipe')
+        (self.d / 'link.jsonl').symlink_to(self.d / 'pipe')
+        self.assertEqual(run(self.d / 'link.jsonl').returncode, 2)
+
+    def test_a_non_regular_stream_inside_the_subagents_dir_is_skipped(self):
+        self.write(self.main, [call('m1', '2026-01-01T00:00:00Z', write=5)])
+        self.agent('a1', 'scout', [call('s1', '2026-01-01T00:00:00Z', write=10)])
+        os.mkfifo(self.agents / 'agent-pipe.jsonl')
+        report = self.report(self.d / 'sess')
+        self.assertEqual((report['groups']['scout']['streams'], report['total']['calls']), (1, 2))
+
+    def test_the_filesystem_root_is_exit_2_with_no_traceback(self):
+        done = run('/')
+        self.assertEqual((done.returncode, done.stdout), (2, ''))
+        self.assertNotIn('Traceback', done.stderr)
+
+    def test_a_z_suffix_is_read_where_fromisoformat_rejects_it(self):
+        class OldDatetime(datetime):
+            @classmethod
+            def fromisoformat(cls, text):
+                if text.endswith('Z'):
+                    raise ValueError(text)
+                return super().fromisoformat(text)
+        loader = importlib.machinery.SourceFileLoader('idle_report_old', str(SCRIPT))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        module = importlib.util.module_from_spec(spec)
+        loader.exec_module(module)
+        module.datetime = OldDatetime
+        self.write(self.main, [call('m1', '2026-01-01T00:00:00Z', write=5)])
+        self.assertEqual(len(module.read_calls(self.main)), 1)
+
+    def test_a_subagent_transcript_passed_directly_is_labelled_by_its_meta_file(self):
+        self.agent('a1', 'scout', [call('s1', '2026-01-01T00:00:00Z', write=10)])
+        self.assertEqual(list(self.report(self.agents / 'agent-a1.jsonl')['groups']), ['scout'])
+
+    def test_a_subagent_transcript_without_meta_is_labelled_by_its_file_name(self):
+        self.agent('a1', None, [call('s1', '2026-01-01T00:00:00Z', write=10)])
+        self.assertEqual(list(self.report(self.agents / 'agent-a1.jsonl')['groups']), ['agent-a1'])
 
     def test_nothing_from_inside_the_transcript_but_agent_types_and_numbers_is_printed(self):
         self.write(self.main, [call('m1', '2026-01-01T00:00:00Z', write=5), call('m2', '2026-01-01T02:00:00Z', write=6)])
