@@ -17,7 +17,7 @@
 - Passes: simple 1, medium 2, complex 3. Pass 1 scout's scoped scan; pass 2 brainstorm's dependency trace (`context` + `api_impact`); pass 3 scout reads 3-5 representative files for conventions.
 - One `recommend_scan[]` entry per sub-question with its `file_shortlist` (≤10); main spawns scouts in parallel, then re-spawns brainstorm with `scout_results_refs[]`. Brainstorm opens only cited lines (`refs/roles/brainstorm/modes.md` § Reading).
 - Evidence outside the shortlist → `recommend_scan[]` for it, or `needs_user_input`; never widen scope alone.
-- Scout's `expansion_needed[]`, `ambiguities[]` or a proven zero result → re-analyse, then a narrower `recommend_scan[]` at `scan_round`+1, `needs_user_input`, or conclude.
+- Scout's `expansion_needed[]`, `ambiguities[]` or a proven zero result → re-analyse, then a narrower `recommend_scan[]` at `scan_round`+1, `needs_user_input`, or conclude. Scout's `not_reached[]` → re-scan only those items at `scan_round`+1, or conclude naming them as unverified.
 - Round 1 is the base pass, outside the loops cap; each re-scan (`scan_round` ≥2) counts: at most simple 1, medium 2, complex 3.
 - Cap reached with evidence missing → `in_progress` + `effort_rise_requested: true` while `effort_rises` < 2 (`refs/effort-routing.md`), else `needs_user_input`. A rise does not reset the scan-round cap.
 - Ground research in origin (official docs, source, specs, the original API): "Follow every claim back to the source that owns it." Long research is a scout round writing one note under `{workspace_root}/.cm-tmp/{task_id}/`; brainstorm reads it and deletes it before the task ends.
