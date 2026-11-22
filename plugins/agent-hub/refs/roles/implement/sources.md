@@ -53,7 +53,7 @@ Reading order, not rank: where style sources disagree `rules/code-style/README.m
 
 Not sources: broad repo scans outside `binding_scope`, web search, anything on a server (a `devops` spawn).
 
-**Read cache.** `refs/turn-budget.md § The ceiling` (One read per file) holds the rule; never re-read to confirm an edit (edit tools fail loudly). Read only the task's own lines of `tasks.md`, never the whole plan.
+**Read cache.** Never re-read to confirm an edit (edit tools fail loudly). Read only the task's own lines of `tasks.md`, never the whole plan.
 
 ## Running the checks
 
