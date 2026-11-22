@@ -11,6 +11,18 @@
       "description": "Language code (ISO 639-1, for example en, vi, ja) for replies, questions to you and the plan summary file. Files the agents read stay in English.",
       "default": "en"
     },
+    "research_cache_dir": {
+      "type": "string",
+      "title": "Research cache folder",
+      "description": "Folder where the agents keep what outside sources (docs, papers, vendor pages) were found to say, so the same research is not repeated. Empty means research-cache inside your Claude config folder.",
+      "default": ""
+    },
+    "moment_hooks": {
+      "type": "string",
+      "title": "Moment hooks",
+      "description": "on or off. When on, the plugin hands an agent a rule at the moment it applies (the research cache index before a web search, for example). off turns every such hook off.",
+      "default": "on"
+    },
     "read_guard": {
       "type": "string",
       "title": "Read guard",
