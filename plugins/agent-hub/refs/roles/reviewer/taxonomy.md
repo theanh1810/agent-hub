@@ -20,7 +20,7 @@ The severity in each heading is that section's; `agents/reviewer.md § Severity`
 
 ## `handoff_incomplete` — blocking — the upstream agent's output lacks one of the six sections `rules/core.md § Handoff contract` names, or its fenced `json` block
 
-Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing parts named. Skip for a gate status such as `needs_user_input`.
+Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing parts named. Scout returns the raw object from line 2, with no fenced block. Skip for a gate status such as `needs_user_input`.
 
 ## `pattern_violation` — blocking — implement edited ≥10 lines of real logic and cited no `pattern_reference`, or one that does not exist, or one that is unrelated
 

@@ -123,7 +123,7 @@ plugins/agent-hub/refs/roles/implement/modes.md	NEW	OLD skills/implementation-td
 plugins/agent-hub/refs/roles/implement/perf-deps.md	PORT	plugins/agent-hub/refs/roles/implement/perf-deps.md	A
 plugins/agent-hub/refs/roles/implement/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/sources.md	F2
 plugins/agent-hub/refs/roles/reviewer/finding-bar.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/finding-bar.md	F3
-plugins/agent-hub/refs/roles/reviewer/merge-policy.md	PORT	plugins/agent-hub/refs/roles/reviewer/merge-policy.md	A
+plugins/agent-hub/refs/roles/reviewer/merge-policy.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/merge-policy.md	A
 plugins/agent-hub/refs/roles/reviewer/second-opinion.md	NEW	blueprint 3.6	P
 plugins/agent-hub/refs/roles/reviewer/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/sources.md	F3
 plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	A

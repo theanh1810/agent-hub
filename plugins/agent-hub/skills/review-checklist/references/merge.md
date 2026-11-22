@@ -15,19 +15,10 @@ Roles, as on a dev team:
 
 ### Phase A — devops opens the MR (author role)
 
-In a plan: branch and local commit once per wave; push and MR by devops at the plan's end, after the user's approval. With no plan: only when the user asks, through devops.
+In a plan: branch once and a local commit per task; push and MR by devops at the plan's end, after the user's approval. With no plan: only when the user asks, through devops.
 
 1. **Branch**: in a plan `feat/<plan_id>`, made once before its first task (`refs/gates.md § Gate procedures`); otherwise `git checkout -b <type>/<plan_id>-<slug>`, types `feat | fix | refactor | hotfix | chore | docs`, slug kebab ≤40 chars.
-2. **Commit** (Conventional Commits): one per wave in a plan (R-COMMIT-WAVE; a fix after merge review is its own commit, Phase B step 8), else one logical unit. Subject ≤72 chars; body explains WHY; reference `plan_id`, the wave and each `task_id`.
-   ```
-   <type>(<scope>): <imperative subject>
-
-   <body — why this change, not what>
-
-   Plan: <plan_id>
-   Wave: <wave_id> — <task_id>, <task_id>, …
-   Refs: <issue id if any>
-   ```
+2. **Commit**: one per task in a plan (a fix after merge review is its own commit, Phase B step 8), else one logical unit; the format is `refs/roles/implement/close-task.md` § Commit, the task named only in its `Refs: <change> / <task_id> / <ticket_id if any>` line.
 3. **Push**: `git push -u origin <branch>`.
 4. **Open the MR** via `mcp__mcp_gitlab__save_merge_request` (in a plan only at the first wave commit; later ones update it):
    - **title**: `<type>(<scope>): <clear imperative summary>`, ≤72 chars, never vague ("update code", "fixes", "wip"): intent from the title alone.

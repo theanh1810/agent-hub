@@ -10,7 +10,7 @@
 - Per sub-question, GitNexus `query` → `context` → `impact`: evidence kind, `file_shortlist` (≤10), `out_of_scope[]`, `patterns[]`.
 - No shortlist from the graph → a recon `recommend_scan[]` whose `file_shortlist` is the quoted globs of the area the request names; still none → `needs_user_input`.
 - Read `docs/brainstorm/rejected-requests.md` first when it exists: a request rejected with a recorded reason is not proposed again unless the user changes the premise.
-- After `agent-hub store match`, run `agent-hub store list`; for each `mcp-offer` row whose `unblock` condition holds here (`boost`: the repo has `vendor/laravel/boost/`; `db_ro`: read-only database access would settle an open question), add `Offer: <id> — <reason>` to `handoff.risks`. Never install or start it.
+- After `agent-hub store match`, run `agent-hub store list`; for each `mcp-offer` row whose `unblock` condition holds here (`boost`: the repo has `vendor/laravel/boost/`; `db_ro`: read-only database access would settle an open question), add `Offer: <id> — <reason>` to `## Risks`. Never install or start it.
 
 ## Research rounds (Phase 4)
 
