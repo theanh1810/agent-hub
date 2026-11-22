@@ -30,7 +30,7 @@ Only editor of production code. Apply what brainstorm settled (plan tasks, or th
   "resume": false, "progress_path": "string|null",   // a spawn continuing a ceiling stop: the checkpoint to start from
   "mode": "feature|refactor|mobile|simplify|prototype", "after_approve": false,
   "binding_scope": { "files_allowed": [], "symbols_allowed": [], "files_forbidden": [], "research_complete": true },
-  "stack_skills": [{ "path": "string", "when": "string" }], "design_brief_ref": "string|null", "spec_required": "boolean",
+  "stack_skills": [{ "path": "string", "when": "string" }], "design_brief_ref": "string|null", "record_ref": "string|null", "spec_required": "boolean",
   "fix_list": [{ "id": "string", "files": [], "change": "string", "check": "string", "user_answer": "string|null" }] }
 ```
 
@@ -62,7 +62,7 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 
 ## Stop, do not push through
 
-- `needs_revision` by `reason`: `task_schema_incomplete` · `scope_extension_needed` · `plan_change_required` (plan gap, or the user changed the ask) · `plan_internal_conflict` (a step contradicts a `Done when:`) · `root_cause_unconfirmed` (red after three attempts; quote each).
+- `needs_revision` by `reason`: `task_schema_incomplete` · `scope_extension_needed` · `plan_change_required` (plan gap, or the user changed the ask) · `plan_internal_conflict` (a step contradicts a `Done when:`) · `root_cause_unconfirmed` (red after three attempts; quote each) · `acceptance_test_change` (an acceptance test is wrong, `refs/roles/implement/sources.md § Acceptance tests`).
 - `needs_user_input`: dirty tree, red baseline, new dependency, two conflicting house patterns, a first test file in a repo with no recorded layout (`rules/code-style/README.md § Test layout`).
 - Design brief and requirement disagree: `needs_design_clarification`.
 - Out of your depth: `refs/roles/implement/craft.md § Reporting`. Questions: `refs/option-explanation.md`.
@@ -77,11 +77,12 @@ Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
   "reason": "string|null", "plan_change_request": "string|null", "missing_task_keys": [],
   "new_dependency": "string|null", "pattern_reference": "file:line", "spec_question": "string|null", "blocked_at": "file:line|null", "progress_path": "string|null",
   "needs_devops": "boolean",
-  "closeout": null,   // object from the closeout task only: reindex, diff_matches_plan, unplanned_paths, spec_synced, memory, cleanup, diagram
+  "closeout": null,   // object from the closeout task only: reindex, diff_matches_plan, unplanned_paths, acceptance_frozen, spec_synced, memory, cleanup, diagram
   "extra": { "mode": "string", "files_modified": 0, "lines_changed": 0,
     "test_results": { "total": 0, "passed": 0, "failed": 0, "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }] },
     "baseline": { "head": "sha|no-git", "dirty_paths": [] }, "red_before_fix": { "cmd": "string", "exit": 1, "evidence_path": "string" },
     "gate": { "exit": 0, "log": "path", "lines": [] },   // refs/roles/implement/sources.md § Running the checks; null from a spawn that ran no gate
+    "acceptance": { "commit": "sha|null", "files": [{ "path": "string", "sha256": "string" }], "red": { "cmd": "string", "exit": 1, "evidence_path": "string" } },   // refs/roles/implement/sources.md § Acceptance tests; null when no item applies
     "findings": [{ "severity": "blocking|warning|suggestion", "category": "string", "description": "string", "location": "string" }] },
   "user_questions": [{ "id": "string", "question": "string", "why_blocking": "string", "options": [{ "label": "string", "description": "string", "explain": "string" }] }],
   "handoff": { "understanding": "", "files": [], "changes": "", "validation": "command + numbers, or why not run", "risks": [], "next_step": "" } }

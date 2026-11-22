@@ -63,6 +63,17 @@ Not sources: broad repo scans outside `binding_scope`, web search, anything on a
 - Return the gate's verdict lines (`ok`, `FAIL`, `SKIP`, one per step) verbatim in `extra.gate.lines[]` with `extra.gate.exit` and the log path; a `SKIP` line is named under `Risks`. With no gate script, write one line per gate command in the script's form (`ok   <name> (<n>s)`, `FAIL <name> (exit <n>)`).
 - A red check of your own is fixed in place and re-run (outside the error-loop cap; the Three-Fail Rule caps it).
 
+## Acceptance tests
+
+A task with items in `acceptance[]` (`refs/roles/brainstorm/modes.md § plan-write`: `design.yaml` in the change folder, else the record the brief names as `record_ref`) gets its tests before its code.
+
+- Start the task with one commit that adds one test per item, named by its `test_name`, and nothing else. Run them and record the run in `extra.acceptance.red`: each fails for the reason its `then` names, never on an import, syntax or fixture error. A bug task's run is also its `red_before_fix`: run once, recorded in both, never re-run by a resume.
+- Record each acceptance test file with its `sha256` in `extra.acceptance.files[]` and the commit in `extra.acceptance.commit`; with no commit (no git, or a run with no change folder, `refs/roles/implement/close-task.md § Branch`) the `sha256` alone is the freeze. Add `acceptance:<task id>` to the checkpoint's `done[]` once the run is recorded.
+- Then make the code meet the tests. An item you find wrong (it contradicts a scenario, `design.md` or an existing contract) is `needs_revision`, `reason: acceptance_test_change`, naming the item, the evidence and the change wanted; the test stays as committed. Refactor and simplify leave acceptance tests as they are.
+- A failed attempt restores the task's other files to the acceptance commit, never to before it; `extra.baseline` still names the run's start.
+- A fix round changes an acceptance test only when its `fix_list[]` entry names the file in `files[]` and carries a `user_answer`; that spawn records the new commit and `sha256` as the file's freeze in `extra.acceptance`.
+- No test runner, or a rule-file change: the item is a `script`-layer command with its expected output (rule files: `python3 tools/check.py ruleset` or a grep; a new rule: the pressure scenario of `refs/rule-authoring.md § Behavioural testing`). Nothing is frozen, `extra.acceptance` is null and `## Validation` says `acceptance_tests: none - <reason>`.
+
 ## Design brief
 
 With `design_brief_ref`, read the brief's `chosen_pattern.id`, `screens_detail[]`, `tokens` and `state_matrix` as the source of truth (their shape: `refs/roles/designer/brief-schema.md` § Two shapes, one brief). Render once; on mismatch at most **2 retries**, then `status: needs_design_clarification`; a pixel-tweak screenshot loop past 2 is forbidden. With a design source (`design_source.kind` not `none`) build only its elements and `requested_elements[]`; anything else is not built: return `needs_design_clarification` naming screen and element. Start no UI task while a red `NEEDS ANSWER` question is open (`refs/roles/designer/sources.md § Design source fidelity`). Read `rules/UI_RULES.md` on a frontend task.

@@ -20,7 +20,7 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 
 **Inputs.** The cited root cause, the chosen candidate with its scores, `binding_scope`, `user_decisions_verbatim[]`, the glossary, the live specs the change touches, and the scout results.
 
-**Writes** (files and shapes: `refs/plan-lane.md`): `proposal.md`, `design.md`, `tasks.md`, the spec deltas, `plan.vi.md`, the flow drawing (`refs/diagram.md`), and the machine record `design.yaml`. When it assigns the change id, it moves the inbox record `docs/brainstorm/{slug}.yaml` and the files of `docs/brainstorm/{slug}/` into the change folder, one `mv` each, content unchanged. The record holds `flows:` (also written into `plan.vi.md`), `causal_chain[]` and `affected_surfaces[]`; test and reviewer read them there (`refs/roles/test/two-pass.md`).
+**Writes** (files and shapes: `refs/plan-lane.md`): `proposal.md`, `design.md`, `tasks.md`, the spec deltas, `plan.vi.md`, the flow drawing (`refs/diagram.md`), and the machine record `design.yaml`. When it assigns the change id, it moves the inbox record `docs/brainstorm/{slug}.yaml` and the files of `docs/brainstorm/{slug}/` into the change folder, one `mv` each, content unchanged. The record holds `flows:` (also written into `plan.vi.md`), `causal_chain[]`, `affected_surfaces[]` and `acceptance[]`; test and reviewer read them there (`refs/roles/test/two-pass.md`).
 
 **Decides, never leaves to implement:**
 - task split: vertical slices through every layer, sized by `refs/plan-lane.md § tasks.md shape`; each wave edge backed by an `impact` result; independent subsystems are one plan in parts, never several plans;
@@ -31,6 +31,8 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 - the pass-2 flows, written as `flows:` in `design.yaml` and in `plan.vi.md`: one per business flow of each requirement a user-facing task covers, or one `script` flow when no task reaches a user (`refs/roles/test/two-pass.md`).
 
 **Test plan.** Name the test layer per task in `Test:` by `refs/roles/test/cases.md § Layers by what the task touches`; no two cases on the same scenario, layer and state; a bug's first case is the failing reproduction.
+
+**Acceptance examples.** `acceptance[]` holds one item per acceptance a task owes (its `Done when:` and each covered scenario): `{id: AC-<task>-<n>, task, given, when, then, layer, test_name}`. `given` is the setup or input, `when` the action, `then` the observable result a test asserts (output, status, stored state, message), never an internal call; `layer` is one of the task's `Test:` layers; `test_name` carries the scenario name. `tasks.md` is unchanged: `Done when:` stays one line. A run with no plan (L2, L-cfg) writes the same list in its record, `task` being the step number.
 
 **Before returning:** run `agent-hub check plan <change-dir>` and clear every FAIL, then put its last line in the handoff as `plan_check` (`refs/plan-lane.md § Checks before the gate`).
 

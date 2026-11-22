@@ -39,7 +39,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 
 - `type` ∈ `feat, fix, refactor, hotfix, chore, docs, test, perf, ci, build`; scope is the module; imperative present tense.
 - The subject states intent and stands alone ("fix mail Reply-To header", never "Fix bug", "Phase 1", "Update code"), with `[<task_id>]` leading it. The body says why, admits what is weak, carries no `TODO`, and any confirmed bug hypothesis.
-- **One local commit per task**, after its close steps pass; nothing is pushed. A fix or conflict-resolution commit after merge review is its own small commit.
+- **One local commit per task**, after its close steps pass, preceded by the task's acceptance commit when it has one (`refs/roles/implement/sources.md § Acceptance tests`); nothing is pushed. A fix or conflict-resolution commit after merge review is its own small commit.
 
 ## Branch
 
