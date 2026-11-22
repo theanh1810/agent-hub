@@ -50,8 +50,6 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 
 ## Write the result
 
-At the task's start write `date -u +%Y-%m-%dT%H:%M:%SZ` to `.cm-tmp/{task_id}/run-started-at` unless it exists; `## Validation` takes start and finish from it and the clock.
-
 - **Tick** the task's checkbox in `tasks.md` only when its `Done when:` is met by a command whose real exit code you read; otherwise leave it open and say why in `## Risks`. This is the only plan file a task edits. `plan.vi.md`, `design.md` and the spec deltas stay brainstorm's; only the closeout's drawing step rewrites `diagrams/`.
 - **Handoff** carries the result: files changed with a note each, commands run with exit codes and counts (red and green phases for a TDD task), deviations, the shortcut list, and per meaningful change what, where (`file:line`), before, after, the mechanism, what the user sees or what else is touched, and the cost paid (never empty).
 - A bug fix or hotfix with no change folder: write the adhoc record from `templates/adhoc/adhoc-record-template.md` (path: `refs/artifact-layout.md` § Where writing is allowed); that one record is exempt from `binding_scope`.
