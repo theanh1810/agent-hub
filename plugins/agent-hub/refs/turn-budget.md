@@ -61,6 +61,8 @@ Main thread continues a ceiling stop with one fresh spawn of the same agent carr
 
 **Loops as one command.** Three or more similar reads, greps or checks are written as one script or one shell command that prints only the summary (`refs/context-policy.md`, Think-in-code); each counts as a tool call otherwise, and this shape measured 37% fewer tokens.
 
+**One read per file.** Within one spawn an agent works from the read it already has: a file, or the same range of it, is read a second time only with a stated reason, which is that the agent or a command it ran changed the file since, or that the range is a different one. Across 132 measured sessions 71% of file reads were of a file already opened in that session.
+
 ## The context backstop
 
 `autoCompactWindow` in the frontmatter of `agents/brainstorm.md`, `agents/implement.md`, `agents/reviewer.md` and `agents/test.md` makes Claude Code compact the spawn's history at that token count; the frontmatter is the only home of the number. The checkpoint on disk is what survives a compaction intact, so an agent that finds its earlier turns summarised re-reads its checkpoint before the next edit and continues from `next_step`.
