@@ -18,6 +18,7 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "worktree-sweep": "worktree-sweep.py",
     "lesson": "lesson-ledger.py",
     "ledger": "ledger-record.py",
+    "idle": "idle-report.py",  # idle <session.jsonl | session dir> [--json]
 }
 RULESET_MESSAGE = "ruleset mode runs only in the agent-hub package repo: python3 tools/check.py ruleset"
 OPENSPEC_ABSENT = "openspec: not installed, validate skipped (owed)"
