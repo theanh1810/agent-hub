@@ -108,6 +108,8 @@ def read_calls(path):
 
 def agent_type(transcript):
     meta = transcript.with_name(transcript.stem + '.meta.json')
+    if not is_regular(meta):
+        return UNKNOWN
     try:
         name = json.loads(meta.read_text(encoding='utf-8'))['agentType']
     except (OSError, ValueError, KeyError, TypeError):

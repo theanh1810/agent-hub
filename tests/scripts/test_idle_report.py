@@ -148,6 +148,19 @@ class IdleReport(unittest.TestCase):
         report = self.report(self.d / 'sess')
         self.assertEqual((report['groups']['scout']['streams'], report['total']['calls']), (1, 2))
 
+    def test_a_fifo_meta_file_beside_a_direct_transcript_never_blocks(self):
+        self.agent('a1', None, [call('s1', '2026-01-01T00:00:00Z', write=10)])
+        os.mkfifo(self.agents / 'agent-a1.meta.json')
+        report = self.report(self.agents / 'agent-a1.jsonl')
+        self.assertEqual(list(report['groups']), ['agent-a1'])
+
+    def test_a_fifo_meta_file_inside_a_session_directory_never_blocks(self):
+        self.write(self.main, [call('m1', '2026-01-01T00:00:00Z', write=5)])
+        self.agent('a1', None, [call('s1', '2026-01-01T00:00:00Z', write=10)])
+        os.mkfifo(self.agents / 'agent-a1.meta.json')
+        report = self.report(self.d / 'sess')
+        self.assertEqual((report['groups']['unknown']['streams'], report['total']['calls']), (1, 2))
+
     def test_the_filesystem_root_is_exit_2_with_no_traceback(self):
         done = run('/')
         self.assertEqual((done.returncode, done.stdout), (2, ''))
