@@ -27,7 +27,7 @@
 |---|---|---|
 | `needs_devops` | brainstorm · designer · implement · test | one devops wave (a log fetch included), then re-spawn the asker with devops's output verbatim |
 | `approval_required` | brainstorm | the approval gate is on for this task |
-| `recommend_scan[]` non-empty | brainstorm | one scout per entry, re-spawn brainstorm with `scout_results_refs[]` |
+| `recommend_scan[]` non-empty | brainstorm | one scout per entry, an entry with `doc_sources[]` carrying `cache_refs[]` (`refs/research-cache.md § Before a research spawn`); each returned `cache_pending[]` file: `agent-hub cache promote <slug>`, its `Ruling:` line into the ledger; then re-spawn brainstorm with `scout_results_refs[]` |
 | `needs_repro` | brainstorm | `test mode=script` runs `repro_request`, output passed back verbatim |
 | `second_opinion_request[]` non-empty | reviewer, first pass | one spawn per entry, all in one message; annex path, triage and the skip record: `refs/roles/reviewer/second-opinion.md` |
 

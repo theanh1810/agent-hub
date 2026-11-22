@@ -4,6 +4,7 @@
 
 ---
 
+- The research cache comes before every lookup below (`refs/research-cache.md § Reading an entry`): a finding an unexpired entry marks `verified` is quoted from the entry with `tool: "cache"` and its URL, and is not fetched again.
 - Read only what `doc_sources[]` names (a library name, an official-doc URL, or `search: <question>`) by § Lookup order; a `search:` entry reads only the first 3 result pages its web search returns, whichever tool runs it. An entry of any other form goes to `ambiguities[]`, and nothing is read for it; a library name context7 does not resolve goes to `ambiguities[]` and nothing else is read for it.
 - When a page read does not answer `sub_question`, follow its links: one hop, same host, at most 3 followed pages per `doc_sources[]` entry; a second hop, another host or a fourth page goes to `expansion_needed[]` with its URL as `points_to`. The plain-text variant, its stub and `/llms.txt` of § Lookup order are part of reading the named page and use none of the 3.
 

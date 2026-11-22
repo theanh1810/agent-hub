@@ -97,6 +97,7 @@ Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for byte;
 | picking a lane, the fast-lane conditions, add-on spawns | `refs/lanes.md` |
 | a worker `status`, a `needs_*` flag, an approval stamp, the rulings ledger | `refs/gates.md` |
 | a red result after implement | `refs/error-loop.md` |
+| before a spawn that will research outside sources, or a web or docs call of your own | run `agent-hub cache find <words>`; its last line goes into the brief (`refs/research-cache.md`) |
 | model or effort for a spawn | `refs/effort-routing.md` |
 | approving or checking a plan (L3) | `refs/plan-lane.md` |
 | writing the reply to the user | `refs/final-response.md` |
