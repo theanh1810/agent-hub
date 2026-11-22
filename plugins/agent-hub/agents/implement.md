@@ -115,4 +115,4 @@ Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |
 | `spec_required` | `rules/SDD.md` | scenarios, escalation |
 | the task is FE | `design_brief_ref`, `rules/UI_RULES.md` | screens, tokens |
-| a build, lint or test run; independent commands | `refs/context-policy.md` (Think-in-code) | one call; log to a file |
+| a build, lint or test run; independent commands | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |

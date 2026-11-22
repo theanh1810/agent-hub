@@ -118,5 +118,5 @@ Status: `completed` or a row of `refs/gates.md` table A.
 | a local service, port or task database | `agent-hub-local-services: refs/local-services.md`, `agent-hub-local-services: refs/local-postgres.md` | shared services |
 | writing or deleting a file | `refs/artifact-layout.md` | where files may go |
 | before reporting a deploy, restart or fetch done | `refs/vendored/verification-before-completion.md` | principle 4 in detail |
-| a pipeline or deploy log, several checks | `refs/context-policy.md` (Think-in-code) | one call; log to a file |
+| a pipeline or deploy log, several checks | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |
 | the tool-call ceiling | `refs/turn-budget.md § The ceiling` | checkpoint |

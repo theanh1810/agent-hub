@@ -32,6 +32,8 @@ Put the task's most important material last and standing rules and spec first: t
 
 Raw Bash is fine for `mkdir/cp/mv/rm/chmod/cd/pwd/which/kill`, `git add/commit/push/branch`, package installs, `echo/printf`, short reads; otherwise write an artifact and return `path + one-line summary`. Every tool call re-reads the whole context, so bookkeeping rides in the turn already running, never its own.
 
+**Reporting a check.** A claim that a command passed or failed (test, lint, build, gate) is reported with the exact command, its exit code and at most the last 50 lines of its output. Longer output is written to a file under the run's `.cm-tmp/` folder and the report gives that path: a handoff carries the tail and the path, never the raw log. A failing run's first error line is quoted even when it lies above that tail.
+
 # Tool Policy
 
 | Tool | Rule |
@@ -42,7 +44,7 @@ Raw Bash is fine for `mkdir/cp/mv/rm/chmod/cd/pwd/which/kill`, `git add/commit/p
 | Caveman | handoff prose only; **never** on the final user response or anything `skills/context-compression/SKILL.md` § Hard rules lists; ambiguity introduced → revert |
 | Context7 | a library's behaviour genuinely uncertain; prefix `mcp__plugin_context7_context7__` (a plugin) |
 
-By output type: a diff, and anything on the never-compress list below → **never compress**; tool output → context-mode, >100 lines after → a file; prose narration → Caveman lite; raw data (JSON, snapshots, HTML) → a file + one-line summary; memory file → Caveman, keep `.original.md`. Targets: build/test log ≤30 lines keeping the first error, exit code and `file:line` traceback; handoff prose ≤300 tokens per handoff section; review findings uncompressed; test evidence keeps scenario, expected vs actual, evidence path, first console and network error.
+By output type: a diff, and anything on the never-compress list below → **never compress**; tool output → context-mode, >100 lines after → a file; prose narration → Caveman lite; raw data (JSON, snapshots, HTML) → a file + one-line summary; memory file → Caveman, keep `.original.md`. Targets: build/test log as **Reporting a check** above sets, keeping the `file:line` traceback; handoff prose ≤300 tokens per handoff section; review findings uncompressed; test evidence keeps scenario, expected vs actual, evidence path, first console and network error.
 
 **Forbidden**: `skills/context-compression/SKILL.md` § Hard rules is the ruleset's only never-compress list; read it before compressing anything, keep no copy here. **Self-check after compressing**: could someone reproduce the bug from this, run the validation? Are contract and severity verbatim? Any "no" → revert to normal prose.
 

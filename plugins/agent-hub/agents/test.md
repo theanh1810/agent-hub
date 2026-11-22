@@ -137,4 +137,4 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 | `plan_id` or `resume` | `refs/roles/test/resume.md` | progress |
 | `checkpoint`; after a fix | `refs/roles/test/checkpoint.md`; `retest-scope.md` | reruns |
 | `spec_required: true` | `refs/roles/test/spec-layer.md` | AC binding |
-| a suite run, several probes | `refs/context-policy.md` (Think-in-code) | one call; log to a file |
+| a suite run, several probes | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |
