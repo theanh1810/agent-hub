@@ -27,6 +27,7 @@ progress:
   remaining: [string]
   segment: 1
   baseline: {head: string, dirty_paths: [string]}   # the restore point of the run, the shape `agents/implement.md` returns as `extra.baseline`; written by segment 1 and copied unchanged by every resume
+  red_before_fix: {cmd: string, exit: 1, first_failing_line: string}|null   # a bug task's regression test run on the unfixed code; written by the segment that ran it, null for a non-bug task, copied unchanged by every later rewrite
   tree:                # the working tree as this checkpoint leaves it
     head: string
     dirty_paths: [string]
