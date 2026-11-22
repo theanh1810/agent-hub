@@ -56,6 +56,8 @@ rules:
                   - pattern-either:
                       - pattern: $X.rename($P)
                       - pattern: $X.replace($P)
+                      - pattern: $X.rename(target=$P)
+                      - pattern: $X.replace(target=$P)
                   - pattern-not: $X.rename({...})
                   - pattern-not: $X.replace({...})
           - focus-metavariable: $P

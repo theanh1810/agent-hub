@@ -156,3 +156,10 @@ class Staging:
     def flagged_rename_destination_of_an_attribute(self):
         # ruleid: agent-hub-path-trust-python
         self.tmp.rename(os.environ["DEST"])
+
+
+def flagged_rename_destination_by_keyword():
+    # ruleid: agent-hub-path-trust-python
+    src.rename(target=os.environ["DEST"])
+    # ruleid: agent-hub-path-trust-python
+    src.replace(target=os.environ["DEST"])
