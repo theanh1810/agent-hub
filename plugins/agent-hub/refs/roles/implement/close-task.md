@@ -11,7 +11,7 @@ Order at each task's close: freeze the snapshot, tick the task, then commit (a c
 Implement runs the bundled `simplify` skill through the Skill tool once per run, limited to what it changed.
 - **Small job (L2):** before reporting done, on the run's diff only.
 - **Planned job (L3):** one implement pass (`mode=simplify`) after the last wave, over the whole run's change.
-- Only inside `files_allowed[]`; re-run the tests after. Not run on a hotfix or a diff with no code file.
+- Only inside `files_allowed[]`; re-run the tests after, then the gate (`refs/roles/implement/sources.md § Running the checks`), so its lines describe the code after simplify. Not run on a hotfix or a diff with no code file.
 - A subagent that cannot invoke the skill skips it and reports `simplify: skipped, <reason>` in `## Risks`.
 
 ## Shortcuts

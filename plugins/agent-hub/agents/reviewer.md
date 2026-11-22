@@ -33,7 +33,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
   "tier": "L0-L4|null", "security_override": "boolean",   // from brainstorm's return, copied by main thread
   "plan_snapshot": "string|null",  // independent: the diff-only file, its only change input
   "machine_gate": ["ok   lint (3s)", "SKIP paths: semgrep not installed"],  // independent: what deterministic checks already proved
-  "acceptance": [{ "id": "AC-1.2-1", "text": "verbatim Done when or WHEN/THEN line" }],  // independent: intent only; never plan text, steps or reasoning
+  "acceptance": [{ "id": "AC-1.2-1", "text": "GIVEN <given> WHEN <when> THEN <then>" }],  // independent: intent only, one per item of the record's acceptance[] (refs/closeout.md § End of a run, step 5); never plan text, steps or reasoning
   "packet_path": "string|null"     // mode=task at scope plan; never given to independent
 }
 ```
@@ -41,7 +41,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
 # Workflow
 
 1. **Pick the mode**; load only its file from `review-checklist`. The diff base is the run baseline, never `HEAD~1`.
-2. **Read** `refs/roles/reviewer/sources.md` in order (not `independent`, which reads only `plan_snapshot`).
+2. **Read** `refs/roles/reviewer/sources.md` in order (not `independent`, which reads only the brief's `plan_snapshot`, `machine_gate` and `acceptance[]`).
 3. **Check.** The mode's checklist, then every taxonomy category. Ask of business logic: proposed by the AI or decided by a person?
 4. **Self-check.** Drop any finding missing rule, location, fix or case. Then ask what went unexamined as long, generated or dull.
 5. **Verdict** by § Severity: `blocking` needs one blocking finding; `pass` needs every finding at `suggestion` or below.
