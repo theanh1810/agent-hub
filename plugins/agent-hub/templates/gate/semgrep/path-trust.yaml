@@ -5,6 +5,9 @@
 # function; a check is credited when it is called on the resolved value, whatever the branch does with
 # its answer and whatever its argument is (`startsWith` with no trailing separator, `relative_to`
 # against any base). A finding here adds to the review; a clean run clears no path for the reviewer.
+# A one-argument `x.rename(p)` or `x.replace(p)` is a destination sink whatever `x` is, so a positional
+# non-literal mapping such as `df.rename(mapping)` is a known false positive; keyword forms
+# (`columns=`, `index=`, `mapper=`, `axis=`) and a literal dict argument are not matched.
 # Silence one line only with `# nosemgrep: <rule-id> - <reason>`; the reviewer reads every such line.
 # Fixtures: tests/path-trust.py and tests/path-trust.ts; `semgrep --test --metrics off --config <this dir> <this dir>/tests` exits 0.
 rules:
@@ -50,21 +53,11 @@ rules:
               - pattern: $P.rename(...)
               - pattern: $P.replace($T)
               - patterns:
-                  - pattern: $X.rename($P)
                   - pattern-either:
-                      - pattern: Path(...).rename($P)
-                      - pattern: pathlib.Path(...).rename($P)
-                      - pattern: ($A / $B).rename($P)
-                      - pattern-inside: |
-                          $X = Path(...)
-                          ...
-                      - pattern-inside: |
-                          $X = pathlib.Path(...)
-                          ...
-                      - pattern-inside: |
-                          $X = $A / $B
-                          ...
-              - pattern: $X.replace($P)
+                      - pattern: $X.rename($P)
+                      - pattern: $X.replace($P)
+                  - pattern-not: $X.rename({...})
+                  - pattern-not: $X.replace({...})
           - focus-metavariable: $P
     pattern-sanitizers:
       - by-side-effect: true

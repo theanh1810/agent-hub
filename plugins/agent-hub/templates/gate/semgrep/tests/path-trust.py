@@ -96,13 +96,63 @@ def clean_rename_destination():
     Path(BASE / "a").rename(dest)
 
 
-def clean_dataframe_rename(frame):
+def flagged_dataframe_rename_is_a_known_false_positive(frame):
+    mapping = json.loads(sys.argv[1])
+    # ruleid: agent-hub-path-trust-python
+    frame.rename(mapping)
+    # ok: agent-hub-path-trust-python
+    return frame.rename(mapping)  # nosemgrep: agent-hub-path-trust-python - a DataFrame label mapping, not a path
+
+
+def clean_rename_that_cannot_move_a_path(frame):
     mapping = json.loads(sys.argv[1])
     # ok: agent-hub-path-trust-python
-    return frame.rename(mapping)
+    frame.rename(columns=mapping)
+    # ok: agent-hub-path-trust-python
+    frame.rename(index=mapping)
+    # ok: agent-hub-path-trust-python
+    frame.rename(mapper=mapping)
+    # ok: agent-hub-path-trust-python
+    frame.rename(mapping, axis=1)
+    # ok: agent-hub-path-trust-python
+    frame.rename({"a": os.environ["DEST"]})
+    # ok: agent-hub-path-trust-python
+    frame.replace({"a": os.environ["DEST"]})
 
 
 def flagged_rename_destination_of_a_path_variable():
     source = BASE / "a"
     # ruleid: agent-hub-path-trust-python
     source.rename(os.environ["DEST"])
+
+
+def flagged_rename_destination_of_a_resolved_path():
+    src = Path("a").resolve()
+    # ruleid: agent-hub-path-trust-python
+    src.rename(os.environ["DEST"])
+
+
+def flagged_rename_destination_of_a_parameter(src: Path):
+    # ruleid: agent-hub-path-trust-python
+    src.rename(os.environ["DEST"])
+
+
+def flagged_rename_destination_in_a_loop():
+    for p in BASE.iterdir():
+        # ruleid: agent-hub-path-trust-python
+        p.rename(os.environ["DEST"])
+
+
+def flagged_rename_destination_of_derived_paths():
+    # ruleid: agent-hub-path-trust-python
+    BASE.joinpath("a").rename(os.environ["DEST"])
+    # ruleid: agent-hub-path-trust-python
+    BASE.with_suffix(".bak").rename(os.environ["DEST"])
+    # ruleid: agent-hub-path-trust-python
+    BASE.rename(os.environ["DEST"])
+
+
+class Staging:
+    def flagged_rename_destination_of_an_attribute(self):
+        # ruleid: agent-hub-path-trust-python
+        self.tmp.rename(os.environ["DEST"])
