@@ -35,14 +35,30 @@ step() {  # step <name> <command...>: output goes to the log, one verdict line i
   exit 1
 }
 
+step_opt() {  # step_opt <name> <tool> <command...>: as step, but with <tool> not installed one SKIP line is printed and logged and the gate goes on
+  local name="$1" tool="$2"
+  shift 2
+  if ! command -v "$tool" > /dev/null 2>&1; then
+    echo "SKIP $name: $tool not installed" | tee -a "$LOG"
+    return 0
+  fi
+  step "$name" "$@"
+}
+
 # EDIT: one pin per version the CI file fixes (toolchain, package manager, linter). Examples:
 # pin rust 1.75.0 rustc --version
 # pin pnpm 9.12.0 pnpm --version
 
-# EDIT: one step per CI command, in CI's order, with CI's flags. Examples:
+# EDIT: one step per CI command, in CI's order, with CI's flags.
+# Fast deterministic checks first: pins, format, lint, type check, path scan, then tests.
+# Time budget: the steps before tests finish within 120 s on a change of up to 6 files. The 120 s is a
+# starting number, unmeasured; the seconds each `ok` line prints are its measurement.
+# `paths` scans the changed source paths only, never the tree. A SKIP line is not a failure.
+# The rule folder is copied from the plugin's templates/gate/semgrep/ into this repo next to this script. Examples:
 # step fmt   cargo fmt --all -- --check
 # step lint  cargo clippy --all-targets -- -D warnings
 # step types pnpm exec tsc --noEmit
+# step_opt paths semgrep semgrep scan --metrics off --error --config scripts/semgrep <changed source paths>
 # step test  pnpm test
 
 if [ "$STEPS" -eq 0 ]; then echo "FAIL gate has no step: fill the EDIT lines from the CI file"; exit 1; fi

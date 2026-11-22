@@ -32,6 +32,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
   "triaged_findings": [{ "id": "string", "outcome": "fixed|deferred|rejected", "reason": "string" }],   // every round after a fix (`round` 1 and later): what earlier rounds settled (`refs/roles/reviewer/finding-bar.md § Re-review and deferral`)
   "tier": "L0-L4|null", "security_override": "boolean",   // from brainstorm's return, copied by main thread
   "plan_snapshot": "string|null",  // independent: the diff-only file, its only change input
+  "machine_gate": ["ok   lint (3s)", "SKIP paths: semgrep not installed"],  // independent: what deterministic checks already proved
   "packet_path": "string|null"     // mode=task at scope plan; never given to independent
 }
 ```

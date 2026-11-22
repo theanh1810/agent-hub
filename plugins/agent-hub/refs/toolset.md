@@ -31,7 +31,7 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | bundled `simplify` | implement lane pass | Skill tool | the run's diff only, inside `files_allowed[]`; tests re-run after; not in the fast lane or a hotfix |
 | read-only database CLI (`psql`, `mysql`, `mongosh`, `redis-cli`, `sqlite3`) | test, devops | CLIs present | read-only database user; read statements only; production on the user's yes |
 | `db_ro` MCP, `boost` MCP | test (`db_ro`), implement (`boost`) | project `.mcp.json`, on the user's yes per project | read-only user; `boost` only where `vendor/laravel/boost` exists |
-| semgrep CLI | reviewer | CLI | `--metrics off` |
+| semgrep CLI | implement (gate step `paths`), reviewer | CLI | `--metrics off`; agent-hub's own rules only (`templates/gate/semgrep/`), registry rules not used |
 | skill-creator | agent-hub repo config work | plugin, project scope | development tool; no role is told to load it |
 | pyright-lsp | implement, reviewer in the agent-hub repo | LSP plugin, project scope | none |
 | OpenSpec CLI 2.0.0 | brainstorm (writes, validates); main (checks) | CLI, Node 22.12 or newer | `OPENSPEC_TELEMETRY=0` on every call; `init --tools none` |

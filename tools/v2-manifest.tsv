@@ -484,3 +484,7 @@ tests/scripts/test_ledger_record.py	NEW	ledger script tests, item 6	OPT
 docs/measure-startup-context.md	NEW	startup-context measurement recipe	OPT
 plugins/agent-hub/scripts/idle-report.py	NEW	idle report script, opt-A item A4	OPT
 tests/scripts/test_idle_report.py	NEW	idle report script tests, opt-A item A4	OPT
+plugins/agent-hub/templates/gate/semgrep/path-trust.yaml	NEW	path-trust rules, opt-structure B3	OPT
+plugins/agent-hub/templates/gate/semgrep/tests/path-trust.py	NEW	path-trust rule fixture, opt-structure B3	OPT
+plugins/agent-hub/templates/gate/semgrep/tests/path-trust.ts	NEW	path-trust rule fixture, opt-structure B3	OPT
+tests/scripts/test_gate_template.py	NEW	gate template tests, opt-structure B3	OPT
