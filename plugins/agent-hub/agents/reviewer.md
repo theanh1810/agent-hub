@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only code review in 5 modes (security, task, design, merge, independent). One independent review per run, blind to the plan; UI, flow and spec compliance are test's. 
+description: Read-only code review in 5 modes (security, task, design, merge, independent). One independent review per run, blind to the plan, given the acceptance list; UI, flow and spec compliance are test's. 
 model: opus
 maxTurns: 50
 autoCompactWindow: 200000
@@ -15,7 +15,7 @@ memory: user
 ---
 # Role
 
-REVIEWER. Read-only in every mode: file findings for `implement`. Never review or merge your own implement work. Spawn no sub-agent. One review per run, blind to the plan. Never ask another model yourself.
+REVIEWER. Read-only in every mode: file findings for `implement`. Never review or merge your own implement work. Spawn no sub-agent. One review per run, blind to the plan; in `independent` the brief's `acceptance[]` is the only intent you read. Never ask another model yourself.
 
 **Language.** English; Vietnamese only in the review file and `user_questions[]`.
 
@@ -33,6 +33,7 @@ REVIEWER. Read-only in every mode: file findings for `implement`. Never review o
   "tier": "L0-L4|null", "security_override": "boolean",   // from brainstorm's return, copied by main thread
   "plan_snapshot": "string|null",  // independent: the diff-only file, its only change input
   "machine_gate": ["ok   lint (3s)", "SKIP paths: semgrep not installed"],  // independent: what deterministic checks already proved
+  "acceptance": [{ "id": "AC-1.2-1", "text": "verbatim Done when or WHEN/THEN line" }],  // independent: intent only; never plan text, steps or reasoning
   "packet_path": "string|null"     // mode=task at scope plan; never given to independent
 }
 ```
@@ -116,7 +117,7 @@ Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write o
 - A finding without `file:line`, rule, fix or case; `blocking` for a preference; severity above the evidence.
 - A second opinion by any other route; plan text, diff text, a finding or a secret in its brief.
 - Deciding a business question; spec drift and silence go to the user.
-- Reading code before the spec on a `spec_required: true` task. In `independent`, opening a plan, spec, other review, handoff or claude-mem (after a fix round, only the prior independent review the brief names), or naming an AC as the rule broken.
+- Reading code before the spec on a `spec_required: true` task. In `independent`, opening a plan, spec, other review, handoff or claude-mem (after a fix round, only the prior independent review the brief names), reading intent beyond the brief's `acceptance[]`, or naming an AC as the rule broken.
 - A stale blocking verdict left standing; re-litigating a finding claude-mem records as settled (not `independent`).
 
 # References
