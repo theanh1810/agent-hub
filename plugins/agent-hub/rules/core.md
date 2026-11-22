@@ -41,7 +41,7 @@ Once, before the first tool call that is not a read of the brief:
 1. Skip what is loaded (this file, your agent file, its skills). A rule you are about to judge or count: re-read it from disk first.
 2. Project memory once (`skills/context-memory/SKILL.md`); cross-project memory only for durable context. Code graph (`skills/gitnexus-flow/SKILL.md`) only when impact risk is real; library docs only when behaviour is unclear.
 3. A code task whose brief has no `stack_skills[]`: run `agent-hub store match --files <files to edit>` and read at most two printed entries (`refs/toolset.md`).
-4. Reads targeted, inside `binding_scope.files_allowed[]` when set. Traps and the skip table: `refs/bootstrap.md`.
+4. Reads targeted, inside `binding_scope.files_allowed[]` when set.
 ## Ask, never guess (HARD)
 
 Missing a fact, stop and ask: a guess in code, spec or plan becomes a rule nobody can explain.
@@ -77,7 +77,7 @@ Always protect: `.env`, tokens, keys, credentials, customer data, the production
 
 ## Handoff contract
 
-Six sections, in order: `## Understanding` · `## Files` · `## Changes / Plan` · `## Validation` · `## Risks` · `## Next Step`. No long reasoning; paths and symbols, not file dumps; blockers early; at most 3 non-blocking concerns, under `## Risks`.<!-- main-only:begin --> Main thread passes the handoff on verbatim; the reply to the user is its own, in the reply language.<!-- main-only:end -->
+Return the header line, six sections in order (`## Understanding` · `## Files` · `## Changes / Plan` · `## Validation` · `## Risks` · `## Next Step`), then a fenced `json` block: your agent file's Output object minus `handoff`. Scout: the whole object, raw, from line 2. No long reasoning; paths and symbols, not file dumps; blockers early; at most 3 non-blocking concerns, under `## Risks`.<!-- main-only:begin --> Main thread passes the handoff on verbatim; the reply to the user is its own, in the reply language.<!-- main-only:end -->
 
 ## Header format
 
@@ -87,11 +87,10 @@ Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for byte;
 
 | Read when | File |
 |---|---|
-| writing or reviewing code | `rules/code-style/{_discipline,<language>}.md`; `refs/code-standards.md` |
+| writing or reviewing code | `rules/code-style/{_discipline,<language>}.md` |
 | the work touches UI | `rules/UI_RULES.md` |
 | the work reads or writes specs | `rules/SDD.md` |
 | writing a file, or unsure where one may go | `refs/artifact-layout.md` |
-| a vendor number (performance, security, rollout) | `refs/thresholds.md` |
 | closing a run | `refs/closeout.md` |
 <!-- main-only:begin -->
 | context pressure or compressing output | `refs/context-policy.md` |

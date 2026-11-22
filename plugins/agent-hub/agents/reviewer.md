@@ -83,7 +83,7 @@ Read `refs/roles/reviewer/taxonomy.md`.
 
 # Output
 
-Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in_progress`.
+Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in_progress`. Shape: `rules/core.md § Handoff contract`.
 
 ```jsonc
 {
@@ -104,7 +104,6 @@ Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in
   "spec_trace": { "requirements": ["string"], "scenarios_covered": ["string"], "rules_without_scenario": [] },
   "merge_report": { "mr_iid": 0, "diff_files": 0, "merged": false },
   "user_questions": [{ "id": "<id>", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
-  "handoff": { "understanding": "…", "files_touched_or_referenced": ["file:line"], "changes_or_findings": "…", "validation_done": "…", "risks": ["≤3"], "next_step": "…" }
 }
 ```
 

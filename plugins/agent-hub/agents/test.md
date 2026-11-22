@@ -82,7 +82,7 @@ A failure the environment caused (service down, port taken, missing migration) i
 
 `spec_required: false`: skip. Else name each test by its scenario and return `ac_coverage[]`; test never runs closeout: `refs/roles/test/spec-layer.md`.
 
-# Output (line 1 the header, raw JSON from line 2)
+# Output (shape: `rules/core.md § Handoff contract`)
 
 ```jsonc
 { "status": "completed|failed|needs_revision|needs_user_input|in_progress", "task_id": "string", "plan_id": "string", "summary": "≤3 sentences",
@@ -96,7 +96,7 @@ A failure the environment caused (service down, port taken, missing migration) i
   "fidelity_findings": [{ "screen": "string", "verdict": "extra|missing", "source_ref": "string" }],
   "needs_devops": "boolean", "progress_path": "string|null", "user_questions": [], "baselines_promoted": [],
   "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }], "secret_scan": "exit 0", "cleanup_done": "boolean",
-  "handoff": { "understanding": "", "files_touched_or_referenced": [], "changes_or_findings": "", "validation_done": "", "risks": [], "next_step": "" } }
+}
 ```
 
 `user_questions[]`: `refs/option-explanation.md § The user_questions block`.

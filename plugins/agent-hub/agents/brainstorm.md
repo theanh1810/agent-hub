@@ -68,7 +68,7 @@ Write the OpenSpec change folder and the Vietnamese `plan.vi.md` per `refs/plan-
 
 # Output
 
-A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`; main thread routes it. `error-batch` returns `refs/roles/brainstorm/error-batch.md § Output`. `handoff` is required on every status, gates included.
+A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`; main thread routes it. `error-batch` returns `refs/roles/brainstorm/error-batch.md § Output`. Shape: `rules/core.md § Handoff contract`. The six sections are required on every status, gates included.
 
 ```jsonc
 {
@@ -86,7 +86,6 @@ A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`
   "candidates": [{ "id": "…", "approach": "…", "files_estimate": 0, "risk": "…", "tradeoffs": "…", "confidence": 0.0 }],
   "recommended_candidate": "string|null", "alternatives_rejected": ["string"], "spec_required": false, "requirement_text": "string|null",
   "design_brief_request": {}, "log_fetch_request": {}, "repro_request": {}, "prototype_question": "string|null",   // shapes: each agent's Inputs
-  "handoff": { "understanding": "…", "files_touched_or_referenced": [], "changes_or_findings": "…", "validation_done": "…", "risks": [], "next_step": "…" }
 }
 ```
 

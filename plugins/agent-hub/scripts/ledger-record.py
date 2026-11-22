@@ -5,7 +5,8 @@ usage: ledger-record.py --errors FILE --round N --input RETURN.json [--input ...
                         [--source review-test] [--failure-docs DIR] [--close-resolved]
        ledger-record.py --self-test
 
-Each --input holds one reviewer or test return: the JSON object, with or without the header line before it.
+Each --input holds one reviewer or test return, saved verbatim: the object is read from the last fenced `json` block,
+or, in a file with no such block, from the first `{` (a raw JSON return, with or without the header line before it).
 Only a return with `status: completed` is recorded; any other status is refused, because a failed or partial
 return says nothing about the build. The script appends round N to FILE (created with `meta.error_loop_count: 0`
 when absent): one entry per finding and per failed case, its text verbatim, its `location`, `rule`,
@@ -47,6 +48,7 @@ FINDING_FIELDS = ('rule', 'recommendation', 'confidence', 'repro')
 OUT_OF_DIFF = re.compile(r'\[out-of-diff (🔴|🟠|🟡)\]\s*')
 REAL_SEVERITY = {'🔴': 'critical', '🟠': 'major', '🟡': 'minor'}
 ID_REFERENCE = re.compile(r'[ \t]*:[ \t]*[*&]')   # what follows an `id` key written as a YAML alias or anchor
+FENCED_JSON = re.compile(r'(?ms)^```json[ \t]*\r?\n(.*?)^```[ \t]*\r?$')   # a return's object block; prose before it may hold braces
 
 
 class Shape(Exception):
@@ -60,10 +62,12 @@ def quoted(value):
 
 def load_return(path):
     raw = open(path, encoding='utf-8').read()
-    start = raw.find('{')
+    blocks = FENCED_JSON.findall(raw)
+    text = blocks[-1] if blocks else raw
+    start = text.find('{')
     if start < 0:
         raise ValueError(f'{path}: no JSON object')
-    obj, _ = json.JSONDecoder().raw_decode(raw[start:])
+    obj, _ = json.JSONDecoder().raw_decode(text[start:])
     if not isinstance(obj, dict):
         raise ValueError(f'{path}: the return is not a JSON object')
     if obj.get('status') != RECORDED_STATUS:

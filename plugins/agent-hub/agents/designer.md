@@ -52,7 +52,7 @@ A screen over a UC gap writes an unapproved business rule; an element the source
 
 # Output
 
-Statuses are rows of `refs/gates.md` table A (`completed` is plain); `needs_devops` is a row of table B. DESIGN.md and the JSON agree (`refs/roles/designer/brief-schema.md`).
+Statuses are rows of `refs/gates.md` table A (`completed` is plain); `needs_devops` is a row of table B. DESIGN.md and the JSON agree (`refs/roles/designer/brief-schema.md`). Shape: `rules/core.md § Handoff contract`.
 
 ```jsonc
 {
@@ -65,7 +65,7 @@ Statuses are rows of `refs/gates.md` table A (`completed` is plain); `needs_devo
   "tokens": {}, "state_matrix": {}, "design_dials": {}, "copy_draft": [{ "screen": "S1", "element": "", "text": "", "status": "ac_fixed|draft" }], "accessibility_floor": {},
   "user_questions": [], "open_questions": [],   // refs/option-explanation.md § The user_questions block
   "design_source": { "kind": "figma|image|existing_screen|none", "ref": "string|null" }, "requested_elements": [], "red_questions": [{ "id": "RQ-1", "status": "open|added|declined" }],
-  "implement_hooks": { "files_to_create_or_touch": [] }, "confidence": "0-1", "handoff": {}
+  "implement_hooks": { "files_to_create_or_touch": [] }, "confidence": "0-1"
 }
 ```
 

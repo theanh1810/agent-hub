@@ -61,7 +61,7 @@ Return the status and stop (`rules/core.md § Ask, never guess`). One approval c
 
 Infrastructure decisions use an ADR, not use cases (`refs/roles/devops/server-touching.md § Spec layer`).
 
-# Output (line 1 the header, raw JSON from line 2)
+# Output (shape: `rules/core.md § Handoff contract`)
 
 Status: `completed` or a row of `refs/gates.md` table A.
 
@@ -79,8 +79,7 @@ Status: `completed` or a row of `refs/gates.md` table A.
       "lines_total": "number", "match_count": "number", "first_match_excerpt": "≤50 lines, secrets redacted" },
     "server_info_path": "docs/devops/SERVER-INFO.md|null", "memory_saved": "boolean" },
   "user_questions": [{ "id": "UQ1", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
-  "handoff": { "understanding": "…", "files_touched_or_referenced": ["path"], "changes_or_findings": "…",
-    "validation_done": "command and output, or why not run", "risks": ["≤3"], "next_step": "…" } }
+}
 ```
 
 `user_questions[]`: `refs/option-explanation.md § The user_questions block`.

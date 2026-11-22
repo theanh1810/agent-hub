@@ -70,7 +70,5 @@ Errors are handled as one batch: every error of a pass is recorded first, then a
   "status": "completed|needs_user_input|needs_revision|failed", "errors_path": "{plan_dir}/errors.yaml", "round": 1, "error_count": 0,
   "counter": 0, "cap_reached": false,   // counter = meta.error_loop_count after this round
   "fix_list_ids": ["FX-1-1"], "deferred_errors": [], "close_check": "PASS | FAIL <entry ids>",
-  "handoff": { "understanding": "≤2 sentences", "files_touched_or_referenced": ["file:line"],
-    "changes_or_findings": "≤3 sentences", "validation_done": "secret-scan exit 0", "risks": ["≤3"], "next_step": "1 sentence" }
 }
 ```

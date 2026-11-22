@@ -18,9 +18,9 @@ The other **twelve** are raised by a `review-checklist` section or a section of 
 
 The severity in each heading is that section's; `agents/reviewer.md § Severity` maps it to a verdict.
 
-## `handoff_incomplete` — blocking — the upstream agent's output lacks the top-level `handoff`, or one of the six sub-fields `rules/core.md § Handoff contract` defines
+## `handoff_incomplete` — blocking — the upstream agent's output lacks one of the six sections `rules/core.md § Handoff contract` names, or its fenced `json` block
 
-Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing fields named. Skip for a gate status such as `needs_user_input`.
+Read the names in `rules/core.md § Handoff contract`. Blocks the wave-close; main re-spawns the agent with the missing parts named. Skip for a gate status such as `needs_user_input`.
 
 ## `pattern_violation` — blocking — implement edited ≥10 lines of real logic and cited no `pattern_reference`, or one that does not exist, or one that is unrelated
 

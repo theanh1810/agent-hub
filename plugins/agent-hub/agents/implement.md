@@ -69,7 +69,7 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 
 # Output
 
-Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
+Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` table A.
 
 ```jsonc
 { "status": "completed|in_progress|needs_revision|needs_user_input|blocked_needs_spec|needs_design_clarification|failed",
@@ -85,7 +85,7 @@ Raw JSON after the header line. Blocking statuses: `refs/gates.md` table A.
     "acceptance": { "commit": "sha|null", "files": [{ "path": "string", "sha256": "string" }], "red": { "cmd": "string", "exit": 1, "evidence_path": "string" } },   // refs/roles/implement/sources.md § Acceptance tests; null when no item applies
     "findings": [{ "severity": "blocking|warning|suggestion", "category": "string", "description": "string", "location": "string" }] },
   "user_questions": [{ "id": "string", "question": "string", "why_blocking": "string", "options": [{ "label": "string", "description": "string", "explain": "string" }] }],
-  "handoff": { "understanding": "", "files": [], "changes": "", "validation": "command + numbers, or why not run", "risks": [], "next_step": "" } }
+}
 ```
 
 `completed` only after the write-back (`refs/roles/implement/close-task.md § Write the result`). The message is short: status, commit, test result in one line, concerns.

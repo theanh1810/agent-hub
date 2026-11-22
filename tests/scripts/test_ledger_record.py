@@ -291,6 +291,25 @@ class LedgerRecord(unittest.TestCase):
         self.assertEqual(run('--errors', other, '--round', 2, '--input', review).returncode, 3)
         self.assertEqual(sorted(p.name for p in self.d.iterdir() if p.name.startswith('.ledger-')), [])
 
+    def test_a_return_saved_verbatim_is_read_from_its_last_fenced_json_block(self):
+        obj = {'status': 'completed', 'mode': 'independent', 'verdict': 'blocking', 'review_file': 'review.md ## Round 1 · independent',
+               'findings': [{'severity': 'blocking', 'description': 'unchecked path', 'location': 'src/a.py:3'}]}
+        report = ('[reviewer · model: opus]\n## Understanding\nreview of {plan_dir} round 1\n## Files\n- src/a.py\n'
+                  '## Changes / Plan\n```json\n{"example": true}\n```\n## Validation\nnone\n## Risks\n- none\n## Next Step\nfix\n'
+                  '```json\n' + json.dumps(obj, indent=2) + '\n```\n')
+        path = self.d / 'review-return.md'
+        path.write_text(report, encoding='utf-8')
+        res = self.record_round(1, path)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout)['critical'], 1)
+        self.assertIn('unchecked path', self.errors.read_text(encoding='utf-8'))
+
+    def test_a_fenced_block_holding_no_object_is_refused(self):
+        path = self.d / 'bad-return.md'
+        path.write_text('[test · model: sonnet]\n## Next Step\n```json\nnot json\n```\n', encoding='utf-8')
+        self.assertEqual(self.record_round(1, path).returncode, 2)
+        self.assertFalse(self.errors.exists())
+
 
 if __name__ == '__main__':
     unittest.main()
