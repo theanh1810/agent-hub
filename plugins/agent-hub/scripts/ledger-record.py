@@ -48,7 +48,7 @@ FINDING_FIELDS = ('rule', 'recommendation', 'confidence', 'repro')
 OUT_OF_DIFF = re.compile(r'\[out-of-diff (🔴|🟠|🟡)\]\s*')
 REAL_SEVERITY = {'🔴': 'critical', '🟠': 'major', '🟡': 'minor'}
 ID_REFERENCE = re.compile(r'[ \t]*:[ \t]*[*&]')   # what follows an `id` key written as a YAML alias or anchor
-FENCED_JSON = re.compile(r'(?ms)^```json[ \t]*\r?\n(.*?)^```[ \t]*\r?$')   # a return's object block; prose before it may hold braces
+FENCED_JSON = re.compile(r'(?msi)^```jsonc?[ \t]*\r?\n(.*?)^```[ \t]*\r?$')   # a return's object block (`json` or `jsonc`); prose before it may hold braces
 
 
 class Shape(Exception):
@@ -62,12 +62,18 @@ def quoted(value):
 
 def load_return(path):
     raw = open(path, encoding='utf-8').read()
-    blocks = FENCED_JSON.findall(raw)
-    text = blocks[-1] if blocks else raw
+    blocks = list(FENCED_JSON.finditer(raw))
+    text = blocks[-1].group(1) if blocks else raw
     start = text.find('{')
     if start < 0:
         raise ValueError(f'{path}: no JSON object')
-    obj, _ = json.JSONDecoder().raw_decode(text[start:])
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[start:])
+    except json.JSONDecodeError as e:
+        if not blocks:
+            raise
+        line = raw.count('\n', 0, blocks[-1].start()) + 1
+        raise ValueError(f'{path}: the fenced block at line {line} is not valid JSON ({e}); a `jsonc` block may not keep comments or trailing commas')
     if not isinstance(obj, dict):
         raise ValueError(f'{path}: the return is not a JSON object')
     if obj.get('status') != RECORDED_STATUS:

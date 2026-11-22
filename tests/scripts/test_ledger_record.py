@@ -310,6 +310,33 @@ class LedgerRecord(unittest.TestCase):
         self.assertEqual(self.record_round(1, path).returncode, 2)
         self.assertFalse(self.errors.exists())
 
+    def fenced_return(self, name, label, body):
+        path = self.d / name
+        path.write_text('[test · model: sonnet]\n## Understanding\nreview of {plan_dir} round 1\n## Next Step\nfix\n'
+                        f'```{label}\n{body}\n```\n', encoding='utf-8')
+        return path
+
+    def test_a_jsonc_fenced_return_is_read_past_a_brace_in_the_prose(self):
+        path = self.fenced_return('jsonc-return.md', 'jsonc', json.dumps({'status': 'completed', 'gate': 'GREEN'}, indent=2))
+        res = self.record_round(1, path)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout)['verdict'], 'green')
+
+    def test_an_upper_case_fence_label_is_read(self):
+        for label in ('JSONC', 'JSON'):
+            with self.subTest(label=label):
+                self.errors.unlink(missing_ok=True)
+                path = self.fenced_return(f'{label}.md', label, json.dumps({'status': 'completed', 'gate': 'GREEN'}))
+                res = self.record_round(1, path)
+                self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_a_jsonc_block_with_a_comment_is_refused_naming_the_block(self):
+        path = self.fenced_return('commented.md', 'jsonc', '{ "status": "completed",  // copied from the schema\n  "gate": "GREEN" }')
+        res = self.record_round(1, path)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn('fenced block at line 6 is not valid JSON', res.stderr)
+        self.assertFalse(self.errors.exists())
+
 
 if __name__ == '__main__':
     unittest.main()
