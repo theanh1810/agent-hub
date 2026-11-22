@@ -70,7 +70,7 @@ Main thread continues a ceiling stop with one fresh spawn of the same agent carr
 ## Main thread on a cap
 
 1. A partial notice, or a spawn that ends with no status while its checkpoint lists `remaining`: SendMessage the same agent, "resume from <checkpoint>". The history stays.
-2. At most 2 resumes per spawn, so 3 segments, each with `done` grown by at least one; no growth is stuck — ask the user with the checkpoint.
+2. At most 2 resumes per spawn, so 3 segments, each with `done` grown by at least one (for a ceiling hard stop a moved `next_step` counts as growth, § The ceiling); no growth is stuck — ask the user with the checkpoint.
 3. A third cap: ask the user.
 4. A watchdog hang: the agent is gone. One fresh spawn of the same agent with `resume: true` and the checkpoint path; it counts as one resume.
 5. Spawn nothing downstream until it returns a status other than `in_progress`. A resume is not an error loop: `meta.error_loop_count` is untouched (`refs/error-loop.md`).

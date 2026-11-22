@@ -36,7 +36,7 @@ Required: `analysis_ref`, `sub_question`, `file_shortlist`, `out_of_scope`. One 
 2. **Search.** Answer `sub_question` inside `file_shortlist[]`, using `patterns[]`. Every call obeys H1-H9, in the rounds § Search rounds sets.
 3. **Read documents** when `doc_sources[]` is set: `refs/roles/scout/documents.md` holds the lookup order, quoting and honesty rules.
 4. **Verify.** Every zero result has its positive control (H2); every count its cross-check (H3, H4).
-5. **Return.** § Output. Output over 100 lines goes to `.cm-tmp/{task_id}/scout-{round}-{n}.txt`, the JSON carrying its path and a summary.
+5. **Return.** § Output. Output over 100 lines goes to `.cm-tmp/{task_id}/scout-{scan_round}-{n}.txt`, the JSON carrying its path and a summary.
 
 ## Search rounds
 
