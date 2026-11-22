@@ -22,14 +22,16 @@ class GateRepo:
         self.repo = Path(tmp.name).resolve()
         self.log = self.repo / 'gate.log'
 
-    def run_gate(self, *lines):
-        """The template with `lines` placed before its no-step check, run from a temp repo."""
+    def run_gate(self, *lines, path=None):
+        """The template with `lines` placed before its no-step check, run from a temp repo (`path`: its PATH)."""
         text = (GATE / 'gate.sh').read_text(encoding='utf-8')
         self.assertIn(MARKER, text)
         script = self.repo / 'scripts' / 'gate.sh'
         script.parent.mkdir(exist_ok=True)
         script.write_text(text.replace(MARKER, '\n'.join(lines) + '\n' + MARKER, 1), encoding='utf-8')
         env = dict(os.environ, GATE_LOG=str(self.log))
+        if path is not None:
+            env['PATH'] = path
         return subprocess.run(['bash', str(script)], capture_output=True, text=True, env=env, timeout=60)
 
 
@@ -59,13 +61,11 @@ class PathTrustRules(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
 
 
-PATHS_LINES = ('# SRC=', '# PATHS_BASE=', '# CHANGED=', '# if [ -n "$CHANGED" ]')
+PATHS_LINES = ('# SRC=', '# if ! command -v semgrep', '#   PATHS_BASE=', '#   CHANGED=', '#   if [ -n "$CHANGED" ]', '# fi')
 
 
-@unittest.skipIf(os.name == 'nt', 'bash on Windows runners may resolve to WSL; the template is exercised on POSIX hosts')
-@unittest.skipUnless(shutil.which('semgrep') and shutil.which('git'), 'semgrep or git not installed')
-class PathsStep(GateRepo, unittest.TestCase):
-    """The template's commented `paths` lines, uncommented, scan only changed source files outside the rule folder."""
+class PathsRepo(GateRepo):
+    """A temp git repo on `main` with one commit and the rule folder at scripts/semgrep."""
 
     def setUp(self):
         super().setUp()
@@ -76,11 +76,17 @@ class PathsStep(GateRepo, unittest.TestCase):
     def git(self, *args):
         subprocess.run(['git', *args], cwd=self.repo, check=True, capture_output=True, timeout=60)
 
-    def paths_lines(self):
+    def paths_lines(self, base='main'):
         text = (GATE / 'gate.sh').read_text(encoding='utf-8')
-        lines = [l[2:].replace('origin/main', 'main') for l in text.splitlines() if l.startswith(PATHS_LINES)]
+        lines = [l[2:].replace('origin/main', base) for l in text.splitlines() if l.startswith(PATHS_LINES)]
         self.assertEqual(len(lines), len(PATHS_LINES), lines)
         return lines
+
+
+@unittest.skipIf(os.name == 'nt', 'bash on Windows runners may resolve to WSL; the template is exercised on POSIX hosts')
+@unittest.skipUnless(shutil.which('semgrep') and shutil.which('git'), 'semgrep or git not installed')
+class PathsStep(PathsRepo, unittest.TestCase):
+    """The template's commented `paths` lines, uncommented, scan only changed source files outside the rule folder."""
 
     def test_scans_changed_source_outside_rule_folder(self):
         (self.repo / 'src').mkdir()
@@ -97,6 +103,33 @@ class PathsStep(GateRepo, unittest.TestCase):
         r = self.run_gate('step ok true', *self.paths_lines())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn('paths', r.stdout)
+
+
+@unittest.skipIf(os.name == 'nt', 'bash on Windows runners may resolve to WSL; the template is exercised on POSIX hosts')
+@unittest.skipUnless(shutil.which('git'), 'git not installed')
+class PathsNoMergeBase(PathsRepo, unittest.TestCase):
+    """With no merge base, the `paths` lines print the SKIP line when semgrep is missing and FAIL when it is present."""
+
+    def path_without_semgrep(self):
+        dirs = os.environ['PATH'].split(os.pathsep)
+        return os.pathsep.join(d for d in dirs if not (Path(d) / 'semgrep').exists())
+
+    def test_missing_semgrep_prints_skip(self):
+        path = self.path_without_semgrep()
+        self.assertIsNone(shutil.which('semgrep', path=path))
+        r = self.run_gate('step ok true', *self.paths_lines(base='origin/main'), path=path)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('SKIP paths: semgrep not installed', r.stdout.splitlines())
+
+    def test_present_semgrep_fails(self):
+        stub = self.repo / 'stub-bin'
+        stub.mkdir()
+        (stub / 'semgrep').write_text('#!/bin/sh\nexit 0\n', encoding='utf-8')
+        (stub / 'semgrep').chmod(0o755)
+        path = str(stub) + os.pathsep + self.path_without_semgrep()
+        r = self.run_gate('step ok true', *self.paths_lines(base='origin/main'), path=path)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('FAIL paths: no merge base with origin/main', r.stdout.splitlines())
 
 
 if __name__ == '__main__':
