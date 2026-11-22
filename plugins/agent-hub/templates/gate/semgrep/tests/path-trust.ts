@@ -2,6 +2,10 @@ import * as fs from "fs";
 import * as path from "path";
 import { readFileSync } from "fs";
 import { readFile } from "fs/promises";
+import { readFile as rf, rename, writeFile } from "fs/promises";
+import { writeFileSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { format } from "util";
 
 const BASE = path.resolve("data");
 
@@ -55,4 +59,34 @@ export async function cleanPromisesResolved(req: { params: { file: string } }): 
   fs.copyFileSync(path.join(BASE, "a.json"), target);
   // ok: agent-hub-path-trust-js
   return readFile(target);
+}
+
+export function flaggedNodeSpecifier(req: { query: { file: string } }): void {
+  // ruleid: agent-hub-path-trust-js
+  writeFileSync(req.query.file, "x");
+}
+
+export async function flaggedNodePromisesSpecifier(req: { query: { dir: string } }): Promise<string[]> {
+  // ruleid: agent-hub-path-trust-js
+  return readdir(req.query.dir);
+}
+
+export async function flaggedAliasedImport(req: { query: { file: string } }): Promise<Buffer> {
+  // ruleid: agent-hub-path-trust-js
+  return rf(req.query.file);
+}
+
+export async function flaggedNamedRenameTarget(req: { body: { dest: string } }): Promise<void> {
+  // ruleid: agent-hub-path-trust-js
+  await rename(path.join(BASE, "a"), req.body.dest);
+}
+
+export async function cleanNamedDataArgument(req: { body: { content: string } }): Promise<void> {
+  // ok: agent-hub-path-trust-js
+  await writeFile(path.join(BASE, "out.json"), req.body.content);
+}
+
+export function cleanOtherModuleImport(req: { query: { file: string } }): string {
+  // ok: agent-hub-path-trust-js
+  return format(req.query.file);
 }

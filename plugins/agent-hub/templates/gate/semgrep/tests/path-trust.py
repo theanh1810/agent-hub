@@ -78,3 +78,19 @@ def clean_reads_and_dirs():
 def clean_str_replace():
     # ok: agent-hub-path-trust-python
     return os.environ.get("PATHS", "").replace(":", ",")
+
+
+def flagged_rename_destination():
+    # ruleid: agent-hub-path-trust-python
+    Path(BASE / "a").replace(sys.argv[1])
+    # ruleid: agent-hub-path-trust-python
+    Path(BASE / "a").rename(os.environ["DEST"])
+
+
+def clean_rename_destination():
+    dest = (BASE / sys.argv[1]).resolve()
+    dest.relative_to(BASE)
+    # ok: agent-hub-path-trust-python
+    Path(BASE / "a").replace(dest)
+    # ok: agent-hub-path-trust-python
+    Path(BASE / "a").rename(dest)

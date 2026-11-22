@@ -1,10 +1,10 @@
 # agent-hub path-trust rules, run by the gate's `paths` step (templates/gate/gate.sh) with Semgrep CE.
 # Class: a file path taken from input (argv, environment, request, parsed JSON) reaches a filesystem
 # call without being resolved and checked against a base directory.
-# Limits, accepted: taint is intraprocedural (a flow through another function is not followed); a check
-# is credited when it is called on the resolved value, whatever the branch does with its answer and
-# whatever its argument is (`startsWith` with no trailing separator, `relative_to` against any base);
-# a filesystem call not listed as a sink below is not checked.
+# Matched: a flow inside one function into a sink listed below. Not matched: a flow through another
+# function; a check is credited when it is called on the resolved value, whatever the branch does with
+# its answer and whatever its argument is (`startsWith` with no trailing separator, `relative_to`
+# against any base). A finding here adds to the review; a clean run clears no path for the reviewer.
 # Silence one line only with `# nosemgrep: <rule-id> - <reason>`; the reviewer reads every such line.
 # Fixtures: tests/path-trust.py and tests/path-trust.ts; `semgrep --test --metrics off --config <this dir> <this dir>/tests` exits 0.
 rules:
@@ -49,6 +49,8 @@ rules:
               - pattern: $P.unlink(...)
               - pattern: $P.rename(...)
               - pattern: $P.replace($T)
+              - pattern: $X.rename($P)
+              - pattern: $X.replace($P)
           - focus-metavariable: $P
     pattern-sanitizers:
       - by-side-effect: true
@@ -82,9 +84,16 @@ rules:
               - pattern: fs.promises.$F($P, ...)
               - pattern: fsp.$F($P, ...)
               - patterns:
-                  - pattern-inside: |
-                      import { $F } from "fs/promises";
-                      ...
+                  - pattern-either:
+                      - pattern-inside: |
+                          import { $F } from "$M";
+                          ...
+                      - pattern-inside: |
+                          import { $I as $F } from "$M";
+                          ...
+                  - metavariable-regex:
+                      metavariable: $M
+                      regex: ^(node:)?fs(/promises)?$
                   - pattern: $F($P, ...)
           - focus-metavariable: $P
       - patterns:
@@ -92,6 +101,14 @@ rules:
               - pattern: fs.$F($S, $P, ...)
               - pattern: fs.promises.$F($S, $P, ...)
               - pattern: fsp.$F($S, $P, ...)
+              - patterns:
+                  - pattern-inside: |
+                      import { $F } from "$M";
+                      ...
+                  - metavariable-regex:
+                      metavariable: $M
+                      regex: ^(node:)?fs(/promises)?$
+                  - pattern: $F($S, $P, ...)
           - metavariable-regex:
               metavariable: $F
               regex: ^(rename|copyFile|cp|symlink|link)(Sync)?$
