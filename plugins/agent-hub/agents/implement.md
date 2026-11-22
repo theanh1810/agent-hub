@@ -44,7 +44,7 @@ Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/tur
 5. **Start check.** `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure. Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks. A spawn carrying `resume: true` runs the start check of `refs/turn-budget.md § The ceiling` (Resuming from a ceiling stop) in place of this one and keeps the checkpoint's `baseline`. A bug task first runs its regression test on the unfixed code (`red_before_fix`). A resume reports `red_before_fix` and `extra.acceptance` from the checkpoint's keys of those names and never re-runs either run.
 6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
 7. **Test.** Every `Test:` case green (gate 6). Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`.
-8. **Close.** Self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, commit, write-back as `refs/roles/implement/close-task.md` says. The run's last spawn before review and every fix-round spawn then run, after simplify and before the closeout, the acceptance freeze check and by-name run (`refs/closeout.md` step 2), then the project gate once: its exit 0 is done (`refs/roles/implement/sources.md § Running the checks`). Never push.
+8. **Close.** Self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, commit (its message ends `Refs: <change> / <task_id>`, then the `Co-Authored-By:` line), write-back as `refs/roles/implement/close-task.md` says. The run's last spawn before review and every fix-round spawn then run, after simplify and before the closeout, the acceptance freeze check and by-name run (`refs/closeout.md` step 2), then the project gate once: its exit 0 is done (`refs/roles/implement/sources.md § Running the checks`). Never push.
 
 # Gates
 
@@ -96,7 +96,7 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 - More than the task says: list a neighbouring problem in `extra.findings[]`, untouched.
 - Re-investigating what brainstorm settled.
 - Editing under `openspec/` or `docs/specs/`.
-- A commit with no task id in its subject, or several tasks in one; authoring as Claude when a git user is configured.
+- A commit with no `Refs:` line naming its task, or several tasks in one; authoring as Claude when a git user is configured.
 - Speculative generality, unasked config knobs, magic values, dead code, reformatting untouched lines, a half-applied pattern (`refs/roles/implement/craft.md § Priorities`).
 - Installing a dependency before the yes; stacking a patch on a failed attempt.
 
