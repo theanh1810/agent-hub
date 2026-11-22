@@ -41,13 +41,13 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png` | test | the only test output that survives; updated only after a green run |
 | `docs/reviews/INDEX.md` | reviewer · implement | one appended row per review: reviewer with no plan, else the `after_approve` spawn |
 | `docs/changes/<id>/` of the `.claude` workspace | brainstorm | the L-cfg design record: design and numbered steps, no plan files (`refs/lanes.md § L-cfg no-plan`) |
-| `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/record.md` | implement (L1: main thread) · reviewer · test | the record of a run with no plan; `{slug}` starts with the repo name. Implement writes; reviewer appends `mode=task`, test its exploratory cases (`refs/roles/test/explore.md` § Results). Template: `templates/adhoc/adhoc-record-template.md` |
+| `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/record.md` | implement (L1 and L2-direct: main thread) · reviewer · test | the record of a run with no plan; `{slug}` starts with the repo name. Implement writes; reviewer appends `mode=task`, test its exploratory cases (`refs/roles/test/explore.md` § Results). Template: `templates/adhoc/adhoc-record-template.md` |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/independent.md` | reviewer | own file: the adhoc record holds implement's six answers the independent layer never reads |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/assets/` | reviewer · test | **at most 3 files**, only what a finding cites |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/diagrams/<n>-<slug>.html` | implement | the flow drawing of an L2 run (`refs/diagram.md`); outside `binding_scope`, as `record.md` |
 | `docs/adr/` <!-- scrub-allow: product path --> | devops | with the workspace; only where there is no OpenSpec, otherwise a decision goes in the change's `design.md` |
 | `docs/devops/` | devops | whole folder (`SERVER-INFO.md` and what it references) |
-| `docs/brainstorm/{slug}.yaml` | brainstorm | the inbox, work with no change id: the record, `docs/brainstorm/{slug}/` for its extra files, rejected requests in `docs/brainstorm/rejected-requests.md`. Living files |
+| `docs/brainstorm/{slug}.yaml` | brainstorm (L2-direct: main thread) | the inbox, work with no change id: the record, `docs/brainstorm/{slug}/` for its extra files, rejected requests in `docs/brainstorm/rejected-requests.md`. Living files |
 | `{plan_dir}/design/{slug}/DESIGN.md` | designer | **exactly one file**, images in `assets/`; with no change id, `docs/brainstorm/{slug}/design/DESIGN.md` |
 | `{plan_dir}/design/{slug}/assets/` | designer | only the images `DESIGN.md` cites |
 | `~/.claude/docs/design-library/{lib}/` | designer · implement | **global**; never copied per product or repo |

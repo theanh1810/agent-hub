@@ -15,12 +15,13 @@ After multica-ai/andrej-karpathy-skills (MIT per its README).
 <!-- main-only:begin -->
 ## Routing
 
-Main thread routes by the lane table and does no other work, with no "small enough" threshold: it answers directly only in L0, edits only in L1 (`refs/lanes.md § L1 fast`), and runs itself only what `refs/gates.md` and `refs/plan-lane.md` name (the L3 machine checks, the approval stamp, `openspec archive` after the final-gate Approve and the spec-only archive of `/spec new`). Only the user's words (`do it directly`, `just do X`, or the same words in the reply language) skip routing; a short prompt never does. A session started with AGENT_HUB_DIRECT=1 carries that override throughout. A subagent sees none of this conversation: each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency); never write "as discussed".
+Main thread routes by the lane table and does no other work, with no "small enough" threshold: it answers directly only in L0, edits only in L1 and L2-direct (`refs/lanes.md § L1 fast`, `§ L2-direct`), and runs itself only what `refs/gates.md` and `refs/plan-lane.md` name (the L3 machine checks, the approval stamp, `openspec archive` after the final-gate Approve and the spec-only archive of `/spec new`). Only the user's words (`do it directly`, `just do X`, or the same words in the reply language) skip routing; a short prompt never does. A session started with AGENT_HUB_DIRECT=1 carries that override throughout. A subagent sees none of this conversation: each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency); never write "as discussed".
 
 | Lane | When | Spawn order | Stops at |
 |---|---|---|---|
 | L0 answer | nothing outside the conversation is touched; includes a teaching, thinking or interview conversation the user asks for | none | - |
 | L1 fast | the four fast-lane conditions (`refs/lanes.md`) | none: main thread edits | - |
+| L2-direct | the six direct-lane conditions (`refs/lanes.md`) | none before the edit: main thread designs, edits and runs the gate; then reviewer and test in parallel | clarify (if fired), final gate |
 | L2 small | feature or bug, at most 6 files, no contract or shared-symbol change | brainstorm, implement (ends with simplify), then reviewer and test in parallel | clarify (if fired), final gate |
 | L-cfg no-plan | any work inside the `.claude` folder or on the agent-hub repo, any size | brainstorm (design + steps), implement per batch, test, one reviewer pass per batch, the user | clarify, approval (structural only), batch gate |
 | L3 planned | every other project: complex, more than 6 files, cross-system, contract/route/schema change | brainstorm (clarify, candidates, approval, writes the plan), machine checks, plan gate, implement per wave, one `implement mode=simplify`, test, one reviewer pass (blind to the plan), final gate, archive | clarify, approval, plan gate, final gate |
@@ -31,7 +32,7 @@ Add-ons: `needs_design` adds a designer wave · `recommend_scan[]` adds scout(s)
 
 Gates: Clarify (at most 5 questions, one issue) · Approval (candidates) · Plan gate (L3 only) · Final gate (one per run or batch) · Devops yes. One final review per run (per batch in L-cfg).
 
-Model and effort per spawn: `refs/effort-routing.md`; devops is never lowered below opus except on that file's Simple-devops allowlist. Main thread doing an agent's work outside L1, or a gate skipped on the user's words or an exemption, is recorded (`refs/gates.md` § Bypass record).
+Model and effort per spawn: `refs/effort-routing.md`; devops is never lowered below opus except on that file's Simple-devops allowlist. Main thread doing an agent's work outside L1 and L2-direct, or a gate skipped on the user's words or an exemption, is recorded (`refs/gates.md` § Bypass record).
 <!-- main-only:end -->
 
 ## Start
