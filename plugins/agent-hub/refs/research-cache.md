@@ -57,7 +57,8 @@ method: <how the sources were read>
 
 - `expires` is `updated` plus 30 days for the docs of a fast-moving tool, 90 for community posts, 365 for papers.
 - `verified on` is the day that one claim was last checked against its source. Checking one line again changes that line's day and `updated`, and leaves the other lines' days as they are.
-- A line following one that carries the URL may say `same page` in its place.
+- A line may say `same page` (or `same URL`) in place of the URL only after an earlier finding whose source is a URL.
+- A finding measured by a live run has no URL: `verified · experiment YYYY-MM-DD <tool and version> n=<N> · <claim> · verified on YYYY-MM-DD` (an evidence path may follow `n=<N>`). It holds for the named version; on a newer version it is re-run, never looked up on the web.
 - An entry states in the third person what the source says, and leaves out what a reader should do; a source's own imperative is quoted inside quotation marks.
 - An entry carries no personal or project detail and no path under a home directory.
 
