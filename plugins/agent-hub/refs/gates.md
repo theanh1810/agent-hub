@@ -53,7 +53,7 @@ Once per run (L-cfg: per batch), after review and test. The steps before and aft
 
 ## Rulings ledger
 
-At the final gate main thread lists every `Ruling:` line (format: `rules/core.md § Ask, never guess`) in the reply, before any cleanup.
+Main thread appends every `Ruling:` line (format: `rules/core.md § Ask, never guess`), its own and each one a return carries, to `.cm-tmp/{plan_id}/rulings.md` as it writes or reads it, one line each, in order; the file outlives a compaction, the conversation does not. At the final gate it lists every line of that file in the reply, before any cleanup.
 
 <!-- owned:begin id=sp-rulings-head -->
 Upstream text (obra/superpowers, MIT):
