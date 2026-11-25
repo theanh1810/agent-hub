@@ -45,7 +45,7 @@ A resumed agent reads its checkpoint, skips `done`, starts at the first `remaini
 
 ## The ceiling
 
-A spawn counts its tool calls from its first one. The count is the trigger it can observe; context size it cannot, so the harness guards that (§ The context backstop). Every call re-reads the whole context, so the calls past the ceiling cost the most.
+The plugin counts a spawn's tool calls and tells it at each stop below (`hooks/moment.py`); with the hooks off, the spawn counts them itself from its first one. The count is the trigger it can observe; context size it cannot, so the harness guards that (§ The context backstop). Every call re-reads the whole context, so the calls past the ceiling cost the most.
 
 - **Soft stop, 25 tool calls.** The agent finishes the unit it is in (implement: the task, to its commit; test: the case; reviewer: the round section; any other agent: the phase) and stops before starting the next one.
 - **Hard stop, 40 tool calls.** The agent stops where it is, makes no further edit and records in `tree` what it leaves (its `state`, and `red_tests[]` whenever a test is red).

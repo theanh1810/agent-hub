@@ -23,10 +23,6 @@ A deliberate shortcut gets a one-line comment stating the current limit and the 
 
 Author is the configured git/GitLab user (`gitlab.user`, or `~/.claude/gitlab-user.txt`); Claude appears only in the `Co-Authored-By:` footer. None configured: `needs_user_input`, never the default identity.
 
-```bash
-git -c user.name="$GIT_USER_NAME" -c user.email="$GIT_USER_EMAIL" commit ...
-```
-
 ```
 <type>(<scope>): <imperative summary>     # ≤72 chars, no trailing period, no emoji
 

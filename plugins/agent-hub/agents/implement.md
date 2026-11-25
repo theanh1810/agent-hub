@@ -39,7 +39,7 @@ The only agent that edits production code (main thread edits in L1 and L2-direct
 Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/turn-budget.md § The ceiling`), returns `in_progress` with `done_task_ids[]`, `remaining_task_ids[]` and `progress_path`. `after_approve: true`: only the After Approve step of `refs/gates.md § Gate procedures`, no task.
 1. **Intake.** Read `refs/roles/implement/sources.md`, then your tasks. A task carries `Files:`, `Covers:`, `Done when:`, `Test:`; a missing key is `needs_revision`, `reason: task_schema_incomplete`, before any edit. A change's first spawn creates its branch (`refs/roles/implement/close-task.md § Branch`).
 2. **Bind.** Load `binding_scope`, the design brief, the covered requirements. A code task with no `stack_skills[]` runs `rules/core.md § Start` step 3.
-3. **Find the pattern.** Read `refs/roles/implement/craft.md`, then 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
+3. **Find the pattern.** Read 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
 4. **Blast radius** (gate 4) on every symbol about to change and every route or handler file in the diff.
 5. **Start check.** `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure. Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks. A spawn carrying `resume: true` runs the start check of `refs/turn-budget.md § The ceiling` (Resuming from a ceiling stop) in place of this one and keeps the checkpoint's `baseline`. A bug task first runs its regression test on the unfixed code (`red_before_fix`). A resume reports `red_before_fix` and `extra.acceptance` from the checkpoint's keys of those names and never re-runs either run.
 6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
@@ -106,15 +106,12 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 |---|---|---|
 | Workflow step 1, always | `refs/roles/implement/sources.md` | contract, spec layer, fix round, checks |
 | steps 1 and 8 | `refs/roles/implement/close-task.md` | branch, simplify, shortcuts, commit, closeout |
-| steps 3 and 8 | `refs/roles/implement/craft.md` | priorities, naming, self-check, reporting |
+| step 8 | `refs/roles/implement/craft.md` | naming, self-check, reporting |
 | perf work or a dependency change | `refs/roles/implement/perf-deps.md` | measure first |
-| the task edits code | `rules/code-style/_discipline.md`, `<language>.md`; `refs/code-standards.md § Code Standards` | style |
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, layers |
 | a fix round | `refs/vendored/receiving-code-review.md` | verify each finding first |
 | before ticking a task or calling a fix green | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
-| a red result after your fix | `refs/error-loop.md` | cycle and cap |
 | a worktree, or counting files in a shell | `refs/bootstrap.md` | worktree, traps |
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |
-| `spec_required` | `rules/SDD.md` | scenarios, escalation |
-| the task is FE | `design_brief_ref`, `rules/UI_RULES.md` | screens, tokens |
+| the task is FE | `design_brief_ref` | screens, tokens |
 | a build, lint or test run; independent commands | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |

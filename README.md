@@ -49,6 +49,10 @@ The guard is off by default. Set the plugin option `read_guard` to `on` and read
 
 What the agents learn from outside sources (docs, papers, vendor pages) is kept in `research-cache` inside your Claude config folder, one file per question with the source and the day each claim was checked, so the same research is not paid for twice. An agent reads the index before it searches the web. A new entry waits in `pending/` until the main thread has checked it with `agent-hub cache promote`; each promotion is listed for you at the end of the run, and `agent-hub cache promote --archive <slug>` retires one. Set the plugin option `research_cache_dir`, or the environment variable `AGENT_HUB_RESEARCH_CACHE`, to keep the cache elsewhere. The plugin option `moment_hooks` set to `off` stops the plugin from handing the index to agents.
 
+## Rules at the moment of use
+
+The plugin hands an agent a rule when it applies, once per agent run: the code-style file of a language on the first write of such a file, the commit rules on the first commit, a reminder at 25 and at 40 tool calls. Two checks may refuse a call of the implement agent, each at most twice per run, after which the call goes through with a warning: an edit of code before any test run, and a commit whose message has no `Refs:` line. Set the plugin option `hook_blocks` to `off` (or the environment variable `AGENT_HUB_BLOCKS=0`) and they only remind. `moment_hooks` set to `off` (or `AGENT_HUB_MOMENTS=0`) turns all of it off.
+
 ## Not managed
 
 The plugin does not touch your permissions, model, environment variables, status line or auto mode. Those stay in your own Claude Code settings.

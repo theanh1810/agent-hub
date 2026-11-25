@@ -497,3 +497,4 @@ plugins/agent-hub/refs/research-cache.md	NEW	research cache rules, rule-delivery
 plugins/agent-hub/scripts/rule-slice.py	NEW	rule slicer (agent-hub rule), rule-delivery batch 2	OPT
 plugins/agent-hub/hooks/moment.py	NEW	moment-of-use hook, rule-delivery batch 2	OPT
 plugins/agent-hub/hooks/moments.json	NEW	moment table, rule-delivery batch 2	OPT
+tests/hooks/test_moment.py	NEW	moment hook, moment table and slicer tests, rule-delivery batch 2	OPT

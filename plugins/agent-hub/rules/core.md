@@ -87,10 +87,6 @@ Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for byte;
 
 | Read when | File |
 |---|---|
-| writing or reviewing code | `rules/code-style/{_discipline,<language>}.md` |
-| the work touches UI | `rules/UI_RULES.md` |
-| the work reads or writes specs | `rules/SDD.md` |
-| writing a file, or unsure where one may go | `refs/artifact-layout.md` |
 | closing a run | `refs/closeout.md` |
 <!-- main-only:begin -->
 | context pressure or compressing output | `refs/context-policy.md` |
