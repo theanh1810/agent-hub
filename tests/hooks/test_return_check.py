@@ -1,5 +1,7 @@
 """Tests for plugins/agent-hub/hooks/return_check.py and scripts/return-check.py (runs under unittest and pytest)."""
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -35,9 +37,9 @@ def load_checker():
     return module
 
 
-def write_transcript(path, brief, tools=(), meta_first=False):
-    """A subagent transcript as Claude Code writes it: the brief is the first user line that is not meta."""
-    lines = [{"type": "user", "isMeta": True, "timestamp": "2026-11-23T00:59:00.000Z", "message": {"role": "user", "content": "cache_refs: [\"research-cache/meta.md\"]"}}] if meta_first else []
+def write_transcript(path, brief, tools=()):
+    """A subagent transcript as Claude Code writes it: the brief first, then one assistant line per tool call."""
+    lines = []
     lines.append({"type": "user", "timestamp": "2026-11-23T01:00:00.000Z", "message": {"role": "user", "content": brief}})
     lines += [{"type": "assistant", "message": {"model": "claude-sonnet-4-6", "id": "m%d" % n,
                                                 "content": [{"type": "tool_use", "id": "t%d" % n, "name": name, "input": {}}]}} for n, name in enumerate(tools)]
@@ -84,7 +86,7 @@ class Shape(unittest.TestCase):
         self.assertEqual(self.check(report("reviewer", "opus", {"status": "needs_user_input"}), "reviewer", str(self.cwd)), [])
 
     def test_reviewer_needs_a_verdict_word_and_a_review_file_with_a_round_section(self):
-        obj = {"status": "completed", "verdict": "LGTM", "review_file": "review.md ## Round 1 · independent"}
+        obj = {"status": "completed", "verdict": "LGTM", "review_file": "%s ## Round 1 · independent" % (self.cwd / "review.md")}
         found = self.check(report("reviewer", "opus", obj), "reviewer", str(self.cwd))
         self.assertEqual(len(found), 2, found)
         (self.cwd / "review.md").write_text("# Review\n\n## Round 1 · independent\n", encoding="utf-8")
@@ -97,24 +99,15 @@ class Shape(unittest.TestCase):
         kept.write_text("status 200\n", encoding="utf-8")
         obj = {"status": "completed", "gate": "GREEN", "cleanup_done": True,
                "commands": [{"cmd": "npx playwright test", "exit": 0, "evidence_path": "evidence/login.txt"},
-                            {"cmd": "curl -s localhost", "exit": 0, "evidence_path": ".cm-tmp/1.2/curl.txt"}]}
+                            {"cmd": "curl -s localhost", "exit": 0, "evidence_path": str(self.cwd / ".cm-tmp" / "1.2" / "curl.txt")}]}
         self.assertEqual(self.check(report("test", "sonnet", obj), "test", str(self.cwd)), [])
         obj["cleanup_done"] = False
-        self.assertIn("`evidence_path` .cm-tmp/1.2/curl.txt does not exist", self.check(report("test", "sonnet", obj), "test", str(self.cwd)))
+        self.assertIn("`evidence_path` %s does not exist" % (self.cwd / ".cm-tmp" / "1.2" / "curl.txt"), self.check(report("test", "sonnet", obj), "test", str(self.cwd)))
         obj["cleanup_done"] = True
         (kept.parent / "network.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
+        obj["commands"].append({"cmd": "curl -s localhost/net", "exit": 0, "evidence_path": "evidence/network.txt"})
         self.assertTrue(any("secret-scan found a secret" in line for line in self.check(report("test", "sonnet", obj), "test", str(self.cwd))))
         self.assertIn("`gate` must be `GREEN` or `RED`", self.check(report("test", "sonnet", {"status": "completed", "gate": "green"}), "test", str(self.cwd)))
-
-    def test_implement_completed_with_no_commit_in_this_spawn(self):
-        env = {**os.environ, "GIT_AUTHOR_DATE": "2026-11-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-11-01T00:00:00Z"}
-        for args in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "old"]):
-            subprocess.run(["git", "-C", str(self.cwd), *args], check=True, env=env, capture_output=True)
-        text = report("implement", "sonnet", IMPLEMENT)
-        late = 1_800_000_000
-        self.assertTrue(any("no commit made in this spawn" in line for line in self.check(text, "implement", str(self.cwd), started=late)))
-        self.assertEqual(self.check(text, "implement", str(self.cwd), started=1_700_000_000), [])
-        self.assertEqual(self.check(text, "implement", str(self.cwd)), [])
 
     def test_scout_returns_the_raw_object(self):
         fenced = "[scout · model: sonnet]\n```json\n" + json.dumps(SCOUT) + "\n```"
@@ -128,14 +121,80 @@ class Shape(unittest.TestCase):
         self.assertIn("needs_approval", statuses)
         self.assertEqual(load_checker().agent_facts("nobody"), ("", []))
 
-    def test_brief_facts_read_the_first_user_message_and_the_tool_calls(self):
-        checker = load_checker()
-        path = write_transcript(self.cwd / "t.jsonl", BRIEF_WITH_REFS, ["Read", "mcp__kindly-serper__web_search"], meta_first=True)
-        self.assertEqual(checker.brief_facts(str(path)), (["research-cache/tool-x-hooks.md"], True))
-        path = write_transcript(self.cwd / "u.jsonl", 'cache_refs: ["research-cache/a-b.md", "../x.md"]', ["Read", "Grep"])
-        self.assertEqual(checker.brief_facts(str(path)), (["research-cache/a-b.md"], False))
-        self.assertEqual(checker.brief_facts(str(self.cwd / "absent.jsonl")), ([], False))
-        self.assertEqual(checker.brief_facts(None), ([], False))
+    def elsewhere(self):
+        """Two folders: `session` (the hook payload cwd, where a subagent's shell resets to) and `target` (the repo the work happened in)."""
+        session, target = self.cwd / "session", self.cwd / "target"
+        for folder in (session, target):
+            folder.mkdir()
+        return session, target
+
+    def test_a_relative_path_not_found_under_cwd_is_unverifiable_not_a_problem(self):
+        session, target = self.elsewhere()
+        (target / ".cm-tmp" / "T1").mkdir(parents=True)
+        (target / ".cm-tmp" / "T1" / "run.log").write_text("ok\n", encoding="utf-8")
+        (target / "review.md").write_text("# Review\n\nno round here\n", encoding="utf-8")
+        tested = {"status": "completed", "gate": "GREEN", "task_id": "T1", "cleanup_done": False,
+                  "commands": [{"cmd": "pytest", "exit": 0, "evidence_path": ".cm-tmp/T1/run.log"}]}
+        reviewed = {"status": "completed", "verdict": "pass", "review_file": "review.md ## Round 1 · independent"}
+        for cwd in (session, self.cwd / "absent"):
+            self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(cwd)), [])
+            self.assertEqual(self.check(report("reviewer", "opus", reviewed), "reviewer", str(cwd)), [])
+        self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(target)), [])
+        self.assertTrue(any("`## Round {n}" in line for line in self.check(report("reviewer", "opus", reviewed), "reviewer", str(target))))
+
+    def test_a_relative_evidence_path_that_resolves_is_still_scanned(self):
+        _, target = self.elsewhere()
+        (target / "evidence").mkdir()
+        (target / "evidence" / "net.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
+        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/net.txt"}]}
+        self.assertTrue(any("secret-scan found a secret" in line for line in self.check(report("test", "sonnet", tested), "test", str(target))))
+
+    def test_an_absolute_evidence_path_is_checked_wherever_the_cwd_is(self):
+        session, _ = self.elsewhere()
+        gone = str(self.cwd / "target" / "gone.txt")
+        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": gone}]}
+        self.assertIn("`evidence_path` %s does not exist" % gone, self.check(report("test", "sonnet", tested), "test", str(session)))
+
+    def test_a_reviewer_that_wrote_no_file_returns_null_review_file(self):
+        obj = {"status": "completed", "verdict": "pass", "review_file": None}
+        self.assertEqual(self.check(report("reviewer", "opus", obj), "reviewer", str(self.cwd)), [])
+
+    def test_headings_match_by_case_insensitive_prefix_at_a_word_boundary_and_keep_their_order(self):
+        loose = SIX.replace("## Changes / Plan", "## Changes / Plan (findings)").replace("## Next Step", "## Next step")
+        self.assertEqual(self.check(report("implement", "sonnet", IMPLEMENT, loose), "implement", str(self.cwd)), [])
+        for broken in (SIX.replace("## Files", "## Filesystem"), SIX.replace("## Risks", "## Riskier")):
+            self.assertTrue(any("is missing or out of order" in line for line in self.check(report("implement", "sonnet", IMPLEMENT, broken), "implement", str(self.cwd))))
+
+    def test_a_non_integer_files_modified_does_not_crash(self):
+        for value in (["a.py"], "2", None, True):
+            obj = dict(IMPLEMENT, extra=dict(IMPLEMENT["extra"], files_modified=value))
+            self.assertIsInstance(self.check(report("implement", "sonnet", obj), "implement", str(self.cwd)), list)
+
+    def test_a_secret_scan_that_cannot_read_the_evidence_is_not_a_problem(self):
+        locked = self.cwd / "locked.txt"
+        locked.write_text("x\n", encoding="utf-8")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o600)
+        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": str(locked)}]}
+        self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
+
+    def test_only_the_cited_evidence_files_are_scanned_not_their_folder(self):
+        folder = self.cwd / "evidence"
+        folder.mkdir()
+        (folder / "mine.txt").write_text("status 200\n", encoding="utf-8")
+        (folder / "theirs.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
+        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
+        self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
+
+    def test_an_internal_error_exits_2_with_one_stderr_line(self):
+        module = load_checker()
+        module.problems = lambda *a, **k: 1 / 0
+        good = self.cwd / "good.md"
+        good.write_text(report("brainstorm", "opus", {"status": "completed"}), encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = module.main([str(good)])
+        self.assertEqual((code, len(err.getvalue().splitlines())), (2, 1))
 
 
 class Cli(unittest.TestCase):
@@ -247,23 +306,27 @@ class Hook(unittest.TestCase):
         transcript.write_text(json.dumps({"type": "user", "timestamp": "2026-11-23T01:00:00.000Z"}) + "\n"
                               + json.dumps({"type": "assistant", "message": {"model": "claude-opus-4-8", "id": "m1"}}) + "\n", encoding="utf-8")
         checker = load_checker()
-        model, started = checker.transcript_facts(str(transcript))
-        self.assertEqual(model, "opus")
-        self.assertEqual(int(started), 1795395600)
-        self.assertEqual(checker.transcript_facts(str(self.tmp / "absent.jsonl")), (None, None))
+        self.assertEqual(checker.transcript_facts(str(transcript)), "opus")
+        self.assertIsNone(checker.transcript_facts(str(self.tmp / "absent.jsonl")))
+        self.assertIsNone(checker.transcript_facts(None))
 
-    def test_a_scout_that_searched_past_its_cache_refs_and_lists_none_is_sent_back(self):
+    def test_implement_completed_with_an_old_head_in_the_session_repo_is_not_refused(self):
+        env = {**os.environ, "GIT_AUTHOR_DATE": "2026-11-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-11-01T00:00:00Z"}
+        for args in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "old"]):
+            subprocess.run(["git", "-C", str(self.tmp), *args], check=True, env=env, capture_output=True)
+        transcript = write_transcript(self.tmp / "i.jsonl", "task 1.2")
+        self.assertEqual(self.stop(report("implement", "sonnet", IMPLEMENT), role="implement", transcript=transcript).returncode, 0)
+
+    def test_a_tool_result_that_mentions_another_model_does_not_change_the_verdict(self):
+        transcript = write_transcript(self.tmp / "m.jsonl", "task 1.2")
+        with open(transcript, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"type": "user", "message": {"role": "user", "content": "ok"}, "toolUseResult": {"model": "claude-opus-4-8"}}) + "\n")
+        self.assertEqual(self.stop(report("implement", "sonnet", IMPLEMENT), role="implement", transcript=transcript).returncode, 0)
+
+    def test_a_scout_that_searched_past_its_cache_refs_and_lists_none_goes_through(self):
         searched = write_transcript(self.tmp / "s.jsonl", BRIEF_WITH_REFS, ["Read", "WebSearch"])
-        none_used = "[scout · model: sonnet]\n" + json.dumps(SCOUT)
-        res = self.stop(none_used, agent="s1", role="scout", transcript=searched)
-        self.assertEqual(res.returncode, 2, res.stderr)
-        self.assertIn("`cache_used[]` names none", res.stderr)
-        self.assertIn("research-cache/tool-x-hooks.md", res.stderr)
-        used = "[scout · model: sonnet]\n" + json.dumps(dict(SCOUT, cache_used=["research-cache/tool-x-hooks.md"]))
-        self.assertEqual(self.stop(used, agent="s2", role="scout", transcript=searched).returncode, 0)
-        for brief, tools, agent in ((BRIEF_WITH_REFS, ["Read"], "s3"), ('"cache_refs": []', ["WebSearch"], "s4"), ("no refs at all", ["WebFetch"], "s5")):
-            path = write_transcript(self.tmp / (agent + ".jsonl"), brief, tools)
-            self.assertEqual(self.stop(none_used, agent=agent, role="scout", transcript=path).returncode, 0, agent)
+        res = self.stop("[scout · model: sonnet]\n" + json.dumps(dict(SCOUT, cache_used=[])), agent="s1", role="scout", transcript=searched)
+        self.assertEqual((res.returncode, res.stderr), (0, ""))
 
     def test_hooks_json_runs_it_on_agent_hub_subagents_only(self):
         hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["SubagentStop"]

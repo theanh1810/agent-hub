@@ -50,9 +50,7 @@ def main():
     if role not in checker.ROLES or not isinstance(text, str) or not text.strip():
         return 0
     transcript = payload.get("agent_transcript_path")
-    model, started = checker.transcript_facts(transcript)
-    brief = checker.brief_facts(transcript) if role == "scout" else None
-    found = checker.problems(text, role, payload.get("cwd"), model, started, str(_common.plugin_root()), brief)
+    found = checker.problems(text, role, payload.get("cwd"), checker.transcript_facts(transcript), str(_common.plugin_root()))
     if not found:
         return 0
     if payload.get("stop_hook_active"):   # a re-entry: if no refusal of ours made slot 0 (state lost, another hook blocked), it counts as spent
