@@ -499,3 +499,4 @@ plugins/agent-hub/hooks/moment.py	NEW	moment-of-use hook, rule-delivery batch 2	
 plugins/agent-hub/hooks/runners.py	NEW	shell-runner classification split out of moment.py, rule-delivery B2-fix-r2	OPT
 plugins/agent-hub/hooks/moments.json	NEW	moment table, rule-delivery batch 2	OPT
 tests/hooks/test_moment.py	NEW	moment hook, moment table and slicer tests, rule-delivery batch 2	OPT
+tests/hooks/test_return_check.py	NEW	return validator tests, rule-delivery batch 3	OPT
