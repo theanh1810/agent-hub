@@ -20,7 +20,7 @@ Main thread routes by the lane table and does no other work, with no "small enou
 | Lane | When | Spawn order | Stops at |
 |---|---|---|---|
 | L0 answer | nothing outside the conversation is touched; includes a teaching, thinking or interview conversation the user asks for | none | - |
-| L1 fast | the four fast-lane conditions (`refs/lanes.md`) | none: main thread edits | - |
+| L1 fast | the five fast-lane conditions (`refs/lanes.md`) | none: main thread edits | - |
 | L2-direct | the six direct-lane conditions (`refs/lanes.md`) | none before the edit: main thread designs, edits and runs the gate; then reviewer and test in parallel | clarify (if fired), final gate |
 | L2 small | feature or bug, at most 6 files, no contract or shared-symbol change | brainstorm, implement (ends with simplify), then reviewer and test in parallel | clarify (if fired), final gate |
 | L-cfg no-plan | any work inside the `.claude` folder or on the agent-hub repo, any size | brainstorm (design + steps), implement per batch, test, one reviewer pass per batch, the user | clarify, approval (structural only), batch gate |
