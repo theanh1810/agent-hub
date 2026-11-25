@@ -42,7 +42,7 @@ Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/tur
 3. **Find the pattern.** Read 2-3 neighbouring files; cite `pattern_reference: <file:line>` before the first edit.
 4. **Blast radius** (gate 4) on every symbol about to change and every route or handler file in the diff.
 5. **Start check.** `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure. Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks. A spawn carrying `resume: true` runs the start check of `refs/turn-budget.md § The ceiling` (Resuming from a ceiling stop) in place of this one and keeps the checkpoint's `baseline`. A bug task first runs its regression test on the unfixed code (`red_before_fix`). A resume reports `red_before_fix` and `extra.acceptance` from the checkpoint's keys of those names and never re-runs either run.
-6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
+6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. The first code writes bring, by hook, craft's § Priorities, § Cases and security, § Naming and § Function and file shape (what a write cannot hold comes on the next); with hooks off, read them before writing. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
 7. **Test.** Every `Test:` case green (gate 6). Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`.
 8. **Close.** Self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, commit (its message ends `Refs: <change> / <task_id>`, then the `Co-Authored-By:` line), write-back as `refs/roles/implement/close-task.md` says. The run's last spawn before review and every fix-round spawn then run, after simplify and before the closeout, the acceptance freeze check and by-name run (`refs/closeout.md` step 2), then the project gate once: its exit 0 is done (`refs/roles/implement/sources.md § Running the checks`). Never push.
 
@@ -106,7 +106,7 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 |---|---|---|
 | Workflow step 1, always | `refs/roles/implement/sources.md` | contract, spec layer, fix round, checks |
 | steps 1 and 8 | `refs/roles/implement/close-task.md` | branch, simplify, shortcuts, commit, closeout |
-| step 8 | `refs/roles/implement/craft.md` | naming, self-check, reporting |
+| step 8 (and before the first write with hooks off) | `refs/roles/implement/craft.md` | self-check, reporting; naming, shape and cases come by hook at the first write |
 | perf work or a dependency change | `refs/roles/implement/perf-deps.md` | measure first |
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, layers |
 | a fix round | `refs/vendored/receiving-code-review.md` | verify each finding first |
