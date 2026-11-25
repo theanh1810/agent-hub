@@ -87,17 +87,27 @@ def save(path, state):
         raise
 
 
-def claim(payload, name):
-    """True for exactly one caller, ever, per (spawn, name): the winner of an O_EXCL create. Safe across concurrent processes."""
+def claim_path(payload, name):
+    """The marker file of claim `name` in this spawn. ValueError for an unusable id or name."""
     session, agent = spawn_ids(payload)
     if not SAFE_ID.fullmatch(name):
         raise ValueError("no usable claim name")
-    path = os.path.join(state_dir(), "%s.%s.%s" % (session, agent, name))
+    return os.path.join(state_dir(), "%s.%s.%s" % (session, agent, name))
+
+
+def claim(payload, name):
+    """True for exactly one caller, ever, per (spawn, name): the winner of an O_EXCL create. Safe across concurrent processes."""
+    path = claim_path(payload, name)
     try:
         os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600))
     except FileExistsError:
         return False
     return True
+
+
+def claimed(payload, name):
+    """True once claim(payload, name) has been won in this spawn. Reads only: it never makes the marker."""
+    return os.path.lexists(claim_path(payload, name))
 
 
 def claim_once(payload, key):

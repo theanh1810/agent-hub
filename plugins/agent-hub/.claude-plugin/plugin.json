@@ -23,6 +23,12 @@
       "description": "on or off. When on, the plugin hands an agent a rule at the moment it applies (the research cache index before a web search, for example). off turns every such hook off.",
       "default": "on"
     },
+    "hook_blocks": {
+      "type": "string",
+      "title": "Blocking checks",
+      "description": "on or off. When on, three checks may refuse a step of an agent, each at most twice per agent run: editing code before any test run, a commit message with no Refs: line, and a final report in the wrong shape. off turns each into a reminder.",
+      "default": "on"
+    },
     "read_guard": {
       "type": "string",
       "title": "Read guard",
