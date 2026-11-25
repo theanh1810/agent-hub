@@ -337,6 +337,35 @@ class Hook(unittest.TestCase):
         self.assertEqual(self.stop("no shape").returncode, 2)
         self.assertEqual(self.stop(report("brainstorm", "opus", {"status": "completed"}), active=True).returncode, 0)
 
+    def handback_transcript(self, name, message, text_after=False):
+        path = self.tmp / name
+        rows = [{"type": "assistant", "message": {"id": "m1", "model": "claude-opus-5", "content": [
+            {"type": "tool_use", "id": "t1", "name": "SubagentHandback", "input": {"message": message}}]}}]
+        if text_after:
+            rows.append({"type": "assistant", "message": {"id": "m2", "model": "claude-opus-5", "content": [{"type": "text", "text": "more"}]}})
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        return path
+
+    def test_an_empty_final_message_passes_silently(self):
+        for n, text in enumerate(("", "   \n", None)):
+            res = self.stop(text, agent="e%d" % n)
+            self.assertEqual((res.returncode, res.stdout, res.stderr), (0, "", ""))
+
+    def test_a_handback_ending_checks_the_handback_message_and_never_refuses(self):
+        good = self.stop("", agent="h1", transcript=self.handback_transcript("h1.jsonl", report("brainstorm", "opus", {"status": "completed"})))
+        self.assertEqual((good.returncode, good.stdout, good.stderr), (0, "", ""))
+        for active in (False, True):
+            bad = self.stop("[brainstorm · model: opus]", agent="h2", active=active,
+                            transcript=self.handback_transcript("h2.jsonl", "All done, see above."))
+            self.assertEqual((bad.returncode, bad.stderr), (0, ""))
+        first = self.stop("", agent="h3", transcript=self.handback_transcript("h3.jsonl", "All done, see above."))
+        self.assertIn("the brainstorm agent returned with", json.loads(first.stdout)["systemMessage"])
+
+    def test_text_after_a_handback_is_checked_and_refused_as_before(self):
+        res = self.stop("no shape", agent="h4", transcript=self.handback_transcript("h4.jsonl", "x", text_after=True))
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("section `## Understanding` is missing", res.stderr)
+
     def test_stop_hook_active_with_no_recorded_block_counts_as_one(self):
         self.assertEqual(self.stop("no shape", agent="lost", active=True).returncode, 2)
         self.assertEqual(self.stop("no shape", agent="lost", active=True).returncode, 0)
