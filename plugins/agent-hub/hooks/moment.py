@@ -7,9 +7,12 @@ Reads hooks/moments.json. Each moment fires once per spawn and injects one or mo
 Two points may refuse a call, for an agent-hub:implement spawn only, each at most `max_blocks` times per spawn,
 after which the call goes through with a warning (a systemMessage for the user, one line for the model):
   baseline  a write to a code file before a test runner finished in this spawn. A runner counts as the command
-            word of a shell segment (`runs_tests`), not as text; one that never ran (`command not found`, no
-            module, exit 127) does not count; a red run does. A spawn that read `.cm-tmp/*/progress.yaml` (a resume
-            from a ceiling stop) or invoked the `simplify` skill is exempt: it gets the text once as a note.
+            word of a shell segment (`runners.runs_tests`), not as text, and only a test run: lint, build, type
+            check, `agent-hub check`, `--version` and `--collect-only` calls do not open it. One that never ran (the
+            shell's own `command not found` for the runner, a launch failure, exit 126/127 with no test summary) does
+            not count; a red run does. A spawn that read `.cm-tmp/*/progress.yaml` (the Read tool, or `cat`, `head`,
+            `less`, `sed -n` of it: a resume from a ceiling stop) or invoked the `simplify` skill is exempt: it gets
+            the text once as a note.
   commit    `git commit` whose message has no `Refs:` line (a message built by the shell is unread, not missing)
 AGENT_HUB_BLOCKS=0 or plugin option hook_blocks=off turns both into notes; AGENT_HUB_MOMENTS=0 or plugin
 option moment_hooks=off turns this hook off.
@@ -142,7 +145,8 @@ def shell_expands(command):
 
 def commit_state(command):
     """None when the command makes no commit; else 'refs', 'no-refs', or 'unread' when the message is not in the command
-    (`-F`, no `-m`, or a `-m` value the shell builds: `$MSG`, `$(cat f)`, a backtick). A quoted-heredoc `$(cat <<'EOF'` is the text itself."""
+    (`-F`, no `-m`, or a `-m` value the shell builds: `$MSG`, `$(cat f)`, a backtick). A quoted-heredoc `$(cat <<'EOF'` and a value
+    the command single-quotes are the text itself, whatever else the command expands."""
     verdict = None
     for subcommand, args in git_calls(command):
         if subcommand != "commit":
@@ -158,7 +162,8 @@ def commit_state(command):
                 messages.append(args[i + 1])
                 i += 1
             i += 1
-        if not messages or (any(re.search(r"[$`]", m) and not QUOTED_HEREDOC.match(m) for m in messages) and shell_expands(command)):
+        built = [m for m in messages if re.search(r"[$`]", m) and not QUOTED_HEREDOC.match(m) and "'" + m + "'" not in command]
+        if not messages or (built and shell_expands(command)):
             return "unread"
         verdict = "refs" if REFS_LINE.search("\n\n".join(messages)) and verdict != "no-refs" else "no-refs"
     return verdict
@@ -241,7 +246,7 @@ def applies(moment, event, payload, role, facts):
     if kind == "fail" and event == "PostToolUseFailure" and tool == "Bash":
         if moment.get("after_write") and not facts["wrote"]:
             return False
-        return not moment.get("match") or bool(runners.runs_tests(command) if moment["match"] == "TEST" else match.search(command))
+        return not moment.get("match") or bool(runners.runs_checks(command) if moment["match"] == "TEST" else match.search(command))   # broad on purpose: a lint or build failure after an edit is red too
     return False
 
 
@@ -264,12 +269,27 @@ def deny(reason):
                                                          "permissionDecisionReason": reason}}, ensure_ascii=False) + "\n")
 
 
+def reads_progress(command):
+    """True when a shell segment of `command` is `cat`, `head`, `less` or `sed -n` of a `.cm-tmp/<task>/progress.yaml`."""
+    lines, _ = git_guard.split_lines(command)
+    for line in lines:
+        for words in git_guard.segments(line):
+            words = runners.unwrap(words)
+            name = os.path.basename(words[0]) if words else ""
+            if name in ("cat", "head", "less") or (name == "sed" and "-n" in words):
+                if any(PROGRESS.search(w) for w in words[1:]):
+                    return True
+    return False
+
+
 def exempting(payload):
     """True when this call marks the spawn as continuing or simplifying, which has no baseline run of its own: a Read of
-    `.cm-tmp/<task>/progress.yaml` (resume from a ceiling stop, `refs/turn-budget.md`) or the `simplify` skill."""
+    `.cm-tmp/<task>/progress.yaml`, by the tool or by `cat` (resume from a ceiling stop, `refs/turn-budget.md`), or the `simplify` skill."""
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
     if tool == "Read":
         return bool(PROGRESS.search(str(tool_input.get("file_path") or "")))
+    if tool == "Bash":
+        return reads_progress(str(tool_input.get("command") or ""))
     return tool == "Skill" and bool(re.fullmatch(r"(?:[\w.-]+:)?simplify", str(tool_input.get("skill") or "")))
 
 
@@ -280,12 +300,12 @@ def refusal(payload, role, facts, limit):
         return None, None, None
     checks = []
     if any(re.search(BASELINE_CODE, p) for p in facts["targets"]) and not _state.claimed(payload, "tests-ran"):
-        checks.append(("baseline", BASELINE_REFUSAL + " Then repeat this edit.", BASELINE_WARNING, BASELINE_RISK))
+        checks.append(("baseline", BASELINE_REFUSAL + " Then repeat this call.", BASELINE_WARNING, BASELINE_RISK))
     if facts["commit"] == "no-refs":
         checks.append(("commit", COMMIT_REFUSAL, COMMIT_WARNING, COMMIT_RISK))
     for point, reason, warning, risk in checks:
         if _state.blocks_off() or (point == "baseline" and _state.claimed(payload, "exempt")):
-            return None, (reason.replace(" Then repeat this edit.", "") if _state.claim_once(payload, "note-" + point) else None), None
+            return None, (reason.replace(" Then repeat this call.", "") if _state.claim_once(payload, "note-" + point) else None), None
         if _state.take_block(payload, point, limit):
             return reason, None, None
         if _state.claim_once(payload, "warned-" + point):

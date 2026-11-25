@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 PLUGIN = REPO / "plugins" / "agent-hub"
 HOOKS = PLUGIN / "hooks"
 SCRIPT = HOOKS / "moment.py"
+RUNNERS_PY = HOOKS / "runners.py"
 SLICE = PLUGIN / "scripts" / "rule-slice.py"
 CONFIG = json.loads((HOOKS / "moments.json").read_text(encoding="utf-8")) if (HOOKS / "moments.json").exists() else {"moments": []}
 
@@ -295,13 +296,54 @@ class Runners(MomentCase):
         "npx playwright test", "node --test", "deno test", "go test ./...", "cargo test", "cargo nextest run", "./gradlew test", "gradle check",
         "mvn test", "./mvnw verify", "dotnet test", "rspec", "bundle exec rspec", "bundle exec rake", "rake test", "swift test",
         "xcodebuild -scheme App test", "flutter test", "dart test", "mix test", "php artisan test", "phpunit", "composer test", "make test",
-        "make check", "make", "ctest", "bazel test //...", "./scripts/test-all.sh", "bash scripts/run-tests.sh", "FOO=1 poetry run pytest",
-        "uv run pytest", "cd sub && pytest", "PYTHONPATH=. python3 -m pytest", "python3 tools/check.py ruleset", "npm run lint",
+        "make check", "make -j4 test", "ctest", "bazel test //...", "./scripts/test-all.sh", "bash scripts/run-tests.sh", "FOO=1 poetry run pytest",
+        "uv run pytest", "cd sub && pytest", "PYTHONPATH=. python3 -m pytest",
+    )
+    WRAPPED = (
+        "timeout 600 pytest", "gtimeout 60 pytest", "nice pytest", "nice -n 10 pytest", "ionice -c3 pytest", "stdbuf -oL pytest", "env -i pytest",
+        "env -u X pytest", "if pytest; then echo ok; fi", "for f in a b; do pytest $f; done", "while ! pytest; do sleep 1; done", "! pytest",
+    )
+    FAMILIES = (
+        "npm run test:unit", "pnpm test:unit", "yarn test-e2e", "python manage.py test", "./manage.py test", "coverage run -m pytest",
+        "coverage run -m unittest", "hatch test", "rails test", "./vendor/bin/pest", "vendor/bin/phpunit", "just test", "task test", "turbo test",
+        "turbo run test", "nx test app", "nx run app:test",
+    )
+    NOT_TESTS = (
+        "npm run lint", "npm run build", "npm run typecheck", "eslint .", "ruff check .", "shellcheck a.sh", "tsc --noEmit", "agent-hub check",
+        "python3 tools/check.py ruleset", "cargo check", "cargo clippy", "make", "make -j4", "make build", "make -n test", "pytest --version",
+        "pytest -V", "pytest --help", "pytest -h", "pytest --collect-only", "cargo test --list-tests", "npm test --dry-run", "npx jest --version",
+        "ls tests", "nice -n 10 ls", "if grep pytest x; then echo ok; fi", "just build", "turbo run build", "nx run app:build", "python manage.py migrate",
     )
 
     def test_every_runner_family_opens_the_gate(self):
         for command in self.RUNNERS:
             self.assertTrue(self.opens(command), command)
+
+    def test_a_runner_behind_a_wrapper_or_a_shell_keyword_is_still_the_command_word(self):
+        mod = load(RUNNERS_PY, "runners_wrapped")
+        for command in self.WRAPPED + self.FAMILIES:
+            with self.subTest(command=command):
+                self.assertTrue(mod.runs_tests(command))
+
+    def test_only_a_test_run_opens_the_gate_not_a_lint_a_build_a_check_or_a_version_call(self):
+        mod = load(RUNNERS_PY, "runners_narrow")
+        for command in self.NOT_TESTS:
+            with self.subTest(command=command):
+                self.assertFalse(mod.runs_tests(command))
+        for command in ("npm run lint", "eslint .", "ruff check .", "tsc --noEmit", "agent-hub check", "python3 tools/check.py ruleset", "cargo clippy",
+                        "make", "make -j4", "npm run typecheck", "shellcheck a.sh"):
+            with self.subTest(broad=command):
+                self.assertTrue(mod.runs_checks(command))
+        for command in ("pytest --version", "make -n test", "ls", "make build"):
+            with self.subTest(broad=command):
+                self.assertFalse(mod.runs_checks(command))
+        for n, command in enumerate(("npm run lint", "make", "cargo check")):
+            self.assertFalse(self.opens(command), command)
+
+    def test_a_red_lint_after_an_edit_still_brings_the_red_after_edit_note(self):
+        self.hook("PostToolUse", self.call("Edit", agent="l1", file_path="src/app.py"))
+        out = self.hook("PostToolUseFailure", self.call("Bash", agent="l1", command="npm run lint"))
+        self.assertIn("red after three attempts", self.context(out))
 
     def test_a_runner_named_in_text_but_not_run_does_not_open_it(self):
         for command in ("grep pytest pyproject.toml", "cat package.json | grep jest", "echo run npm test", "git log --grep=pytest", "cat tests/test.sh", "ls tests"):
@@ -311,10 +353,48 @@ class Runners(MomentCase):
         self.assertFalse(self.opens("pytest -q", "PostToolUseFailure", error="Exit code 127\nbash: pytest: command not found"))
         self.assertFalse(self.opens("pytest -q", "PostToolUse", tool_response={"stdout": "", "stderr": "/usr/bin/python3: No module named pytest"}))
         self.assertFalse(self.opens("python3 -m unittest", "PostToolUseFailure", error="No module named unittest"))
-        self.assertFalse(self.opens("npm test", "PostToolUse", tool_response={"stdout": "", "stderr": "sh: jest: command not found", "exit_code": 0}))
+        self.assertFalse(self.opens("npm test", "PostToolUseFailure", error="Exit code 127\nsh: jest: command not found"))
         self.assertFalse(self.opens("pytest", "PostToolUse", tool_response="'pytest' is not recognized as an internal or external command"))
-        self.assertFalse(self.opens("pytest", "PostToolUse", tool_response={"exit_code": 127}))
+        self.assertFalse(self.opens("pytest", "PostToolUseFailure", error="Exit code 127"))
         self.assertTrue(self.opens("pytest -q", "PostToolUseFailure", error="Exit code 1\nFAILED tests/test_a.py::test_b - assert 1 == 2"))
+
+    RAN = (   # (command, payload fields): a runner that ran, whatever else the output says
+        ("npm test", {"tool_response": {"stdout": "12 passing", "stderr": "sh: husky: command not found"}}),
+        ("pytest && jq .", {"error": "Exit code 127\nbash: jq: command not found\n======= 120 passed in 3s ======="}),
+        ("python3 -m pytest", {"error": "Exit code 1\nModuleNotFoundError: No module named 'unittest.mock2'\n1 failed, 3 passed"}),
+        ("pytest -q", {"error": "Exit code 1\nE   AssertionError: pytest: command not found\n1 failed"}),
+        ("pytest -q", {"error": "Exit code 1\n    assert 'command not found: pytest' in out\n1 failed"}),
+        ("pytest -q", {"error": "Exit code 1\n    assert 'No module named pytest' == out\nFAILED tests/test_a.py::test_b"}),
+        ("python3 -m unittest", {"error": "Exit code 1\nRan 3 tests in 0.1s\nFAILED (failures=1)"}),
+    )
+    NOT_RAN = (   # a launch that failed
+        ("npm test", {"error": "Exit code 1\nnpm error Missing script: \"test\""}),
+        ("pnpm test", {"error": "Exit code 1\n ERR_PNPM_NO_SCRIPT  Missing script: test"}),
+        ("npx jest", {"error": "Exit code 1\nnpm error could not determine executable to run"}),
+        ("make test", {"error": "Exit code 2\nmake: *** No rule to make target 'test'.  Stop."}),
+        ("cargo test", {"error": "Exit code 101\nerror: could not find `Cargo.toml` in `/x` or any parent directory"}),
+        ("python3 run_tests.py", {"error": "Exit code 2\n/usr/bin/python3: can't open file '/x/run_tests.py': [Errno 2] No such file or directory"}),
+        ("./scripts/test-all.sh", {"error": "Exit code 126\nbash: ./scripts/test-all.sh: Permission denied"}),
+        ("pytest -q", {"error": "Exit code 127\nbash: line 1: pytest: command not found"}),
+        ("pytest -q", {"error": "Exit code 127\nzsh: command not found: pytest"}),
+        ("pytest -q", {"tool_response": {"stdout": "", "stderr": "sh: 1: pytest: not found"}}),
+        ("uv run pytest", {"error": "Exit code 127\nbash: uv: command not found"}),
+        ("python3 -m pytest", {"tool_response": {"stdout": "", "stderr": "/usr/bin/python3: No module named pytest"}}),
+        ("python3 -m pytest", {"error": "ModuleNotFoundError: No module named 'pytest'"}),
+    )
+
+    def test_never_ran_reads_the_shells_own_error_line_for_the_runners_own_name(self):
+        mod = load(RUNNERS_PY, "runners_never")
+        for command, fields in self.RAN:
+            with self.subTest(ran=command, fields=fields):
+                self.assertFalse(mod.never_ran({"tool_name": "Bash", "tool_input": {"command": command}, **fields}))
+        for command, fields in self.NOT_RAN:
+            with self.subTest(not_ran=command, fields=fields):
+                self.assertTrue(mod.never_ran({"tool_name": "Bash", "tool_input": {"command": command}, **fields}))
+
+    def test_a_passing_run_with_a_missing_helper_in_its_output_opens_the_gate(self):
+        self.assertTrue(self.opens("npm test", "PostToolUse", tool_response={"stdout": "12 passing", "stderr": "sh: husky: command not found"}))
+        self.assertFalse(self.opens("npm test", "PostToolUseFailure", error="Exit code 1\nnpm error Missing script: \"test\""))
 
     def test_a_code_extension_no_runner_can_satisfy_is_not_guarded(self):
         for n, path in enumerate(("web/site.css", "web/index.html", "db/schema.sql", "web/a.scss")):
@@ -340,6 +420,23 @@ class Exemptions(MomentCase):
         self.assertIn("has not run the baseline tests yet", self.context(first))
         self.assertNotIn("baseline tests yet", self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/b.py"))))
         self.assertNotIn("systemMessage", first)
+
+    def test_a_resume_that_read_its_checkpoint_with_cat_is_exempt_too(self):
+        for n, command in enumerate(("cat .cm-tmp/1.2/progress.yaml", "head -n 40 /repo/.cm-tmp/1.2/progress.yaml", "less .cm-tmp/t/progress.yaml",
+                                     "sed -n '1,40p' .cm-tmp/t/progress.yaml", "cd /repo && cat '.cm-tmp/t/progress.yaml'")):
+            agent = "r%d" % n
+            self.hook("PostToolUse", self.call("Bash", agent=agent, command=command))
+            out = self.hook("PreToolUse", self.call("Edit", agent=agent, file_path="src/app.py"))
+            self.assertEqual(self.denied(out), "", command)
+            self.assertIn("has not run the baseline tests yet", self.context(out), command)
+        for n, command in enumerate(("echo .cm-tmp/t/progress.yaml", "cat src/progress.yaml", "grep x .cm-tmp/t/progress.yaml", "sed 's/a/b/' .cm-tmp/t/progress.yaml")):
+            agent = "q%d" % n
+            self.hook("PostToolUse", self.call("Bash", agent=agent, command=command))
+            self.assertNotEqual(self.denied(self.hook("PreToolUse", self.call("Edit", agent=agent, file_path="src/app.py"))), "", command)
+
+    def test_the_baseline_refusal_asks_to_repeat_the_call_not_the_edit(self):
+        reason = self.denied(self.hook("PreToolUse", self.call("Bash", command="cat > src/app.py <<'EOF'\nx\nEOF")))
+        self.assertTrue(reason.endswith("Then repeat this call."), reason)
 
     def test_a_spawn_that_invoked_the_simplify_skill_is_exempt_too(self):
         self.hook("PostToolUse", self.call("Skill", skill="simplify"))
@@ -379,6 +476,10 @@ class Unread(MomentCase):
             "git commit -m \"$(printf 'fix: x\\n')\"": "unread",
             "git commit -m `cat msg`": "unread",
             "git commit -m 'costs $5 today'": "no-refs",
+            "cd $R && git commit -m 'fix $PATH handling'": "no-refs",
+            "cd $R && git commit -m 'fix: x\n\nRefs: a / 1'": "refs",
+            'cd $R && git commit -m "fix $PATH handling"': "unread",
+            "cd $R && git commit -m 'a' -m \"$MSG\"": "unread",
             "git commit -m 'a\n\nRefs: x / 1'": "refs",
             "git commit -m \"fix: x\"": "no-refs",
         }
