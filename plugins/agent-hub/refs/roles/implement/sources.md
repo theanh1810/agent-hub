@@ -43,7 +43,7 @@ A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_pat
 | 4 | `design_brief_ref` → `{plan_dir}/design/{slug}/DESIGN.md` | FE work: pattern, screens, tokens. Build from them as given; never re-derive |
 | 5 | Project docs, `AGENTS.md` / `CLAUDE.md` of the repo | conventions the team wrote down |
 | 5a | `{sub_repo}/docs/CODE-STYLE.md` when it exists | the measured house dialect. Absent: `rules/code-style/README.md` § Precedence decides the fallback |
-| 5b | `rules/code-style/_discipline.md` always, plus `<language>.md` for each language in `binding_scope` and no other: delivered on the first code write by the moment hook; with hooks off, read them before writing code | file budget, case coverage, smallest diff, scope; language mechanics |
+| 5b | `rules/code-style/_discipline.md` always, read at intake; `<language>.md` for each language in `binding_scope` and no other, delivered by the moment hook on the first write of a file in that language (with `moment_hooks` off, or for a language the hook has no moment for, read it at intake, before writing code) | file budget, case coverage, smallest diff, scope; language mechanics |
 | 5c | `refs/code-standards.md` § Coding Principles, read before the first edit | think first, simplicity, surgical changes, goal-driven checks |
 | 6 | Neighbouring code: `mcp__gitnexus__query` then 2-3 files that already do this | the pattern to copy (`refs/roles/implement/craft.md` § Priorities rule 2) |
 | 7 | `mcp__gitnexus__impact` on every symbol about to change, `api_impact` on a route or handler file | who breaks if the signature moves |

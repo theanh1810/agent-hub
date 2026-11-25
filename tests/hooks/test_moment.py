@@ -183,9 +183,17 @@ class Advisory(MomentCase):
         self.assertNotIn("paths:", text.split("[rules/code-style/python.md]")[1][:80])
         self.assertLess(len(text), 9500)
         later = self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/other.py")))   # what did not fit goes out on the next write
-        for head in ("[rules/code-style/_discipline.md § 4. Scope]", "[rules/code-style/_discipline.md § The quality floor]", "§ Naming]", "§ Function and file shape]"):
+        for head in ("§ Naming]", "§ Function and file shape]"):
             self.assertIn(head, later)
         self.assertEqual(self.hook("PreToolUse", self.call("Edit", file_path="src/third.py")), {})
+
+    def test_the_discipline_file_is_read_at_intake_so_only_the_main_thread_is_handed_its_slices(self):
+        self.ran_tests()
+        seen = "".join(self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/f%d.py" % n))) for n in range(4))
+        self.assertNotIn("[rules/code-style/_discipline.md", seen)
+        main = "".join(self.context(self.hook("PreToolUse", {**self.call("Edit", "main", file_path="src/f%d.py" % n), "session_id": "m1"})) for n in range(3))
+        for head in ("[rules/code-style/_discipline.md § 4. Scope]", "[rules/code-style/_discipline.md § The quality floor]"):
+            self.assertEqual(main.count(head), 1, head)
 
     def test_craft_arrives_whole_at_the_first_writes_with_cases_ahead_of_the_language_style(self):
         self.ran_tests()

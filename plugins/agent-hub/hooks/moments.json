@@ -13,7 +13,7 @@
       "slices": ["rules/code-style/javascript.md"] },
     { "id": "code-style-sql", "on": "write", "roles": ["implement", "main"], "match": "\\.sql$",
       "slices": ["rules/code-style/sql.md"] },
-    { "id": "discipline", "on": "write", "roles": ["implement", "main"], "match": "\\.(?:py|ts|tsx|mts|cts|js|jsx|mjs|cjs|sql)$",
+    { "id": "discipline", "on": "write", "roles": ["main"], "match": "\\.(?:py|ts|tsx|mts|cts|js|jsx|mjs|cjs|sql)$",
       "slices": ["rules/code-style/_discipline.md#4. Scope", "rules/code-style/_discipline.md#The quality floor"] },
     { "id": "craft-shape", "on": "write", "roles": ["implement"], "match": "CODE",
       "slices": ["refs/roles/implement/craft.md#Naming", "refs/roles/implement/craft.md#Function and file shape"] },
