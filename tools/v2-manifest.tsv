@@ -501,3 +501,4 @@ plugins/agent-hub/hooks/moments.json	NEW	moment table, rule-delivery batch 2	OPT
 tests/hooks/test_moment.py	NEW	moment hook, moment table and slicer tests, rule-delivery batch 2	OPT
 tests/hooks/test_return_check.py	NEW	return validator tests, rule-delivery batch 3	OPT
 plugins/agent-hub/scripts/return-check.py	NEW	return validator (agent-hub return-check), rule-delivery batch 3	OPT
+plugins/agent-hub/hooks/return_check.py	NEW	return validator hook, rule-delivery batch 3	OPT

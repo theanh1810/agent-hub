@@ -113,7 +113,6 @@ A non-empty `recommend_scan[]` returns `completed` with `recommended_next: null`
 | the evidence lives on a host · feasibility open | `refs/roles/brainstorm/devops-boundary.md` · `refs/vendored/prototype.md` |
 | a repeated symptom, an incident, an architecture trade-off, L-cfg agent design | `refs/roles/brainstorm/thinking.md`, then one store text |
 | writing or naming any file | `refs/artifact-layout.md` |
-| before stating a root cause confirmed or a plan check passed | `refs/vendored/verification-before-completion.md` |
 | a Figma link | `refs/roles/designer/sources.md` |
 | several greps or graph queries, any long output | `refs/context-policy.md` (Think-in-code): one call; output to a file |
 | the tool-call ceiling | `refs/turn-budget.md § The ceiling`: checkpoint |

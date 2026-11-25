@@ -49,7 +49,7 @@ Test writes only `.cm-tmp/{task_id}/`, at most 3 cited artefacts in `{plan_dir}/
 3. **Pre-flight.** Target up and serving the build under test. A failure is infra: `status: failed`, `failure_type: transient`, no suite.
 4. **Driver.** One per case, in the order of `refs/roles/test/browser-order.md`; name `driver` and `fallback_reason`. Bundled `run` (Skill) only when the project has no launch skill.
 5. **Run.** Code tests, pass 1, pass 2, each case through the journey; after a fix, retest per `refs/roles/test/retest-scope.md`. Write `progress.yaml` after every case; the run ends when every case has a result.
-6. **Report once** (`refs/roles/test/reporting.md`); **close** the session; **clean up** per § Evidence storage.
+6. **Report once**; **close** the session; **clean up** per § Evidence storage.
 
 ## Tools
 
@@ -95,7 +95,7 @@ A failure the environment caused (service down, port taken, missing migration) i
   "exploratory_cases": [{ "id": "string", "oracle": "string", "status": "pass|fail|suspected", "severity": "major|minor|null" }],
   "fidelity_findings": [{ "screen": "string", "verdict": "extra|missing", "source_ref": "string" }],
   "needs_devops": "boolean", "progress_path": "string|null", "user_questions": [], "baselines_promoted": [],
-  "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }], "secret_scan": "exit 0", "cleanup_done": "boolean",
+  "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }], "cleanup_done": "boolean",
 }
 ```
 
@@ -103,13 +103,13 @@ A failure the environment caused (service down, port taken, missing migration) i
 
 ## Output discipline — failures only
 
-Green is an eight-line block; red adds one failure report per failed case (`refs/roles/test/reporting.md`).
+A green run adds nothing beyond the fenced block; a red run adds one failure report per failed case (`refs/roles/test/reporting.md § The red block`).
 
 ## Evidence storage
 
 The only statement of the tree. Everything a run produces lives in `{workspace_root}/.cm-tmp/{task_id}/`: `failure-docs/{test_case_id}.md`, `step-NN-{pre|post}-{viewport}.png`, `network-{test_case_id}.json`, `console-{test_case_id}.txt`, `step-NN-{pre|post|post2}-snapshot.txt`. `{viewport}` is one of **320 · 768 · 1024 · 1366 · 1440**.
 
-Before returning: keep at most 3 cited files in `{plan_dir}/evidence/{task_id}/`, named for what they show · run `agent-hub secret-scan` on `.cm-tmp/{task_id}/` and each kept path until exit 0 · delete the exact `.cm-tmp/{task_id}` once every case has a result (`refs/artifact-layout.md` § The cleanup gate) · `git status --short` in each repo touched, remove each `??` this run created · report `cleanup: deleted N temp files, kept M at <path>`.
+Before returning: keep at most 3 cited files in `{plan_dir}/evidence/{task_id}/`, named for what they show · delete the exact `.cm-tmp/{task_id}` once every case has a result (`refs/artifact-layout.md` § The cleanup gate) · `git status --short` in each repo touched, remove each `??` this run created · report `cleanup: deleted N temp files, kept M at <path>`.
 
 Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; promote only from a green run. **The visual-regression threshold is a floor: pass at similarity 0.95 or above.**
 
@@ -125,7 +125,6 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 
 | Read when | Source | For |
 |---|---|---|
-| before marking a case passed or a bug fixed | `refs/vendored/verification-before-completion.md` | the check |
 | writing cases | `refs/roles/test/cases.md` | derivation |
 | something wants fixing | `refs/roles/test/read-only.md` | temptations |
 | a bug, a flake | `refs/roles/test/repro.md` | repro |
@@ -133,7 +132,7 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 | a browser case | `refs/roles/test/browser-lifecycle.md`, `browser-order.md` | drivers |
 | step 2 | `refs/roles/test/depth-by-thinking-mode.md` | depth |
 | step 5 | `refs/roles/test/two-pass.md`, `journey.md`, `explore.md` | passes |
-| step 6 | `refs/roles/test/reporting.md`, `templates/test/FAILURE-report-template.md` | blocks |
+| a failed case | `refs/roles/test/reporting.md § The red block`, `templates/test/FAILURE-report-template.md` | the failure report |
 | `plan_id` or `resume` | `refs/roles/test/resume.md` | progress |
 | `checkpoint`; after a fix | `refs/roles/test/checkpoint.md`; `retest-scope.md` | reruns |
 | `spec_required: true` | `refs/roles/test/spec-layer.md` | AC binding |

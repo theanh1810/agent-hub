@@ -4,7 +4,7 @@
 
 ---
 
-**A. Blocking `status` — spawn nothing else until resolved.** Every blocking value an agent can return is listed; `completed` blocks nothing. A blocking status with no row is a bug in this table, not licence to improvise.
+**A. Blocking `status` — spawn nothing else until resolved.** Every blocking value an agent can return is listed; `completed` blocks nothing. A blocking status with no row is a bug in this table, not licence to improvise. A return's shape is checked when the subagent stops (`hooks/return_check.py`, at most two refusals). A return that arrives with the note "returned with N unfixed problems", and every return while the hooks are off, is saved to a file and checked with `agent-hub return-check <file>` before its `status` is routed; exit 1 re-spawns the same agent with the printed problems (`refs/roles/reviewer/taxonomy.md`, `handoff_incomplete`).
 
 | Status | Returned by | Main thread does |
 |---|---|---|
