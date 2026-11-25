@@ -23,7 +23,8 @@ ROLES = ("brainstorm", "designer", "devops", "implement", "reviewer", "scout", "
 SECTIONS = ("## Understanding", "## Files", "## Changes / Plan", "## Validation", "## Risks", "## Next Step")
 HANDOFF_KEYS = ("understanding", "files_touched_or_referenced", "changes_or_findings", "validation_done", "risks", "next_step")
 HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
-FENCED_JSON = re.compile(r"(?msi)^```jsonc?[ \t]*\r?\n(.*?)^```[ \t]*\r?$")   # the same fence scripts/ledger-record.py reads
+JSON_OPEN = re.compile(r"(?i)```jsonc?[ \t]*\r?")   # the fence lines scripts/ledger-record.py reads
+FENCE_CLOSE = re.compile(r"```[ \t]*\r?")
 FAMILY = re.compile(r"haiku|sonnet|opus")
 VERDICTS = ("pass", "needs_changes", "blocking")
 
@@ -68,6 +69,17 @@ def transcript_facts(path):
     return model
 
 
+def last_json_block(body):
+    """Text of the last closed fenced json block of body, None when there is none; one linear pass (an unclosed fence costs nothing)."""
+    lines, last, start = body.split("\n"), None, None
+    for n, line in enumerate(lines):
+        if start is None:
+            start = n + 1 if JSON_OPEN.fullmatch(line) else None
+        elif FENCE_CLOSE.fullmatch(line):
+            last, start = "".join(text + "\n" for text in lines[start:n]), None
+    return last
+
+
 def secret_hits(paths):
     """First output line of secret-scan over paths when it reports a hit (exit 1), else ''; exit 2 (unreadable path, scan error) is no hit."""
     script = os.path.join(plugin_root(), "scripts", "secret-scan.py")
@@ -95,13 +107,33 @@ def locate(path, cwd):
     return found if found and os.path.exists(found) else None
 
 
+def review_path(named, cwd):
+    """The regular file a `review_file` value names, or None when it cannot be checked. The value may carry a suffix
+    (` ## Round 1`, `:12`, ` § Round 1`): when the whole path is not a file, retry up to the first space, `:` or `§`."""
+    cited = named.split(" ## ")[0].strip()
+    for candidate in (cited, re.split(r"[\s:§]", cited, maxsplit=1)[0]):
+        path = locate(candidate, cwd) if candidate else None
+        if path and os.path.isfile(path):
+            return path
+    return None
+
+
+def run_folder(task_id, cwd):
+    """The task's own `.cm-tmp/<task_id>` folder when its real path lies directly inside the real `<cwd>/.cm-tmp`, else None."""
+    if not cwd or not isinstance(task_id, str) or not task_id or "/" in task_id or ".." in task_id:
+        return None
+    parent = os.path.join(os.path.realpath(cwd), ".cm-tmp")
+    real = os.path.realpath(os.path.join(parent, task_id))
+    return real if os.path.dirname(real) == parent and os.path.isdir(real) else None
+
+
 def role_problems(role, obj, cwd):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
     files = extra.get("files_modified")
     if role == "implement" and isinstance(files, int) and not isinstance(files, bool) and files > 0:
-        if not re.fullmatch(r"\S+:\d+(?:-\d+)?", str(obj.get("pattern_reference") or "")):
+        if not re.match(r"\S+:\d+", str(obj.get("pattern_reference") or "")):
             out.append("`pattern_reference` must be the `file:line` of the neighbouring code you followed")
         commands = (extra.get("test_results") or {}).get("commands") if isinstance(extra.get("test_results"), dict) else None
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) for c in commands):
@@ -110,7 +142,7 @@ def role_problems(role, obj, cwd):
         if obj.get("verdict") not in VERDICTS:
             out.append("`verdict` must be one of `pass`, `needs_changes`, `blocking`")
         named = obj.get("review_file")   # null when the brief made the review read-only
-        path = locate(named.split(" ## ")[0].strip(), cwd) if isinstance(named, str) and named.split(" ## ")[0].strip() else None
+        path = review_path(named, cwd) if isinstance(named, str) else None
         if path:
             try:
                 with open(path, encoding="utf-8") as handle:
@@ -127,14 +159,15 @@ def role_problems(role, obj, cwd):
             out.append("`commands[]` must list each command with `cmd`, integer `exit` and `evidence_path`")
         else:
             kept = []
-            run_dir = locate(os.path.join(".cm-tmp", str(obj.get("task_id") or "")), cwd) if obj.get("task_id") else None
-            if run_dir and os.path.isdir(run_dir):   # the task's own run folder, plus each cited file; never a folder shared with other runs
+            run_dir = run_folder(obj.get("task_id"), cwd)
+            if run_dir:   # the task's own confined run folder, plus each cited regular file; never a folder shared with other runs
                 kept.append(run_dir)
             for c in commands:
                 cited = str(c["evidence_path"])
                 path = locate(cited, cwd)
                 if path and os.path.exists(path):
-                    kept.append(path)
+                    if os.path.isfile(path):
+                        kept.append(path)
                 elif os.path.isabs(cited) and not (obj.get("cleanup_done") is True and ".cm-tmp/" in cited.replace(os.sep, "/")):
                     out.append("`evidence_path` %s does not exist" % cited)
             hit = secret_hits(sorted(set(kept))) if kept else ""
@@ -168,11 +201,11 @@ def problems(text, role, cwd=None, model=None, root=None):
                 out.append("section `%s` is missing or out of order (the six, in order: %s)" % (heading, " · ".join(SECTIONS)))
                 break
             at += 1 + found.start()
-        blocks = FENCED_JSON.findall(body)
-        if not blocks:
+        block = last_json_block(body)
+        if block is None:
             return out + ["after the six sections the message must end with one fenced ```json block holding your Output object"]
         try:
-            obj = json.loads(blocks[-1])
+            obj = json.loads(block)
         except ValueError as exc:
             return out + ["the fenced json block does not parse as JSON (%s): no comments, no trailing commas" % str(exc)[:80]]
         if not isinstance(obj, dict):

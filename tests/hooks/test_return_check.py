@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,7 @@ class Shape(unittest.TestCase):
         self.assertEqual(self.check(report("reviewer", "opus", {"status": "needs_user_input"}), "reviewer", str(self.cwd)), [])
 
     def test_reviewer_needs_a_verdict_word_and_a_review_file_with_a_round_section(self):
+        (self.cwd / "review.md").write_text("# Review\n\nno round here\n", encoding="utf-8")
         obj = {"status": "completed", "verdict": "LGTM", "review_file": "%s ## Round 1 · independent" % (self.cwd / "review.md")}
         found = self.check(report("reviewer", "opus", obj), "reviewer", str(self.cwd))
         self.assertEqual(len(found), 2, found)
@@ -185,6 +187,76 @@ class Shape(unittest.TestCase):
         (folder / "theirs.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
         tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
         self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
+
+    def reviewed(self, review_file, cwd=None):
+        obj = {"status": "completed", "verdict": "pass", "review_file": review_file}
+        return self.check(report("reviewer", "opus", obj), "reviewer", str(cwd or self.cwd))
+
+    def test_a_review_file_cited_with_a_suffix_other_than_the_heading_is_read_by_its_path(self):
+        good, bare = self.cwd / "review.md", self.cwd / "norounds.md"
+        good.write_text("## Round 1 · independent\n", encoding="utf-8")
+        bare.write_text("no round\n", encoding="utf-8")
+        for suffix in (":1", ":12-20", " § Round 1", " (round 1)", " ## Round 1"):
+            self.assertEqual(self.reviewed(str(good) + suffix), [], suffix)
+            self.assertEqual(self.reviewed("review.md" + suffix), [], suffix)
+            self.assertTrue(any("`## Round {n}" in line for line in self.reviewed(str(bare) + suffix)), suffix)
+        self.assertEqual(self.reviewed(str(self.cwd / "gone.md") + ":1"), [])   # nothing there to read: unverifiable
+
+    def test_a_review_file_that_is_a_folder_is_unverifiable(self):
+        (self.cwd / "docs").mkdir()
+        self.assertEqual(self.reviewed(str(self.cwd / "docs")), [])
+
+    def test_a_review_file_that_is_a_fifo_never_hangs(self):
+        os.mkfifo(self.cwd / "fifo.md")
+        text = self.cwd / "r.txt"
+        text.write_text(report("reviewer", "opus", {"status": "completed", "verdict": "pass", "review_file": "fifo.md"}), encoding="utf-8")
+        res = subprocess.run([sys.executable, "-B", str(SCRIPT), str(text), "--cwd", str(self.cwd)], capture_output=True, text=True, timeout=10)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_the_secret_scan_walks_only_regular_files_and_the_tasks_own_confined_run_folder(self):
+        secret = "token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n"
+        work = self.cwd / "work"
+        for sub in ("other", ".cm-tmp/T1", ".cm-tmp/OTHER"):
+            (work / sub).mkdir(parents=True)
+        (work / ".cm-tmp" / "T1" / "run.log").write_text("ok\n", encoding="utf-8")
+        for leak in (work / "other" / "leak.txt", work / ".cm-tmp" / "OTHER" / "leak.txt", self.cwd / "leak.txt"):
+            leak.write_text(secret, encoding="utf-8")
+
+        def tested(evidence, task_id="T1"):
+            obj = {"status": "completed", "gate": "GREEN", "task_id": task_id, "commands": [{"cmd": "x", "exit": 0, "evidence_path": evidence}]}
+            return [line for line in self.check(report("test", "sonnet", obj), "test", str(work)) if "secret-scan" in line]
+        for evidence in (".", ".cm-tmp"):
+            self.assertEqual(tested(evidence), [], evidence)
+        for task_id in ("../..", "..", ".", str(self.cwd), "T1/../OTHER"):
+            self.assertEqual(tested(".cm-tmp/T1/run.log", task_id), [], task_id)
+        self.assertEqual(tested(".cm-tmp/T1/run.log"), [])
+        (work / ".cm-tmp" / "T1" / "extra.txt").write_text(secret, encoding="utf-8")
+        self.assertTrue(tested(".cm-tmp/T1/run.log"))   # inside the task's own run folder
+        (work / ".cm-tmp" / "T1" / "extra.txt").unlink()
+        self.assertTrue(tested("other/leak.txt"))   # a cited regular file
+
+    def test_a_pattern_reference_may_carry_a_note_after_the_file_and_line(self):
+        for value in ("src/mail.py:76 (VirtualList + the hook)", "src/mail.py:40-52 neighbour", "src/mail.py:40"):
+            obj = dict(IMPLEMENT, pattern_reference=value)
+            self.assertEqual(self.check(report("implement", "sonnet", obj), "implement", str(self.cwd)), [], value)
+        for value in ("see src/mail.py:40", "src/mail.py", "", None):
+            obj = dict(IMPLEMENT, pattern_reference=value)
+            self.assertTrue(any("`pattern_reference`" in line for line in self.check(report("implement", "sonnet", obj), "implement", str(self.cwd))), value)
+
+    def test_the_last_closed_json_block_is_found_in_one_linear_pass(self):
+        checker = load_checker()
+        old = re.compile(r"(?msi)^```jsonc?[ \t]*\r?\n(.*?)^```[ \t]*\r?$")
+        for body in ("```json\n{\"a\": 1}\n```\n", "x\n```json\n1\n```\ny\n```jsonc\n2\n```\n```json\n3\n", "```JSON\r\n{}\r\n```\r\n",
+                     "```json\n```\n", "```json\n1\n```json\n2\n```\n", "```\nplain\n```\n```json\n4\n```  \n", "```jsonx\n5\n```\n", "no fence", "```json\n6\n```"):
+            found = old.findall(body)
+            self.assertEqual(checker.last_json_block(body), found[-1] if found else None, body)
+
+    def test_unclosed_json_fences_do_not_make_the_check_slow(self):
+        big = "[reviewer · model: opus]\n" + SIX + "```json\n{\n" * 20000
+        start = time.time()
+        found = self.check(big, "reviewer", str(self.cwd))
+        self.assertLess(time.time() - start, 1.0)
+        self.assertTrue(any("must end with one fenced" in line for line in found))
 
     def test_devops_validation_wording_is_not_checked(self):
         sections = SIX.replace("`pytest -q` exit 0", "checked the log by eye")
