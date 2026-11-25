@@ -308,6 +308,26 @@ class Subagent(unittest.TestCase):
         self.assertTrue(c.startswith("# Global Agent Rules"))
         self.assertEqual(c, ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent"))
 
+    def test_session_start_inside_a_subagent_gets_the_subagent_view(self):
+        sub = ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent")
+        for stdin in ('{"agent_id":"a1","agent_type":"agent-hub:brainstorm","source":"compact"}',
+                      '{"agent_id":"a1","source":"compact"}',
+                      '{"source":"compact","transcript_path":"/x/s1/subagents/agent-a1.jsonl"}'):
+            first = run(["SessionStart", "1"], stdin=stdin, env_extra={"AGENT_HUB_DIRECT": "1"})
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertEqual(ctx(first), sub, stdin)
+            self.assertNotIn("SESSION DIRECTIVE", ctx(first))
+            self.assertEqual(run(["SessionStart", "2"], stdin=stdin).stdout, "", stdin)
+
+    def test_session_start_inside_another_plugins_agent_prints_nothing(self):
+        p = run(["SessionStart", "1"], stdin='{"agent_id":"a1","agent_type":"other:probe","source":"compact"}')
+        self.assertEqual((p.returncode, p.stdout), (0, ""))
+
+    def test_main_thread_session_start_keeps_the_main_view(self):
+        p = run(["SessionStart", "1"], stdin='{"source":"compact","transcript_path":"/x/s1.jsonl"}')
+        self.assertIn("## Routing", ctx(p))
+        self.assertEqual(len(ri.build_chunks(core_text(), PLUGIN.as_posix(), "en", "main")), 2)
+
 
 class NonUtf8Locale(unittest.TestCase):
     def test_cp1252_stdio_still_emits_utf8_json(self):
