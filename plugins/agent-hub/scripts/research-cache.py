@@ -39,7 +39,7 @@ STATUS = re.compile(r"\b(unverified|verified|refuted|derived|blocked)\b")
 VERIFIED_ON = re.compile(r"\bverified on (\d{4}-\d{2}-\d{2})\b")
 SEARCHED_ON = re.compile(r"\bsearched on (\d{4}-\d{2}-\d{2})\b")
 URL_SOURCE = re.compile(r"https?://\S+")                 # matched at the start of the source field, the one after the status field
-SAME_SOURCE = re.compile(r"same (?:page|URL)\b")         # valid only after an earlier finding whose source is a URL
+SAME_SOURCE = re.compile(r"same (?:page|URL)\b")         # valid only after an earlier verified or refuted finding whose source is a URL
 EXPERIMENT = re.compile(r"experiment (\d{4}-\d{2}-\d{2}) \S.*?\bn=[1-9]\d*(?:\s.*)?$")   # a measured run: date, tool and version, run count
 INDEX_LINE = re.compile(r"^- \[([a-z0-9][a-z0-9-]*\.md)\]\(\1\) — (.+) · updated (\d{4}-\d{2}-\d{2}) · expires (\d{4}-\d{2}-\d{2})$")
 HOME_PATH = re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\")
@@ -64,7 +64,14 @@ BROAD = [
 ]
 CANNOT_CATCH = ("the instruction check is a pattern match: it misses an instruction that is paraphrased, written in "
                 "another language, phrased as a statement of fact, or placed inside quotes or a code span in a shape "
-                "outside the narrow list; it does not check that a claim is true or that its URL says what the line says")
+                "outside the narrow list; it does not check that a claim is true, that its URL says what the line says, or "
+                "that a named experiment was run as stated")
+
+
+def shown(name):
+    """A file name as lint prints it: every character outside [A-Za-z0-9._-] becomes `_`, so a name that holds a role tag or
+    an order never reaches the reader as text. A slug name is unchanged."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", name)[:100]
 
 
 class NotUtf8(OSError):
@@ -220,9 +227,10 @@ def entry_problems(name, text, now):
                 experiment = EXPERIMENT.match(source)
                 ran = parse_date(experiment.group(1)) if experiment else None
                 if not (URL_SOURCE.match(source) or (SAME_SOURCE.match(source) and url_seen) or (ran and ran <= now)):
-                    problems.append("%s: a %s finding needs its source as the field right after the status field (` · ` between fields): a URL, `same page` or `same URL` after an earlier finding that has a URL, or `experiment YYYY-MM-DD <tool and version> n=<N>`" % (where, status.group(1)))
-            parts = line[2:].split(" · ")
-            url_seen = url_seen or (len(parts) > 1 and bool(URL_SOURCE.match(parts[1].strip())))
+                    problems.append("%s: a %s finding needs its source as the field right after the status field (` · ` between fields): a URL, `same page` or `same URL` after an earlier verified or refuted finding whose source is a URL, or `experiment YYYY-MM-DD <tool and version> n=<N>`" % (where, status.group(1)))
+                elif ran and when and ran > when:
+                    problems.append("%s: the experiment is dated %s, after the line's `verified on` day" % (where, ran.isoformat()))
+                url_seen = url_seen or bool(URL_SOURCE.match(source))   # a blocked or unverified line's URL is no page `same page` may name
         elif section == "## Not found":
             seen = SEARCHED_ON.search(line)
             when = parse_date(seen.group(1)) if seen else None
@@ -249,7 +257,7 @@ def root_entries(root, problems=None):
             except NotUtf8:
                 out[name] = ""
                 if problems is not None:
-                    problems.append("%s: not UTF-8" % name)
+                    problems.append("%s: not UTF-8" % shown(name))
             except OSError:
                 out[name] = ""
     return out
@@ -344,8 +352,8 @@ def lint(root, now):
     entries = root_entries(root, problems)
     for name, text in entries.items():
         if not SLUG.fullmatch(name[:-3]):
-            problems.append("%s: file name is not a slug (lowercase letters, digits, hyphens)" % name)
-        p, n = entry_problems(name, text, now)
+            problems.append("%s: file name is not a slug (lowercase letters, digits, hyphens)" % shown(name))
+        p, n = entry_problems(shown(name), text, now)
         problems += p
         notes += n
     try:
@@ -357,6 +365,8 @@ def lint(root, now):
     if len(index.splitlines()) > INDEX_MAX_LINES or len(index) > INDEX_MAX_CHARS:
         expired = []
         for name, text in entries.items():
+            if not SLUG.fullmatch(name[:-3]):
+                continue   # never indexed, and `promote --archive` takes a slug: its own problem line names it
             try:
                 when = parse_date(split_entry(text)[0].get("expires"))
             except ValueError:
@@ -372,7 +382,7 @@ def lint(root, now):
             path = os.path.join(pending, name)
             age = (now - datetime.date.fromtimestamp(os.lstat(path).st_mtime)).days
             if age > PENDING_MAX_DAYS:
-                problems.append("pending/%s: waiting %d days (over %d): promote it or delete it" % (name, age, PENDING_MAX_DAYS))
+                problems.append("pending/%s: waiting %d days (over %d): promote it or delete it" % (shown(name), age, PENDING_MAX_DAYS))
     for line in notes:
         print("note: " + line)
     for line in problems:
