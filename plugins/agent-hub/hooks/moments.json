@@ -3,6 +3,8 @@
   "moments": [
     { "id": "craft", "on": "write", "roles": ["implement"], "match": "CODE",
       "slices": ["refs/roles/implement/craft.md#Priorities (HARD — in this order when they conflict)"] },
+    { "id": "craft-cases", "on": "write", "roles": ["implement"], "match": "CODE",
+      "slices": ["refs/roles/implement/craft.md#Cases and security"] },
     { "id": "code-style-python", "on": "write", "roles": ["implement", "main"], "match": "\\.py$",
       "slices": ["rules/code-style/python.md"] },
     { "id": "code-style-typescript", "on": "write", "roles": ["implement", "main"], "match": "\\.(?:ts|tsx|mts|cts)$",
@@ -13,6 +15,8 @@
       "slices": ["rules/code-style/sql.md"] },
     { "id": "discipline", "on": "write", "roles": ["implement", "main"], "match": "\\.(?:py|ts|tsx|mts|cts|js|jsx|mjs|cjs|sql)$",
       "slices": ["rules/code-style/_discipline.md#4. Scope", "rules/code-style/_discipline.md#The quality floor"] },
+    { "id": "craft-shape", "on": "write", "roles": ["implement"], "match": "CODE",
+      "slices": ["refs/roles/implement/craft.md#Naming", "refs/roles/implement/craft.md#Function and file shape"] },
     { "id": "code-style-react", "on": "write", "roles": ["implement", "main"], "match": "\\.(?:tsx|jsx)$",
       "slices": ["rules/code-style/react.md"] },
     { "id": "no-spec-edit", "on": "write", "roles": ["implement"], "match": "(?:^|/)(?:openspec|docs/specs)/", "not_match": "(?:^|/)tasks\\.md$",

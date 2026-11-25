@@ -1,5 +1,7 @@
 """Tests for plugins/agent-hub/hooks/moment.py, hooks/moments.json and scripts/rule-slice.py (runs under unittest and pytest)."""
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -8,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -174,12 +177,25 @@ class Advisory(MomentCase):
     def test_first_python_write_brings_craft_the_language_file_and_the_discipline_slices_once(self):
         self.ran_tests()
         text = self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/app.py")))
-        for head in ("[refs/roles/implement/craft.md § Priorities", "[rules/code-style/python.md]", "[rules/code-style/_discipline.md § 4. Scope]",
-                     "[rules/code-style/_discipline.md § The quality floor]"):
+        for head in ("[refs/roles/implement/craft.md § Priorities", "[refs/roles/implement/craft.md § Cases and security]", "[rules/code-style/python.md]"):
             self.assertIn(head, text)
         self.assertNotIn("paths:", text.split("[rules/code-style/python.md]")[1][:80])
         self.assertLess(len(text), 9500)
-        self.assertEqual(self.hook("PreToolUse", self.call("Edit", file_path="src/other.py")), {})
+        later = self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/other.py")))   # what did not fit goes out on the next write
+        for head in ("[rules/code-style/_discipline.md § 4. Scope]", "[rules/code-style/_discipline.md § The quality floor]", "§ Naming]", "§ Function and file shape]"):
+            self.assertIn(head, later)
+        self.assertEqual(self.hook("PreToolUse", self.call("Edit", file_path="src/third.py")), {})
+
+    def test_craft_arrives_whole_at_the_first_writes_with_cases_ahead_of_the_language_style(self):
+        self.ran_tests()
+        seen = []
+        for _ in range(4):
+            seen.append(self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/app.py"))))
+        for head in ("§ Priorities", "§ Naming]", "§ Function and file shape]", "§ Cases and security]", "[rules/code-style/python.md]"):
+            self.assertEqual("".join(seen).count(head), 1, head)
+        self.assertLess(seen[0].index("§ Cases and security]"), seen[0].index("[rules/code-style/python.md]"))
+        for text in seen:
+            self.assertLess(len(text), 9500)
 
     def test_what_does_not_fit_one_call_goes_out_on_the_next_matching_one(self):
         self.ran_tests()
@@ -261,6 +277,140 @@ class Concurrency(MomentCase):
                 "print(_state.claimed(p, 'x'), _state.claimed(p, 'x'), _state.claim(p, 'x'), _state.claimed(p, 'x'), _state.claim(p, 'x'))" % str(HOOKS))
         res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=self.env(), timeout=30)
         self.assertEqual(res.stdout.split(), ["False", "False", "True", "True", "False"], res.stderr)
+
+
+class Runners(MomentCase):
+    """The baseline gate opens on a test runner that ran as the command word of a shell segment, and only then."""
+    counter = 0
+
+    def opens(self, command, event="PostToolUse", **extra):
+        Runners.counter += 1
+        agent = "g%d" % Runners.counter
+        self.hook(event, {**self.call("Bash", agent=agent, command=command), **extra})
+        return self.denied(self.hook("PreToolUse", self.call("Edit", agent=agent, file_path="src/app.py"))) == ""
+
+    RUNNERS = (
+        "pytest -q", "python3 -m pytest -x", "python3.12 -m pytest", "python -m unittest discover -s tests", "tox -e py312", "nox -s tests",
+        "npm test", "npm t", "pnpm test", "yarn test", "bun test", "npm run test", "npx jest --ci", "pnpm exec vitest run", "npx mocha",
+        "npx playwright test", "node --test", "deno test", "go test ./...", "cargo test", "cargo nextest run", "./gradlew test", "gradle check",
+        "mvn test", "./mvnw verify", "dotnet test", "rspec", "bundle exec rspec", "bundle exec rake", "rake test", "swift test",
+        "xcodebuild -scheme App test", "flutter test", "dart test", "mix test", "php artisan test", "phpunit", "composer test", "make test",
+        "make check", "make", "ctest", "bazel test //...", "./scripts/test-all.sh", "bash scripts/run-tests.sh", "FOO=1 poetry run pytest",
+        "uv run pytest", "cd sub && pytest", "PYTHONPATH=. python3 -m pytest", "python3 tools/check.py ruleset", "npm run lint",
+    )
+
+    def test_every_runner_family_opens_the_gate(self):
+        for command in self.RUNNERS:
+            self.assertTrue(self.opens(command), command)
+
+    def test_a_runner_named_in_text_but_not_run_does_not_open_it(self):
+        for command in ("grep pytest pyproject.toml", "cat package.json | grep jest", "echo run npm test", "git log --grep=pytest", "cat tests/test.sh", "ls tests"):
+            self.assertFalse(self.opens(command), command)
+
+    def test_a_runner_that_never_ran_does_not_count_but_a_red_run_does(self):
+        self.assertFalse(self.opens("pytest -q", "PostToolUseFailure", error="Exit code 127\nbash: pytest: command not found"))
+        self.assertFalse(self.opens("pytest -q", "PostToolUse", tool_response={"stdout": "", "stderr": "/usr/bin/python3: No module named pytest"}))
+        self.assertFalse(self.opens("python3 -m unittest", "PostToolUseFailure", error="No module named unittest"))
+        self.assertFalse(self.opens("npm test", "PostToolUse", tool_response={"stdout": "", "stderr": "sh: jest: command not found", "exit_code": 0}))
+        self.assertFalse(self.opens("pytest", "PostToolUse", tool_response="'pytest' is not recognized as an internal or external command"))
+        self.assertFalse(self.opens("pytest", "PostToolUse", tool_response={"exit_code": 127}))
+        self.assertTrue(self.opens("pytest -q", "PostToolUseFailure", error="Exit code 1\nFAILED tests/test_a.py::test_b - assert 1 == 2"))
+
+    def test_a_code_extension_no_runner_can_satisfy_is_not_guarded(self):
+        for n, path in enumerate(("web/site.css", "web/index.html", "db/schema.sql", "web/a.scss")):
+            self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Edit", agent="u%d" % n, file_path=path))), "", path)
+        self.assertNotEqual(self.denied(self.hook("PreToolUse", self.call("Edit", agent="u-py", file_path="src/app.py"))), "")
+
+
+class Exemptions(MomentCase):
+    def test_refusal_texts_promise_no_later_pass(self):
+        edit = self.call("Edit", file_path="src/app.py")
+        self.assertNotIn("goes through", self.denied(self.hook("PreToolUse", edit)).lower())
+        bad = self.call("Bash", command="git commit -m 'x'")
+        self.ran_tests(agent="c1")
+        reason = self.denied(self.hook("PreToolUse", {**bad, "agent_id": "c1"}))
+        self.assertTrue(reason)
+        self.assertNotRegex(reason.lower(), r"goes through|let through|third")
+
+    def test_a_resumed_spawn_that_read_its_progress_file_gets_the_baseline_text_once_and_no_deny(self):
+        self.hook("PostToolUse", self.call("Read", file_path="/repo/.cm-tmp/1.2/progress.yaml"))
+        edit = self.call("Edit", file_path="src/app.py")
+        first = self.hook("PreToolUse", edit)
+        self.assertEqual(self.denied(first), "")
+        self.assertIn("has not run the baseline tests yet", self.context(first))
+        self.assertNotIn("baseline tests yet", self.context(self.hook("PreToolUse", self.call("Edit", file_path="src/b.py"))))
+        self.assertNotIn("systemMessage", first)
+
+    def test_a_spawn_that_invoked_the_simplify_skill_is_exempt_too(self):
+        self.hook("PostToolUse", self.call("Skill", skill="simplify"))
+        out = self.hook("PreToolUse", self.call("Edit", file_path="src/app.py"))
+        self.assertEqual(self.denied(out), "")
+        self.assertIn("has not run the baseline tests yet", self.context(out))
+
+    def test_reading_another_file_or_another_skill_or_a_mere_attempt_exempts_nothing(self):
+        self.hook("PostToolUse", self.call("Read", agent="x1", file_path="/repo/src/progress.yaml"))
+        self.hook("PostToolUse", self.call("Skill", agent="x1", skill="review"))
+        self.hook("PreToolUse", self.call("Read", agent="x1", file_path="/repo/.cm-tmp/1.2/progress.yaml"))
+        self.hook("PreToolUse", self.call("Skill", agent="x1", skill="simplify"))
+        self.assertNotEqual(self.denied(self.hook("PreToolUse", self.call("Edit", agent="x1", file_path="src/app.py"))), "")
+
+    def test_a_pass_with_warning_tells_the_model_to_report_it_under_risks(self):
+        edit = self.call("Edit", file_path="src/app.py")
+        for _ in range(2):
+            self.hook("PreToolUse", edit)
+        third = self.hook("PreToolUse", edit)
+        self.assertIn("## Risks", self.context(third))
+        self.assertIn("without the baseline test run", self.context(third))
+        self.ran_tests(agent="c2")
+        bad = {**self.call("Bash", agent="c2", command="git commit -m 'x'")}
+        for _ in range(2):
+            self.hook("PreToolUse", bad)
+        last = self.hook("PreToolUse", bad)
+        self.assertIn("## Risks", self.context(last))
+        self.assertIn("no `Refs:` line", self.context(last))
+
+
+class Unread(MomentCase):
+    def test_a_message_built_by_the_shell_is_unread_not_missing(self):
+        mod = load(SCRIPT, "moment_unread")
+        cases = {
+            'git commit -m "$MSG"': "unread",
+            'git commit -m "$(cat .git/msg)"': "unread",
+            "git commit -m \"$(printf 'fix: x\\n')\"": "unread",
+            "git commit -m `cat msg`": "unread",
+            "git commit -m 'costs $5 today'": "no-refs",
+            "git commit -m 'a\n\nRefs: x / 1'": "refs",
+            "git commit -m \"fix: x\"": "no-refs",
+        }
+        for command, want in cases.items():
+            self.assertEqual(mod.commit_state(command), want, command)
+
+    def test_a_shell_built_message_is_let_through(self):
+        self.ran_tests()
+        for command in ('git commit -m "$MSG"', 'git commit -m "$(cat .git/msg)"'):
+            self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Bash", command=command))), "", command)
+
+
+class Scope(MomentCase):
+    def test_a_star_role_is_the_main_thread_or_an_agent_hub_agent_only(self):
+        write = {"tool_name": "Write", "tool_input": {"file_path": "docs/notes/README.md"}, "session_id": "s1"}
+        other = self.hook("PreToolUse", {**write, "agent_id": "z1", "agent_type": "codex:codex-rescue"})
+        self.assertEqual(other, {})
+        for n, kind in enumerate(("agent-hub:devops", "agent-hub:brainstorm")):
+            got = self.hook("PreToolUse", {**write, "agent_id": "z%d" % (n + 2), "agent_type": kind})
+            self.assertIn("§ Where writing is allowed]", self.context(got), kind)
+        self.assertIn("§ Where writing is allowed]", self.context(self.hook("PreToolUse", {**write, "session_id": "s2"})))
+
+
+class Output(MomentCase):
+    def test_a_prune_that_raises_costs_no_output(self):
+        mod = load(SCRIPT, "moment_prune")
+        payload = {**self.call("Write", "devops", agent="p1", file_path="docs/notes/README.md")}
+        out = io.StringIO()
+        with unittest.mock.patch.dict(os.environ, self.env()), unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(payload))), \
+                contextlib.redirect_stdout(out), unittest.mock.patch.object(mod._state, "prune_sometimes", side_effect=OSError("boom")):
+            mod.main(["PreToolUse"])
+        self.assertIn("Where writing is allowed", out.getvalue())
 
 
 class Config(unittest.TestCase):
