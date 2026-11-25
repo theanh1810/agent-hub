@@ -143,6 +143,11 @@ def shell_expands(command):
     return False
 
 
+def single_quoted(message, command):
+    """True when the command passes this message as a `-m`/`--message` value in single quotes: the text itself, whatever else the command does with `$`."""
+    return bool(re.search(r"(?:-[a-zA-Z]*m\s*|--message[=\s]\s*)'" + re.escape(message) + "'", command))
+
+
 def commit_state(command):
     """None when the command makes no commit; else 'refs', 'no-refs', or 'unread' when the message is not in the command
     (`-F`, no `-m`, or a `-m` value the shell builds: `$MSG`, `$(cat f)`, a backtick). A quoted-heredoc `$(cat <<'EOF'` and a value
@@ -162,7 +167,7 @@ def commit_state(command):
                 messages.append(args[i + 1])
                 i += 1
             i += 1
-        built = [m for m in messages if re.search(r"[$`]", m) and not QUOTED_HEREDOC.match(m) and "'" + m + "'" not in command]
+        built = [m for m in messages if re.search(r"[$`]", m) and not QUOTED_HEREDOC.match(m) and not single_quoted(m, command)]
         if not messages or (built and shell_expands(command)):
             return "unread"
         verdict = "refs" if REFS_LINE.search("\n\n".join(messages)) and verdict != "no-refs" else "no-refs"

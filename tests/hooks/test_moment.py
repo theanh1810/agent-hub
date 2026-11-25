@@ -374,6 +374,9 @@ class Runners(MomentCase):
         ("pytest -q", {"error": "Exit code 1\n    assert 'command not found: pytest' in out\n1 failed"}),
         ("pytest -q", {"error": "Exit code 1\n    assert 'No module named pytest' == out\nFAILED tests/test_a.py::test_b"}),
         ("python3 -m unittest", {"error": "Exit code 1\nRan 3 tests in 0.1s\nFAILED (failures=1)"}),
+        ("pytest -q", {"error": "Exit code 1\n    assert '(eval):1: command not found: pytest' in out\n1 failed"}),
+        ("go test ./... && jq . x.json", {"error": "Exit code 127\nok  \texample.com/pkg\t0.01s\n(eval):1: command not found: jq"}),
+        ("node --test && jq .", {"error": "Exit code 127\n\u2139 pass 5\n(eval):1: command not found: jq"}),
     )
     NOT_RAN = (   # a launch that failed
         ("npm test", {"error": "Exit code 1\nnpm error Missing script: \"test\""}),
@@ -385,6 +388,9 @@ class Runners(MomentCase):
         ("./scripts/test-all.sh", {"error": "Exit code 126\nbash: ./scripts/test-all.sh: Permission denied"}),
         ("pytest -q", {"error": "Exit code 127\nbash: line 1: pytest: command not found"}),
         ("pytest -q", {"error": "Exit code 127\nzsh: command not found: pytest"}),
+        ("pytest -q 2>&1 | tail -5", {"tool_response": {"stdout": "(eval):1: command not found: pytest", "stderr": ""}}),
+        ("pytest -q", {"error": "Exit code 127\nzsh:1: command not found: pytest"}),
+        ("pytest -q", {"error": "Exit code 127\n(eval):1: pytest: command not found"}),
         ("pytest -q", {"tool_response": {"stdout": "", "stderr": "sh: 1: pytest: not found"}}),
         ("uv run pytest", {"error": "Exit code 127\nbash: uv: command not found"}),
         ("python3 -m pytest", {"tool_response": {"stdout": "", "stderr": "/usr/bin/python3: No module named pytest"}}),
@@ -490,6 +496,8 @@ class Unread(MomentCase):
             "cd $R && git commit -m 'a' -m \"$MSG\"": "unread",
             "git commit -m 'a\n\nRefs: x / 1'": "refs",
             "git commit -m \"fix: x\"": "no-refs",
+            "echo '$MSG'; git commit -m \"$MSG\"": "unread",
+            "git commit -m 'feat: cost $5 fix'": "no-refs",
         }
         for command, want in cases.items():
             self.assertEqual(mod.commit_state(command), want, command)

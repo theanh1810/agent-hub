@@ -37,7 +37,7 @@ TEST_SUBCOMMAND = {"deno": "test", "go": "test", "dotnet": "test", "swift": "tes
 GRADLE_TASK = re.compile(r"(?:[\w-]*:)*(?:test|check)")
 NX_TARGET = re.compile(r"(?:[\w@./-]+:)?test(?:[:-]\w+)*")
 
-SHELL_PREFIX = r"(?:[-/\w.]*(?:sh|bash|zsh|dash|ksh): )?(?:(?:line )?\d+: )?"   # `bash: line 3: `, `/bin/sh: 1: `, `zsh: `
+SHELL_PREFIX = r"(?:(?:\(eval\)|[-/\w.]*(?:sh|bash|zsh|dash|ksh))(?::\d+)?: )?(?:(?:line )?\d+: )?"   # `bash: line 3: `, `/bin/sh: 1: `, `zsh: `, `zsh:1: `, `(eval):1: `
 LAUNCH_FAILURES = re.compile(
     r"^npm (?:ERR!|error) (?:[Mm]issing script|could not determine executable to run)"
     r"|^\s*ERR_PNPM_NO_SCRIPT\b"
@@ -46,7 +46,7 @@ LAUNCH_FAILURES = re.compile(
     r"|^error: could not find `Cargo\.toml`"
     r"|^[-/\w.]*python[\d.]*: can't open file\b", re.M)
 SUMMARY = re.compile(r"\b\d+\s+(?:passed|failed|passing|failing|skipped|tests?|specs?|examples?)\b|\bRan \d+ tests?\b|\btest result:"
-                     r"|^\s*(?:PASS|FAIL)\s|^OK\b", re.M)
+                     r"|^\s*(?:PASS|FAIL)\s|^OK\b|^ok\s+\S+\s+[\d.]+s|^\u2139 (?:pass|tests) \d+", re.M)
 
 
 def tail(args):
