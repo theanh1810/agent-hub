@@ -93,3 +93,4 @@ A scan runs at most 4 search rounds, steps 2-4 together. A round is one message 
 | `doc_sources[]` is set | `refs/roles/scout/documents.md` |
 | a gap or failed command | `rules/core.md § Ask, never guess`, `§ No invented rule` |
 | output or handoff | `refs/artifact-layout.md § Ephemeral output`, `§ The cleanup gate` |
+| before reporting a sub-question answered or a path absent | `refs/vendored/verification-before-completion.md` |

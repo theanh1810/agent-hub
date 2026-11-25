@@ -1,4 +1,4 @@
-# Reporting — the two output blocks, and error batching
+# Reporting — the red block, and error batching
 
 <Owner: agents/test.md § Output discipline — failures only>
 <Read when: writing the run's output — Workflow step 6.>

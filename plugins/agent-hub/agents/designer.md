@@ -89,4 +89,5 @@ Statuses are rows of `refs/gates.md` table A (`completed` is plain); `needs_devo
 | each screen's UX rules; layout primitive, z-index ladder, mobile rules | `skills/design-ui/references/ux-rules-core.md`, `skills/design-ui/references/ux-rules-flow.md`, `rules/UI_RULES.md` |
 | `spec_required: true` | `refs/roles/designer/sources.md` Spec hook, then `rules/SDD.md` |
 | a stack-specific UI search | `refs/toolset.md` § Stack skills; script `~/.claude/skills/ui-ux-pro-max/scripts/search.py` <!-- scrub-allow: user-scope skill path, not a fleet file --> |
+| about to say a brief is complete or checked | `refs/vendored/verification-before-completion.md` |
 | the tool-call ceiling | `refs/turn-budget.md § The ceiling`: checkpoint |

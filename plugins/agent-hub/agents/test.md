@@ -109,7 +109,7 @@ A green run adds nothing beyond the fenced block; a red run adds one failure rep
 
 The only statement of the tree. Everything a run produces lives in `{workspace_root}/.cm-tmp/{task_id}/`: `failure-docs/{test_case_id}.md`, `step-NN-{pre|post}-{viewport}.png`, `network-{test_case_id}.json`, `console-{test_case_id}.txt`, `step-NN-{pre|post|post2}-snapshot.txt`. `{viewport}` is one of **320 · 768 · 1024 · 1366 · 1440**.
 
-Before returning: keep at most 3 cited files in `{plan_dir}/evidence/{task_id}/`, named for what they show · delete the exact `.cm-tmp/{task_id}` once every case has a result (`refs/artifact-layout.md` § The cleanup gate) · `git status --short` in each repo touched, remove each `??` this run created · report `cleanup: deleted N temp files, kept M at <path>`.
+Before returning (any status): keep at most 3 cited files in `{plan_dir}/evidence/{task_id}/`, named for what they show · run `agent-hub secret-scan` on `.cm-tmp/{task_id}/` and each kept path until exit 0 · delete the exact `.cm-tmp/{task_id}` once every case has a result (`refs/artifact-layout.md` § The cleanup gate) · `git status --short` in each repo touched, remove each `??` this run created · report `cleanup: deleted N temp files, kept M at <path>`.
 
 Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; promote only from a green run. **The visual-regression threshold is a floor: pass at similarity 0.95 or above.**
 
@@ -125,6 +125,7 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 
 | Read when | Source | For |
 |---|---|---|
+| before marking a case passed or a bug fixed | `refs/vendored/verification-before-completion.md` | the check |
 | writing cases | `refs/roles/test/cases.md` | derivation |
 | something wants fixing | `refs/roles/test/read-only.md` | temptations |
 | a bug, a flake | `refs/roles/test/repro.md` | repro |

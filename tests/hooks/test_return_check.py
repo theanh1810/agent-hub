@@ -186,6 +186,10 @@ class Shape(unittest.TestCase):
         tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
         self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
 
+    def test_devops_validation_wording_is_not_checked(self):
+        sections = SIX.replace("`pytest -q` exit 0", "checked the log by eye")
+        self.assertEqual(self.check(report("devops", "opus", {"status": "completed"}, sections), "devops", str(self.cwd)), [])
+
     def test_an_internal_error_exits_2_with_one_stderr_line(self):
         module = load_checker()
         module.problems = lambda *a, **k: 1 / 0

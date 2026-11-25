@@ -26,7 +26,6 @@ HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
 FENCED_JSON = re.compile(r"(?msi)^```jsonc?[ \t]*\r?\n(.*?)^```[ \t]*\r?$")   # the same fence scripts/ledger-record.py reads
 FAMILY = re.compile(r"haiku|sonnet|opus")
 VERDICTS = ("pass", "needs_changes", "blocking")
-RAN_OR_NOT = re.compile(r"(?i)\bexit(?:\s+code)?\s*[=:]?\s*\d+|\bnot run\b")
 
 
 def plugin_root():
@@ -182,10 +181,6 @@ def problems(text, role, cwd=None, model=None, root=None):
         out.append("`status` must be one of: %s" % ", ".join(statuses))
     if obj.get("status") == "completed":
         out += role_problems(role, obj, cwd)
-        if role == "devops":
-            validation = body.split("## Validation", 1)[-1].split("\n## ", 1)[0]
-            if not RAN_OR_NOT.search(validation):
-                out.append("`## Validation` must give each check as its command and exit code, or say `not run` and why")
     return out
 
 

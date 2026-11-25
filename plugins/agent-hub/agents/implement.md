@@ -110,6 +110,7 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 | perf work or a dependency change | `refs/roles/implement/perf-deps.md` | measure first |
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, layers |
 | a fix round | `refs/vendored/receiving-code-review.md` | verify each finding first |
+| before ticking a task or calling a fix green | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
 | a worktree, or counting files in a shell | `refs/bootstrap.md` | worktree, traps |
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |
 | the task is FE | `design_brief_ref` | screens, tokens |

@@ -135,4 +135,5 @@ Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write o
 | reading a task | `refs/plan-lane.md` | the one task, not the plan |
 | `security` mode | `skills/review-checklist/references/security-depth.md`, `security-audit.md` | depth |
 | a rule-file diff | `refs/rule-authoring.md` | criteria |
+| before writing a verdict or marking a finding ADDRESSED | `refs/vendored/verification-before-completion.md` | evidence first |
 | a narrow test, a scanner, several greps | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |
