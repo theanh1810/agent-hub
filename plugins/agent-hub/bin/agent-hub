@@ -17,6 +17,7 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "secret-scan": "secret-scan.py",
     "worktree-sweep": "worktree-sweep.py",
     "lesson": "lesson-ledger.py",
+    "return-check": "return-check.py",  # return-check <file> [--agent <role>] [--cwd <dir>]
     "ledger": "ledger-record.py",
     "rule": "rule-slice.py",  # rule <file>[#<heading>]: print one section of a rule file
     "idle": "idle-report.py",  # idle <session.jsonl | session dir> [--json]
