@@ -68,7 +68,7 @@ class DeletedFile(unittest.TestCase):
     def test_deleting_a_manifest_file_exits_nonzero_with_wp_done_unset(self):
         tmp = Path(tempfile.mkdtemp(prefix="wd-del-"))
         self.addCleanup(shutil.rmtree, tmp, True)
-        shutil.copytree(REPO, tmp, ignore=shutil.ignore_patterns("__pycache__", ".git"), dirs_exist_ok=True)
+        shutil.copytree(REPO, tmp, ignore=shutil.ignore_patterns("__pycache__", ".git", ".pytest_cache", "build", ".cm-tmp", "changes"), dirs_exist_ok=True)
         (tmp / "plugins" / "agent-hub" / "refs" / "gates.md").unlink()
         code, out = run(tmp)
         self.assertNotEqual(code, 0)

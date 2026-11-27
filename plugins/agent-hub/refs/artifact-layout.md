@@ -106,3 +106,13 @@ This is the one cited exception to the must-ask on deleting data (`rules/core.md
 ## Reviewer is the last net
 
 Every review scans three signals, finding `artifact_litter`, 🟠: a new file outside § Where writing is allowed · an image, log or dump at a **sub-repo root**, at `{workspace_root}` (§ Where the workspace root is), or under `docs/changes/**` or `openspec/changes/**` · a filename containing `$`, `{`, `}`, or shaped `test-N` / `screenshot-N`.
+
+## The four zones
+
+| Zone | Where | Who writes | Hand-editable |
+|---|---|---|---|
+| rules | `rules/`, `refs/`, `agents/`, `skills/` | maintainers, through a reviewed change | yes, then `agent-hub check ruleset` |
+| knowledge | claude-mem, `store/`, the project memory file | agents at closeout (`skills/context-memory/SKILL.md`) | the memory file yes; claude-mem and `store/` no |
+| state | `{plan_dir}`, `docs/changes/`, `docs/reviews/`, `.cm-tmp/` | brainstorm, implement, reviewer, test, main thread | no: machine records stay byte-exact; the plan's `plan.vi.md` only through brainstorm |
+| outputs | code, `docs/` reports, diagrams, release builds | implement and devops; reviewer and test write only their review files | code and reports yes; builds no |
+

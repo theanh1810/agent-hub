@@ -10,7 +10,7 @@
 Test derives every case from the task, never from the chat; it adds no kind or layer the rows below do not name.
 
 - Sources, per task of `tasks.md` (`refs/plan-lane.md § tasks.md shape`): each scenario its `Covers:` names (WHEN/THEN from the spec delta under `specs/`, else the live spec), its `Done when:`, and its `Test:` layers. No plan: the acceptance and `flows:` of brainstorm's record (`record_ref`).
-- At least one case per covered scenario and one for `Done when:`, at each layer the rows below require. Case id `TC-<task id>-<n>` (`TC-1.2-3`). A case carries `covers`: the scenario names verbatim, or `done-when`.
+- At least one `happy` and one `error` case per covered scenario and for `Done when:`, at each layer the rows below require, plus each kind its § Kinds by task type rows name; a kind that does not apply gets a waiver with its reason, silence is not one. Case id `TC-<task id>-<n>` (`TC-1.2-3`). A case carries `covers`: the scenario names verbatim, or `done-when`.
 - An acceptance test from implement's first commit (`refs/roles/implement/sources.md § Acceptance tests`) is the case for its item: run it under id `TC-<task>-<n>` with `covers` naming the scenario or `done-when` its item stands for and `ac_id` set to the item id; derive a case of your own only for a scenario, layer or state no acceptance test covers.
 - The test name in code carries the scenario name; a converted UC's old id survives only inside that title (`rules/SDD.md § 2`).
 - A good test checks external behaviour only; the case names a similar test already in the codebase to follow.
@@ -36,9 +36,13 @@ Every case carries one `layer`, from the list `Test:` takes (`refs/plan-lane.md 
 
 ## Kinds
 
-Every case carries `kind: happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency`, each drawing on `rules/code-style/_discipline.md` §2: `edge` is its input list (empty, absent, boundary, wrong shape, too large); `error` the error path and the message a person reads; `retry` runs twice (idempotent or not); `partial_failure` fails halfway (what is left, who cleans it); `concurrency` runs concurrently with itself; `timeout` a slow dependency; `fallback` a dependency down or absent and the degraded path; `security` an unauthorized caller or another tenant's data, plus §2's error leaking internals.
+Every case carries `kind: happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency|migration`, each drawing on `rules/code-style/_discipline.md` §2: `edge` is its input list (empty, absent, boundary, wrong shape, too large); `error` the error path and the message a person reads; `retry` runs twice (idempotent or not); `partial_failure` fails halfway (what is left, who cleans it); `concurrency` runs concurrently with itself; `timeout` a slow dependency; `fallback` a dependency down or absent and the degraded path; `security` an unauthorized caller or another tenant's data, plus §2's error leaking internals; `migration` old data into the new structure: an OLD-shape fixture, run it twice, assert new shape and row counts, nothing lost.
 
 Every non-exempt task has ≥1 case of each kind its rows in § Kinds by task type name, or a waiver per missing named kind (§ Writing a case). A kind no row names needs no waiver.
+
+## Non-functional and tags
+
+A case may carry `nfr: [performance|load|stress|security|accessibility|compatibility|recovery|localization]` and `tags: [smoke|regression]`; neither replaces `layer` or `kind`. `nfr` only where the spec or design states a number or list; otherwise it is a `missing_test_cases[]` entry. `performance`, `load`, `stress` and `recovery` run as `script` cases; `compatibility` and `localization` as one `e2e` case per listed browser, viewport or locale. `smoke` is a § Minimum validation case, `regression` the case red before a fix.
 
 ## Layers by what the task touches
 
@@ -89,6 +93,8 @@ Each row reads "when the task ..., its cases include ...":
 
 ## Fields on a case
 
+Each case carries `layer`, `kind`, `nfr` and `tags` when set; the table shape is `templates/test/CASE-LIST-template.md`, linted by `scripts/case-lint.py`.
+
 On an `integration` or `contract` case calling a route, `api_endpoints` is required; `expected_status` on an HTTP route only; `expected_error_code` when the route returns 4xx/5xx or the IPC command returns `Err`. On other layers they stay optional; populate when known. A `contract` case also carries `contract_ref`, the OpenAPI path and operation it checks.
 
 An `e2e` or component case on a screen task carries `states: [state]` and `themes: [light|dark]`, the states and themes it checks (§ Screen states).
@@ -130,6 +136,7 @@ Test cases scale with the size and kind of the task: a fix unrelated to the UI, 
 | writes state a caller may repeat (handler, job, migration) | adds `retry` |
 | state shared with parallel callers | adds `concurrency` |
 | input crossing a trust boundary (auth, another tenant's data, user input) | adds `security` |
+| a schema, file format, data shape or config key changed while old data exists | adds `migration` |
 | a route or handler whose surface carries a business rule | the API-direct violating case of § Business rules |
 
 Layers follow § Layers by what the task touches the same way: a task reaching no screen carries no `e2e` case.

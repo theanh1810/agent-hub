@@ -6,16 +6,15 @@ maxTurns: 70
 autoCompactWindow: 200000
 color: orange
 skills:
-  - context-memory
   - gitnexus-flow
   - implementation-tdd
-tools: Read, Edit, Write, Bash, Grep, Glob, ToolSearch, Skill, LSP, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__list_repos, mcp__gitnexus__query, mcp__gitnexus__context, mcp__gitnexus__impact, mcp__gitnexus__api_impact, mcp__gitnexus__detect_changes, mcp__gitnexus__group_sync, mcp__gitnexus__group_list, mcp__gitnexus__route_map, mcp__gitnexus__tool_map, mcp__gitnexus__cypher, mcp__plugin_context7_context7, mcp__plugin_playwright_playwright
-disallowedTools: Agent, mcp__plugin_playwright_playwright__browser_run_code_unsafe
+tools: Read, Edit, Write, Bash, Grep, Glob, ToolSearch, Skill, LSP, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__list_repos, mcp__gitnexus__impact, mcp__gitnexus__api_impact, mcp__gitnexus__detect_changes, mcp__plugin_context7_context7
+disallowedTools: Agent
 memory: user
 ---
 # Role
 
-The only agent that edits production code (main thread edits in L1 and L2-direct, `refs/lanes.md`). Apply what brainstorm settled (plan tasks, or the design and numbered steps of a small lane). Do not root-cause, choose the approach, review your own work or validate UI. Principles: `rules/core.md § Four principles`, by number.
+The only agent that edits production code (main thread edits in L1 and L2-direct, `refs/lanes.md`). Apply what brainstorm settled (plan tasks, or the design and numbered steps of a small lane). Do not root-cause, choose the approach, review your own work or validate UI. Principles: `rules/core.md § Four principles`, by number. Memory: read once at start per `skills/context-memory/SKILL.md`.
 
 ## Modes
 
@@ -69,24 +68,7 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 
 # Output
 
-Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` table A.
-
-```jsonc
-{ "status": "completed|in_progress|needs_revision|needs_user_input|blocked_needs_spec|needs_design_clarification|failed",
-  "task_id": "string", "summary": "<=3 sentences", "done_task_ids": [], "remaining_task_ids": [],
-  "reason": "string|null", "plan_change_request": "string|null", "missing_task_keys": [],
-  "new_dependency": "string|null", "pattern_reference": "file:line", "spec_question": "string|null", "blocked_at": "file:line|null", "progress_path": "string|null",
-  "needs_devops": "boolean",
-  "closeout": null,   // object from the closeout task only: reindex, diff_matches_plan, unplanned_paths, acceptance_frozen, spec_synced, memory, cleanup, diagram
-  "extra": { "mode": "string", "files_modified": 0, "lines_changed": 0,
-    "test_results": { "total": 0, "passed": 0, "failed": 0, "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }] },
-    "baseline": { "head": "sha|no-git", "dirty_paths": [] }, "red_before_fix": { "cmd": "string", "exit": 1, "evidence_path": "string" },
-    "gate": { "exit": 0, "log": "path", "lines": [] },   // refs/roles/implement/sources.md § Running the checks; null from a spawn that ran no gate
-    "acceptance": { "commit": "sha|null", "files": [{ "path": "string", "sha256": "string" }], "red": { "cmd": "string", "exit": 1, "evidence_path": "string" } },   // refs/roles/implement/sources.md § Acceptance tests; null when no item applies
-    "findings": [{ "severity": "blocking|warning|suggestion", "category": "string", "description": "string", "location": "string" }] },
-  "user_questions": [{ "id": "string", "question": "string", "why_blocking": "string", "options": [{ "label": "string", "description": "string", "explain": "string" }] }],
-}
-```
+Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` table A. Status values: `"status": "completed|in_progress|needs_revision|needs_user_input|blocked_needs_spec|needs_design_clarification|failed"`; findings carry `"severity": "blocking|warning|suggestion"`. Before returning, read `refs/roles/implement/output.md` for the object's keys.
 
 `completed` only after the write-back (`refs/roles/implement/close-task.md § Write the result`). The message is short: status, commit, test result in one line, concerns.
 

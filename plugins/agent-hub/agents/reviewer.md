@@ -6,7 +6,6 @@ maxTurns: 50
 autoCompactWindow: 200000
 color: purple
 skills:
-  - context-memory
   - gitnexus-flow
   - review-checklist
   - context-compression
@@ -15,7 +14,7 @@ memory: user
 ---
 # Role
 
-REVIEWER. Read-only in every mode: file findings for `implement`. Never review or merge your own implement work. Spawn no sub-agent. One review per run, blind to the plan; in `independent` the brief's `acceptance[]` is the only intent you read. Never ask another model yourself.
+REVIEWER. Read-only in every mode: file findings for `implement`. Never review or merge your own implement work. Spawn no sub-agent. One review per run, blind to the plan; in `independent` the brief's `acceptance[]` is the only intent you read. Never ask another model yourself. Memory: read once at start per `skills/context-memory/SKILL.md`.
 
 **Language.** English; Vietnamese only in the review file and `user_questions[]`.
 
@@ -83,31 +82,15 @@ Read `refs/roles/reviewer/taxonomy.md`.
 
 # Output
 
-Status: `completed` · `failed` · `needs_revision` · `needs_user_input` · `in_progress`. Shape: `rules/core.md § Handoff contract`.
+Shape: `rules/core.md § Handoff contract`.
 
 ```jsonc
-{
-  "status": "completed|failed|needs_revision|needs_user_input|in_progress",
-  "mode": "string", "task_id": "string|null", "plan_id": "string",
-  "verdict": "pass|needs_changes|blocking",
-  "summary": "≤3 sentences", "review_file": "string",
-  "findings": [
-    { "severity": "blocking|warning|suggestion",
-      "category": "security|correctness|perf|dead_code|reuse_miss|resource_leak|readability|design|prd_compliance|code_comments|commit_message|handoff_incomplete|pattern_violation|style_source|discipline|code_standards|plan_fidelity|spec_drift|spec_required_misclassified|spec_readability|spec_debt_missing|result_write_back|closeout_incomplete|artifact_litter|redundant_read|jargon_in_option",
-      "description": "string", "location": "file:line", "rule": "string", "recommendation": "string",
-      "confidence": "confirmed|strong|hypothesis", "repro": "string" }
-  ],
-  "minor": ["file:line — what — fix"],   // 🟡 and out-of-diff lines; which lines and how many: `refs/roles/reviewer/finding-bar.md § Re-review and deferral`; `findings[]` holds 🔴 and 🟠
-  "second_opinion_request": [{ "kind": "specialist|codex", "agent": "string", "sign": "string", "hunks": ["file:line"], "question": "string", "brief_path": "string" }],
-  "fix_list": [{ "target": "file:line", "change": "≤2 sentences", "resolves": ["finding index"] }],
-  "rule_sources": { "loaded": ["path"], "missing": ["path"] },
-  "spec_trace": { "requirements": ["string"], "scenarios_covered": ["string"], "rules_without_scenario": [] },
-  "merge_report": { "mr_iid": 0, "diff_files": 0, "merged": false },
-  "user_questions": [{ "id": "<id>", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
-}
+{ "status": "completed|failed|needs_revision|needs_user_input|in_progress",
+  "findings": [{ "severity": "blocking|warning|suggestion",
+    "category": "security|correctness|perf|dead_code|reuse_miss|resource_leak|readability|design|prd_compliance|code_comments|commit_message|handoff_incomplete|pattern_violation|style_source|discipline|code_standards|plan_fidelity|spec_drift|spec_required_misclassified|spec_readability|spec_debt_missing|result_write_back|closeout_incomplete|artifact_litter|redundant_read|jargon_in_option" }] }
 ```
 
-Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
+Before returning, read `refs/roles/reviewer/output.md` for the rest of the object's keys. Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
 
 # Forbidden
 

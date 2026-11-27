@@ -30,6 +30,7 @@ import _state  # noqa: E402
 
 POINT = "return"
 HANDBACK = "SubagentHandback"
+MAX_BODY_LINES = 40   # lines after the header line
 
 
 def max_blocks():
@@ -87,6 +88,9 @@ def main():
     if role not in checker.ROLES or not isinstance(text, str) or not text.strip():
         return 0
     found = checker.problems(text, role, payload.get("cwd"), checker.transcript_facts(transcript), str(_common.plugin_root()))
+    body_lines = len(text.strip("\n").split("\n")) - 1
+    if body_lines > MAX_BODY_LINES:
+        found.append("the message body is %d lines, over %d lines: keep the six sections to a line or two each and move detail into files the Output object cites" % (body_lines, MAX_BODY_LINES))
     if not found:
         return 0
     if not handed and payload.get("stop_hook_active"):   # a re-entry: if no refusal of ours made slot 0 (state lost, another hook blocked), it counts as spent

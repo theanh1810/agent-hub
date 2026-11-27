@@ -50,6 +50,84 @@ def pack(sections, first_budget=MAX_CHARS, budget=MAX_CHARS):
     return chunks
 
 
+RULE_ID = re.compile(r"^[\s>*\-|\[`(]*\**(G\d{2})\b")
+OVERRIDE = re.compile(r"(?i)^\s*override:\s*(G\d{2}(?:\s*,\s*G\d{2})*)\s*$")
+
+
+def claude_chain(cwd):
+    """CLAUDE.md files from cwd upward, nearest first; sibling directories are never visited."""
+    out, d = [], os.path.abspath(cwd)
+    while True:
+        f = os.path.join(d, "CLAUDE.md")
+        if os.path.isfile(f):
+            out.append(f)
+        parent = os.path.dirname(d)
+        if parent == d:
+            return out
+        d = parent
+
+
+def override_blocks(text):
+    """[(ids, block)]: an `override: Gnn[, Gmm]` line plus the lines after it up to the next blank line."""
+    blocks, lines, i = [], text.splitlines(), 0
+    while i < len(lines):
+        m = OVERRIDE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        j = i + 1
+        while j < len(lines) and lines[j].strip():
+            j += 1
+        blocks.append(([x.strip().upper() for x in m.group(1).split(",")], "\n".join(lines[i + 1:j])))
+        i = j
+    return blocks
+
+
+def global_ids(core_text):
+    """({id: line index}, {ids under '## Safety'}) of a rules text."""
+    ids, safety, section = {}, set(), ""
+    for n, line in enumerate(core_text.splitlines()):
+        if line.startswith("#"):
+            section = line.lstrip("# ").strip().lower()
+            continue
+        m = RULE_ID.match(line)
+        if m:
+            ids[m.group(1)] = n
+            if section == "safety":
+                safety.add(m.group(1))
+    return ids, safety
+
+
+def apply_layers(core_text, cwd, warn=None):
+    """Drop each global rule a CLAUDE.md layer overrides (nearest layer wins) and append the override content.
+    An unknown id, or an id under Safety, is ignored with a warning: a lower layer cannot weaken Safety."""
+    warn = warn or (lambda m: sys.stderr.write("rules_inject: %s\n" % m))
+    ids, safety = global_ids(core_text)
+    taken, dropped, added = set(), set(), []
+    for f in claude_chain(cwd):
+        try:
+            blocks = override_blocks(open(f, encoding="utf-8").read())
+        except OSError:
+            continue
+        for rids, body in blocks:
+            ok = []
+            for rid in rids:
+                if rid not in ids:
+                    warn("override of unknown rule %s in %s ignored" % (rid, f))
+                elif rid in safety:
+                    warn("override of Safety rule %s in %s ignored" % (rid, f))
+                elif rid not in taken:
+                    ok.append(rid)
+            if ok:
+                taken.update(ok)
+                dropped.update(ok)
+                added.append(body)
+    if not dropped:
+        return core_text
+    kept = [l for n, l in enumerate(core_text.splitlines(True)) if n not in {ids[r] for r in dropped}]
+    return "".join(kept).rstrip("\n") + "\n\n## Layer overrides\n\n" + "\n\n".join(b for b in added if b) + "\n"
+
+
 def fill(text, root, lang):
     return text.replace("{{AGENT_HUB_ROOT}}", str(root).replace("\\", "/")).replace("{{REPLY_LANGUAGE}}", lang)
 
@@ -59,8 +137,10 @@ def render(core_text, root, lang, view):
     return view_text(fill(core_text, root, lang), view)
 
 
-def build_chunks(core_text, root, lang, view="main"):
+def build_chunks(core_text, root, lang, view="main", cwd=None):
     """Chunks of a view. Chunk 1 reserves room for the direct directive so every start shares boundaries."""
+    if cwd:
+        core_text = apply_layers(core_text, cwd)
     reserve = len(DIRECT_DIRECTIVE) + 2
     return pack(split_sections(render(core_text, root, lang, view)), MAX_CHARS - reserve, MAX_CHARS)
 
@@ -112,7 +192,8 @@ def main(argv):
     view = view_of(event, data)
     if view is None:
         return 0
-    chunks = build_chunks(core, root.as_posix(), _common.reply_language(lang_arg), view)
+    chunks = build_chunks(core, root.as_posix(), _common.reply_language(lang_arg), view,
+                          (data.get("cwd") if isinstance(data, dict) else None) or os.getcwd())
     if n > len(chunks):
         return 0
     body = chunks[n - 1]

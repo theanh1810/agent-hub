@@ -38,11 +38,14 @@ def load_checker():
     return module
 
 
-def write_transcript(path, brief, tools=()):
+BK = {k: {"pass": 1, "fail": 0, "skip": 0, "waived": 0} for k in "happy edge error fallback timeout retry security partial_failure concurrency migration".split()}
+
+
+def write_transcript(path, brief, tools=(), model="claude-sonnet-4-6"):
     """A subagent transcript as Claude Code writes it: the brief first, then one assistant line per tool call."""
     lines = []
     lines.append({"type": "user", "timestamp": "2026-11-23T01:00:00.000Z", "message": {"role": "user", "content": brief}})
-    lines += [{"type": "assistant", "message": {"model": "claude-sonnet-4-6", "id": "m%d" % n,
+    lines += [{"type": "assistant", "message": {"model": model, "id": "m%d" % n,
                                                 "content": [{"type": "tool_use", "id": "t%d" % n, "name": name, "input": {}}]}} for n, name in enumerate(tools)]
     path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
     return path
@@ -58,7 +61,7 @@ class Shape(unittest.TestCase):
     def test_conforming_returns_have_no_problem(self):
         self.assertEqual(self.check(report("implement", "sonnet", IMPLEMENT), "implement", str(self.cwd)), [])
         self.assertEqual(self.check(report("brainstorm", "opus", {"status": "needs_user_input", "user_questions": []}), "brainstorm", str(self.cwd)), [])
-        self.assertEqual(self.check("[scout · model: sonnet]\n" + json.dumps(SCOUT), "scout", str(self.cwd)), [])
+        self.assertEqual(self.check("[scout · model: haiku]\n" + json.dumps(SCOUT), "scout", str(self.cwd)), [])
         self.assertEqual(self.check(report("implement", "sonnet", IMPLEMENT).replace("```json", "```jsonc"), "implement", str(self.cwd)), [])
 
     def test_each_missing_part_is_named(self):
@@ -99,7 +102,7 @@ class Shape(unittest.TestCase):
         kept = self.cwd / "evidence" / "login.txt"
         kept.parent.mkdir()
         kept.write_text("status 200\n", encoding="utf-8")
-        obj = {"status": "completed", "gate": "GREEN", "cleanup_done": True,
+        obj = {"status": "completed", "gate": "GREEN", "by_kind": BK, "cleanup_done": True,
                "commands": [{"cmd": "npx playwright test", "exit": 0, "evidence_path": "evidence/login.txt"},
                             {"cmd": "curl -s localhost", "exit": 0, "evidence_path": str(self.cwd / ".cm-tmp" / "1.2" / "curl.txt")}]}
         self.assertEqual(self.check(report("test", "sonnet", obj), "test", str(self.cwd)), [])
@@ -112,10 +115,10 @@ class Shape(unittest.TestCase):
         self.assertIn("`gate` must be `GREEN` or `RED`", self.check(report("test", "sonnet", {"status": "completed", "gate": "green"}), "test", str(self.cwd)))
 
     def test_scout_returns_the_raw_object(self):
-        fenced = "[scout · model: sonnet]\n```json\n" + json.dumps(SCOUT) + "\n```"
+        fenced = "[scout · model: haiku]\n```json\n" + json.dumps(SCOUT) + "\n```"
         self.assertTrue(any("one raw JSON object" in line for line in self.check(fenced, "scout", str(self.cwd))))
         bare = dict(SCOUT, handoff={"understanding": ""})
-        self.assertTrue(any("`handoff` lacks: files_touched_or_referenced" in line for line in self.check("[scout · model: sonnet]\n" + json.dumps(bare), "scout", str(self.cwd))))
+        self.assertTrue(any("`handoff` lacks: files_touched_or_referenced" in line for line in self.check("[scout · model: haiku]\n" + json.dumps(bare), "scout", str(self.cwd))))
 
     def test_status_values_come_from_the_agent_file(self):
         model, statuses = load_checker().agent_facts("devops")
@@ -135,7 +138,7 @@ class Shape(unittest.TestCase):
         (target / ".cm-tmp" / "T1").mkdir(parents=True)
         (target / ".cm-tmp" / "T1" / "run.log").write_text("ok\n", encoding="utf-8")
         (target / "review.md").write_text("# Review\n\nno round here\n", encoding="utf-8")
-        tested = {"status": "completed", "gate": "GREEN", "task_id": "T1", "cleanup_done": False,
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "task_id": "T1", "cleanup_done": False,
                   "commands": [{"cmd": "pytest", "exit": 0, "evidence_path": ".cm-tmp/T1/run.log"}]}
         reviewed = {"status": "completed", "verdict": "pass", "review_file": "review.md ## Round 1 · independent"}
         for cwd in (session, self.cwd / "absent"):
@@ -148,13 +151,13 @@ class Shape(unittest.TestCase):
         _, target = self.elsewhere()
         (target / "evidence").mkdir()
         (target / "evidence" / "net.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
-        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/net.txt"}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/net.txt"}]}
         self.assertTrue(any("secret-scan found a secret" in line for line in self.check(report("test", "sonnet", tested), "test", str(target))))
 
     def test_an_absolute_evidence_path_is_checked_wherever_the_cwd_is(self):
         session, _ = self.elsewhere()
         gone = str(self.cwd / "target" / "gone.txt")
-        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": gone}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": gone}]}
         self.assertIn("`evidence_path` %s does not exist" % gone, self.check(report("test", "sonnet", tested), "test", str(session)))
 
     def test_a_reviewer_that_wrote_no_file_returns_null_review_file(self):
@@ -177,7 +180,7 @@ class Shape(unittest.TestCase):
         locked.write_text("x\n", encoding="utf-8")
         locked.chmod(0)
         self.addCleanup(locked.chmod, 0o600)
-        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": str(locked)}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": str(locked)}]}
         self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
 
     def test_only_the_cited_evidence_files_are_scanned_not_their_folder(self):
@@ -185,7 +188,7 @@ class Shape(unittest.TestCase):
         folder.mkdir()
         (folder / "mine.txt").write_text("status 200\n", encoding="utf-8")
         (folder / "theirs.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
-        tested = {"status": "completed", "gate": "GREEN", "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
         self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
 
     def reviewed(self, review_file, cwd=None):
@@ -223,7 +226,7 @@ class Shape(unittest.TestCase):
             leak.write_text(secret, encoding="utf-8")
 
         def tested(evidence, task_id="T1"):
-            obj = {"status": "completed", "gate": "GREEN", "task_id": task_id, "commands": [{"cmd": "x", "exit": 0, "evidence_path": evidence}]}
+            obj = {"status": "completed", "gate": "GREEN", "by_kind": BK, "task_id": task_id, "commands": [{"cmd": "x", "exit": 0, "evidence_path": evidence}]}
             return [line for line in self.check(report("test", "sonnet", obj), "test", str(work)) if "secret-scan" in line]
         for evidence in (".", ".cm-tmp"):
             self.assertEqual(tested(evidence), [], evidence)
@@ -333,6 +336,17 @@ class Hook(unittest.TestCase):
         fourth = self.stop("All done, see above.", active=True)
         self.assertEqual((fourth.returncode, fourth.stdout), (0, ""))
 
+    def test_a_body_over_40_lines_is_refused_and_40_passes(self):
+        def padded(total):   # body = every line after the header
+            base = report("brainstorm", "opus", {"status": "completed"})
+            extra = total - (len(base.strip("\n").split("\n")) - 1)
+            return base.replace("- none\n", "- none\n" * (1 + extra), 1)
+        ok = self.stop(padded(40), agent="L40")
+        self.assertEqual((ok.returncode, ok.stderr), (0, ""))
+        res = self.stop(padded(41), agent="L41")
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("over 40 lines", res.stderr)
+
     def test_a_fixed_message_after_one_refusal_passes(self):
         self.assertEqual(self.stop("no shape").returncode, 2)
         self.assertEqual(self.stop(report("brainstorm", "opus", {"status": "completed"}), active=True).returncode, 0)
@@ -429,8 +443,8 @@ class Hook(unittest.TestCase):
         self.assertEqual(self.stop(report("implement", "sonnet", IMPLEMENT), role="implement", transcript=transcript).returncode, 0)
 
     def test_a_scout_that_searched_past_its_cache_refs_and_lists_none_goes_through(self):
-        searched = write_transcript(self.tmp / "s.jsonl", BRIEF_WITH_REFS, ["Read", "WebSearch"])
-        res = self.stop("[scout · model: sonnet]\n" + json.dumps(dict(SCOUT, cache_used=[])), agent="s1", role="scout", transcript=searched)
+        searched = write_transcript(self.tmp / "s.jsonl", BRIEF_WITH_REFS, ["Read", "WebSearch"], model="claude-haiku-4-5")
+        res = self.stop("[scout · model: haiku]\n" + json.dumps(dict(SCOUT, cache_used=[])), agent="s1", role="scout", transcript=searched)
         self.assertEqual((res.returncode, res.stderr), (0, ""))
 
     def test_hooks_json_runs_it_on_agent_hub_subagents_only(self):

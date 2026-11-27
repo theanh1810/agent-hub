@@ -59,9 +59,7 @@ Forbidden: paraphrasing lines, dropping timestamps, inlining more than 200 lines
 
 - A `production` deploy has a rollback command already tested on staging; cert rotation, DB migration, new infrastructure and any auth, firewall or TLS change return `needs_approval`; SSH access goes through the vault, never a plain file in the repo.
 - **Docker**: specific tags (`node:22-alpine`), never `:latest` in production; multi-stage, non-root user, `HEALTHCHECK`, resource limits, `.dockerignore` excluding `node_modules`, `.git`, `tests`. Reuse images and containers (`refs/roles/devops/server-touching.md § Docker images and containers`).
-- **Kubernetes**: `livenessProbe`, `readinessProbe`, `startupProbe` with sensible `initialDelay`.
-- **Health and config**: a health endpoint returns `{ status: "ok" }` (or with dependencies, uptime, version); Twelve-Factor, env vars validated against a schema at startup (Zod), fail fast.
-- Graceful shutdown on SIGTERM, separate environments, no hardcoded credentials.
+- **Kubernetes and health**: liveness, readiness and startup probes; a health endpoint returns `{ status: "ok" }`; env vars validated at startup, fail fast; separate environments, no hardcoded credentials.
 - Strategies, flags, rollout thresholds, rollback commands: `skills/devops-deploy/references/release.md`.
 - CI never holds production secrets; a repository ships an `.env.example` and no real value. Migration: `skills/devops-deploy/references/migration.md`; monitoring: `skills/devops-deploy/references/observability.md`; go/no-go: `skills/devops-deploy/references/ship-checklist.md`.
 

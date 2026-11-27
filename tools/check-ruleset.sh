@@ -1118,6 +1118,16 @@ def rule_file_headings():
             f"agents in '# ' order {SHAPE}; each ref: '<Owner:'|'Owner:'|'Tier 3 of' and "
             "'<Read when:'|'Read when:' in lines 1-8")
 
+@check()
+def case_kind_enum_agrees():
+    """The `kind:` enum of cases.md § Kinds equals its copies in the CASE-LIST template, case-lint.py and return-check.py."""
+    rx = (re.compile(r'kind: ([a-z_]+(?:\|[a-z_]+)+)'), re.compile(r'kind: ([a-z_]+(?:\|[a-z_]+)+)'),
+          re.compile(r'^KINDS = "([a-z_|]+)"', re.M), re.compile(r'^KINDS = "([a-z_|]+)"', re.M))
+    srcs = ('refs/roles/test/cases.md', 'templates/test/CASE-LIST-template.md', 'scripts/case-lint.py', 'scripts/return-check.py')
+    got = {f: (m.group(1) if (m := r.search(read(f))) else None) for f, r in zip(srcs, rx)}
+    return (len(set(got.values())) == 1 and None not in got.values(), f"enums={got}",
+            "one kind enum, identical in the four files")
+
 @check('*')
 def no_orphan_ref_files():
     """Every tier-3 ref and every own-skill sub-file (agents/refs, refs, skills/*/*) is named by a load line in another rule file."""

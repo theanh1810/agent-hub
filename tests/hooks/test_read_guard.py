@@ -207,13 +207,13 @@ class TestLocal(unittest.TestCase):
     def test_tc9_package_files(self):
         hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())
         pre = hooks["hooks"]["PreToolUse"]
-        self.assertEqual(pre[0]["matcher"], "Bash")
-        self.assertIn("git_guard.py", pre[0]["hooks"][0]["command"])
-        self.assertEqual(pre[1]["matcher"], "Read|Bash")
-        cmd = pre[1]["hooks"][0]["command"]
+        bash = next(g for g in pre if g["matcher"] == "Bash")
+        self.assertIn("git_guard.py", bash["hooks"][0]["command"])
+        rb = next(g for g in pre if g["matcher"] == "Read|Bash")
+        cmd = rb["hooks"][0]["command"]
         self.assertEqual(cmd, 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/read_guard.py"')
-        self.assertEqual(pre[1]["hooks"][0]["timeout"], 10)
-        self.assertNotIn("statusMessage", pre[1]["hooks"][0])
+        self.assertEqual(rb["hooks"][0]["timeout"], 10)
+        self.assertNotIn("statusMessage", rb["hooks"][0])
         cfg = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["userConfig"]
         self.assertEqual({k: cfg[k]["default"] for k in ("read_guard", "read_guard_lines", "read_guard_bytes")},
                          {"read_guard": "off", "read_guard_lines": "200", "read_guard_bytes": "16384"})

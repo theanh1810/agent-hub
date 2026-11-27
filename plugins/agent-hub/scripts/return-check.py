@@ -26,6 +26,7 @@ HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
 JSON_OPEN = re.compile(r"(?i)```jsonc?[ \t]*\r?")   # the fence lines scripts/ledger-record.py reads
 FENCE_CLOSE = re.compile(r"```[ \t]*\r?")
 FAMILY = re.compile(r"haiku|sonnet|opus")
+KINDS = "happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency|migration"   # = cases.md § Kinds
 VERDICTS = ("pass", "needs_changes", "blocking")
 
 
@@ -127,6 +128,21 @@ def run_folder(task_id, cwd):
     return real if os.path.dirname(real) == parent and os.path.isdir(real) else None
 
 
+def by_kind_problems(by_kind):
+    """`by_kind` holds every kind with integer pass/fail/skip/waived; a kind with no case run needs waived > 0."""
+    if not isinstance(by_kind, dict):
+        return ["`by_kind` must list every kind of cases.md § Kinds with `pass`, `fail`, `skip`, `waived`"]
+    out = []
+    for k in KINDS.split("|"):
+        v = by_kind.get(k)
+        n = [v.get(f) for f in ("pass", "fail", "skip", "waived")] if isinstance(v, dict) else None
+        if not n or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in n):
+            out.append("`by_kind.%s` must hold integer `pass`, `fail`, `skip`, `waived`" % k)
+        elif sum(n[:3]) == 0 and n[3] == 0:
+            out.append("`by_kind.%s` has no case and no waiver: write the case or the waiver with its reason" % k)
+    return out
+
+
 def role_problems(role, obj, cwd):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
@@ -154,6 +170,8 @@ def role_problems(role, obj, cwd):
     if role == "test":
         if obj.get("gate") not in ("GREEN", "RED"):
             out.append("`gate` must be `GREEN` or `RED`")
+        else:
+            out += by_kind_problems(obj.get("by_kind"))
         commands = obj.get("commands")
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) and c.get("evidence_path") for c in commands):
             out.append("`commands[]` must list each command with `cmd`, integer `exit` and `evidence_path`")

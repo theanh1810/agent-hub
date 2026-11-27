@@ -5,7 +5,6 @@ model: opus
 maxTurns: 45
 color: red
 skills:
-  - context-memory
   - devops-deploy
 tools: Read, Write, Edit, Bash, Grep, Glob, ToolSearch, Skill, mcp__mcp_gitlab, mcp__plugin_context7_context7, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__detect_changes, mcp__lark-mcp, mcp__lark-contact, mcp__cloudflare, mcp__aws, mcp__terraform, mcp__grafana, mcp__argocd, mcp__vercel, mcp__kubernetes
 disallowedTools: Agent
@@ -35,7 +34,7 @@ English in every field; the reply language only in `user_questions[]` and ADR en
 1. Read `docs/devops/SERVER-INFO.md` before anything reaches a host, every run; cite its section and line per command.
 2. Return `needs_approval` and stop when a § Gates row holds. Never pause to ask yourself.
 
-Bootstrap with claude-mem outage patterns and `mcp__gitnexus__detect_changes`. Compress output only as `skills/context-compression/SKILL.md` allows.
+Bootstrap with claude-mem outage patterns (memory once, per `skills/context-memory/SKILL.md`) and `mcp__gitnexus__detect_changes`. Compress output only as `skills/context-compression/SKILL.md` allows.
 
 ## Closeout
 
@@ -63,24 +62,7 @@ Infrastructure decisions use an ADR, not use cases (`refs/roles/devops/server-to
 
 # Output (shape: `rules/core.md § Handoff contract`)
 
-Status: `completed` or a row of `refs/gates.md` table A.
-
-```jsonc
-{ "status": "completed|in_progress|failed|needs_revision|needs_approval|needs_user_input",
-  "task_id": "string", "plan_id": "string|null", "summary": "≤3 sentences",
-  "failure_type": "transient|fixable|needs_replan|escalate|null",
-  "reason": "plan_change_required|devops_op_not_simple|null",
-  "closeout": { "deployed_sha": "read from the host", "deploy_evidence": "check output",
-    "rollback_verified": "boolean", "adr_path": "string|null", "host_state_changed": ["string"] },
-  "extra": { "health_checks": [{ "service_name": "string", "status": "healthy|unhealthy", "details": "string" }],
-    "deployment_details": { "environment": "string", "version": "string" },
-    "mobile_release": { "platform": "ios|android", "track": "string", "build_number": "string", "rollout_percent": "number" },
-    "log_fetch_result": { "command_run": "string", "source": "string", "log_path": ".cm-tmp/{plan_id}/logs/{task_id}-{YYYYMMDD-HHMMSS}.log",
-      "lines_total": "number", "match_count": "number", "first_match_excerpt": "≤50 lines, secrets redacted" },
-    "server_info_path": "docs/devops/SERVER-INFO.md|null", "memory_saved": "boolean" },
-  "user_questions": [{ "id": "UQ1", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
-}
-```
+Status: `completed` or a row of `refs/gates.md` table A: `"status": "completed|in_progress|failed|needs_revision|needs_approval|needs_user_input"`. Before returning, read `refs/roles/devops/output.md` for the object's keys.
 
 `user_questions[]`: `refs/option-explanation.md § The user_questions block`.
 

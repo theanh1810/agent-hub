@@ -28,16 +28,18 @@ Living files are edited in place. Never add a `.bak`, a version copy or an `amen
 
 ## tasks.md shape
 
-Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. Each task is one checkbox line followed by four indented lines:
+Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. Each task is one checkbox line followed by five indented lines:
 
 ```
 - [ ] 1.2 <title>
+  Exec: <sonnet | astra>
   Files: <comma-separated exact paths>
   Covers: <comma-separated scenario names, or none>
   Done when: <the observable acceptance>
   Test: <layer: unit | integration | contract | e2e | security | script>
 ```
 
+- `Exec:` is `sonnet` (the default) or `astra`. `astra` only when the task adds no new branch, condition or business rule and every changed line is given in the task (rename, move, config value, generated file, docs, a test from a given example); a task whose `Covers:` names scenarios is `sonnet` unless all its `Files:` are test files. `agent-hub check plan` fails a task with no `Exec:` and an `astra` task that covers business logic; the `route_guard` hook sends the spawn to the matching agent.
 - Task id = `<wave>.<n>`. Use `Covers: none` only for a task with no behaviour (config, docs).
 - `Test:` names one or more of those layers, comma-separated; which layers a task needs: `refs/roles/test/cases.md § Layers by what the task touches`.
 - `Files:` is the scope: implement edits no other file (`refs/roles/implement/sources.md`).

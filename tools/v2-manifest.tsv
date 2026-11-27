@@ -112,14 +112,18 @@ plugins/agent-hub/refs/roles/brainstorm/root-cause.md	PORT+EDIT	plugins/agent-hu
 plugins/agent-hub/refs/roles/brainstorm/solution-bar.md	PORT+EDIT	plugins/agent-hub/refs/roles/brainstorm/solution-bar.md	F2
 plugins/agent-hub/refs/roles/brainstorm/spec-layer.md	REWRITE	plugins/agent-hub/refs/roles/brainstorm/spec-layer.md	I
 plugins/agent-hub/refs/roles/brainstorm/thinking.md	NEW	blueprint 3.4	M2
+plugins/agent-hub/refs/roles/brainstorm/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/designer/brief-schema.md	PORT+EDIT	plugins/agent-hub/refs/roles/designer/brief-schema.md	F5
 plugins/agent-hub/refs/roles/designer/catalog.md	PORT	plugins/agent-hub/refs/roles/designer/catalog.md	A
 plugins/agent-hub/refs/roles/designer/craft.md	PORT	plugins/agent-hub/refs/roles/designer/craft.md	A
+plugins/agent-hub/refs/roles/designer/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/designer/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/designer/sources.md	F5
+plugins/agent-hub/refs/roles/devops/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/devops/server-touching.md	PORT+EDIT	plugins/agent-hub/refs/roles/devops/server-touching.md	F5
 plugins/agent-hub/refs/roles/implement/close-task.md	REWRITE	plugins/agent-hub/refs/roles/implement/close-task.md	F2
 plugins/agent-hub/refs/roles/implement/craft.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/craft.md	A
 plugins/agent-hub/refs/roles/implement/modes.md	NEW	OLD skills/implementation-tdd/SKILL.md §§ Refactor, Mobile, Bug fix	J3
+plugins/agent-hub/refs/roles/implement/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/implement/perf-deps.md	PORT	plugins/agent-hub/refs/roles/implement/perf-deps.md	A
 plugins/agent-hub/refs/roles/implement/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/sources.md	F2
 plugins/agent-hub/refs/roles/reviewer/finding-bar.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/finding-bar.md	F3
@@ -127,8 +131,10 @@ plugins/agent-hub/refs/roles/reviewer/merge-policy.md	PORT+EDIT	plugins/agent-hu
 plugins/agent-hub/refs/roles/reviewer/second-opinion.md	NEW	blueprint 3.6	P
 plugins/agent-hub/refs/roles/reviewer/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/sources.md	F3
 plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	A
+plugins/agent-hub/refs/roles/reviewer/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/reviewer/taxonomy.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/taxonomy.md	F5
 plugins/agent-hub/refs/roles/scout/documents.md	PORT+EDIT	plugins/agent-hub/refs/roles/scout/documents.md	Q
+plugins/agent-hub/refs/roles/scout/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/test/browser-lifecycle.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/browser-lifecycle.md	F6
 plugins/agent-hub/refs/roles/test/browser-order.md	NEW	blueprint 3.7	O
 plugins/agent-hub/refs/roles/test/cases.md	PORT+EDIT	plugins/agent-hub/refs/roles/planner/test-cases.md	F3
@@ -143,6 +149,7 @@ plugins/agent-hub/refs/roles/test/repro.md	PORT	plugins/agent-hub/refs/roles/tes
 plugins/agent-hub/refs/roles/test/resume.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/resume.md	A
 plugins/agent-hub/refs/roles/test/retest-scope.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/retest-scope.md	F6
 plugins/agent-hub/refs/roles/test/spec-layer.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/spec-layer.md	F3
+plugins/agent-hub/refs/roles/test/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/test/two-pass.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/two-pass.md	F3
 plugins/agent-hub/refs/rule-authoring.md	PORT+EDIT	plugins/agent-hub/refs/rule-authoring.md	F1
 plugins/agent-hub/refs/thresholds.md	PORT+EDIT	plugins/agent-hub/refs/thresholds.md	F5
@@ -502,3 +509,43 @@ tests/hooks/test_moment.py	NEW	moment hook, moment table and slicer tests, rule-
 tests/hooks/test_return_check.py	NEW	return validator tests, rule-delivery batch 3	OPT
 plugins/agent-hub/scripts/return-check.py	NEW	return validator (agent-hub return-check), rule-delivery batch 3	OPT
 plugins/agent-hub/hooks/return_check.py	NEW	return validator hook, rule-delivery batch 3	OPT
+plugins/agent-hub/agents/astra-run.md	NEW	offload-9router	OFF
+plugins/agent-hub/agents/astra-write.md	NEW	offload-9router	OFF
+plugins/agent-hub/hooks/astra_guard.py	NEW	offload-9router	OFF
+plugins/agent-hub/hooks/route_guard.py	NEW	offload-9router	OFF
+plugins/agent-hub/hooks/spawn_cap.py	NEW	offload-9router	OFF
+plugins/agent-hub/refs/gitnexus/callers.md	NEW	offload-9router	OFF
+plugins/agent-hub/refs/layers/global.CLAUDE.md	NEW	offload-9router	OFF
+plugins/agent-hub/refs/layers/workspace.CLAUDE.md	NEW	offload-9router	OFF
+plugins/agent-hub/refs/layers/zshrc-claude-wrapper.zsh	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/check_cites.py	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/load_gate.sh	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/mech_edit.py	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/post_run_guard.py	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/run_verdict.py	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/verify_route.sh	NEW	offload-9router	OFF
+plugins/agent-hub/skills/implementation-tdd/references/vendor-reading.md	NEW	offload-9router	OFF
+plugins/agent-hub/skills/testing-e2e/references/four-checks.md	NEW	offload-9router	OFF
+tests/behaviour/README.md	NEW	offload-9router	OFF
+tests/hooks/test_astra_guard.py	NEW	offload-9router	OFF
+tests/hooks/test_route_guard.py	NEW	offload-9router	OFF
+tests/hooks/test_rules_inject_override.py	NEW	offload-9router	OFF
+tests/hooks/test_spawn_cap.py	NEW	offload-9router	OFF
+tests/scripts/test_check_cites.py	NEW	offload-9router	OFF
+tests/scripts/test_load_gate.py	NEW	offload-9router	OFF
+tests/scripts/test_mech_edit.py	NEW	offload-9router	OFF
+tests/scripts/test_post_run_guard.py	NEW	offload-9router	OFF
+tests/scripts/test_run_verdict.py	NEW	offload-9router	OFF
+tests/scripts/test_verify_route.py	NEW	offload-9router	OFF
+tests/tools/fixtures/layers/ok/core.md	NEW	offload-9router	OFF
+tests/tools/fixtures/layers/ok/workspace.CLAUDE.md	NEW	offload-9router	OFF
+tests/tools/test_check_layers.py	NEW	offload-9router	OFF
+tests/tools/test_check_plan_exec.py	NEW	offload-9router	OFF
+tests/tools/test_plan_render.py	NEW	offload-9router	OFF
+tools/layers_check.py	NEW	offload-9router	OFF
+plugins/agent-hub/templates/plan/design-template.yaml	NEW	offload-9router	OFF
+plugins/agent-hub/templates/test/CASE-LIST-template.md	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/case-lint.py	NEW	offload-9router	OFF
+tests/scripts/test_case_lint.py	NEW	offload-9router	OFF
+tests/scripts/test_return_check_by_kind.py	NEW	offload-9router	OFF
+tests/tools/test_ruleset_enum_drift.py	NEW	offload-9router	OFF

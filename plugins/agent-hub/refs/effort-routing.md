@@ -13,12 +13,14 @@ The one table of the ruleset that states a model; each agent file's frontmatter 
 | Agent | Model |
 |---|---|
 | brainstorm | opus |
-| scout | sonnet |
+| scout | haiku |
 | designer | sonnet |
 | implement | sonnet |
 | reviewer | opus |
 | test | sonnet |
 | devops | opus |
+| astra-run | haiku |
+| astra-write | haiku |
 
 `devops` is opus and is never lowered, except the closed allowlist of § Simple devops.
 
@@ -64,7 +66,7 @@ Tier = the work tier L0-L4 of the request. The default is the effort a spawn car
 
 ## Per-spawn override
 
-- `implement` at tier L4: `model: opus`; every other tier runs the frontmatter model.
+- `scout` with a non-empty `doc_sources[]`: `model: sonnet`; a scan without documents runs the frontmatter model.
 - `devops` on a simple step: `model: sonnet`, `effort: low` (§ Simple devops).
 - No other spawn overrides `model`.
 
