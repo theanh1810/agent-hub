@@ -20,11 +20,11 @@ DESIGN = """tasks:
 
 
 def block(tid, files, covers, test):
-    return ("### %s Tiêu đề\n\n#### Việc làm và lý do\n\nx\n\n#### File sẽ sửa\n\n%s\n\nCovers: %s\nTest: %s\n\n"
-            "#### Dữ liệu và màn hình bị ảnh hưởng\n\nKhông có\n\n") % (tid, "\n".join("- " + f for f in files), covers, test)
+    return ("### %s Ti\u00eau \u0111\u1ec1\n\n#### Vi\u1ec7c l\u00e0m v\u00e0 l\u00fd do\n\nx\n\n#### File s\u1ebd s\u1eeda\n\n%s\n\nCovers: %s\nTest: %s\n\n"
+            "#### D\u1eef li\u1ec7u v\u00e0 m\u00e0n h\u00ecnh b\u1ecb \u1ea3nh h\u01b0\u1edfng\n\nKh\u00f4ng c\u00f3\n\n") % (tid, "\n".join("- " + f for f in files), covers, test)
 
 
-OK = "# Kế hoạch: c\n\n" + block("1.1", ["src/a.py", "src/b.py"], "Login works", "unit") + block("1.2", ["config.yaml"], "none", "script")
+OK = "# K\u1ebf ho\u1ea1ch: c\n\n" + block("1.1", ["src/a.py", "src/b.py"], "Login works", "unit") + block("1.2", ["config.yaml"], "none", "script")
 
 
 def run(plan, design=DESIGN):
@@ -75,11 +75,11 @@ class TemplatesFeedRender(unittest.TestCase):
         plan = (TPL / "plan.vi-template.md").read_text()
         for key in ("tasks:", "id:", "files:", "covers:", "test:"):
             self.assertIn(key, design)
-        for key in ("#### File sẽ sửa", "\nCovers: ", "\nTest: "):
+        for key in ("#### File s\u1ebd s\u1eeda", "\nCovers: ", "\nTest: "):
             self.assertIn(key, plan)
         design = re.sub(r"\{\{path one\}\}, \{\{path two\}\}", "src/a.py", design)
         design = design.replace("{{scenario name}}", "Login works").replace("{{unit|integration|contract|e2e|security|script}}", "unit")
-        plan = plan.replace("### 1.1 {{tiêu đề task}}", "### 1.1 T").replace("- {{đường dẫn file}}", "- src/a.py")
+        plan = plan.replace("### 1.1 {{ti\u00eau \u0111\u1ec1 task}}", "### 1.1 T").replace("- {{\u0111\u01b0\u1eddng d\u1eabn file}}", "- src/a.py")
         plan = re.sub(r"(?m)^Covers: .*$", "Covers: Login works", plan)
         plan = re.sub(r"(?m)^Test: .*$", "Test: unit", plan)
         self.assertEqual(run(plan, design)[0], 0, run(plan, design))

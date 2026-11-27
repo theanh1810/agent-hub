@@ -87,7 +87,7 @@ def render_problems(folder):
         if b is None:
             out.append("task %s: no block in plan.vi.md" % tid)
             continue
-        m = re.search(r"(?ms)^#### File sẽ sửa\s*\n(.*?)(?=^#### |\Z)", b)
+        m = re.search(r"(?ms)^#### File s\S+ s\S+\s*\n(.*?)(?=^#### |\Z)", b)
         got_files = sorted(re.findall(r"(?m)^\s*[-*]\s+`?([^`\n]+?)`?\s*$", m.group(1))) if m else []
         want_files = sorted(map(str, t.get("files") or []))
         if got_files != want_files:

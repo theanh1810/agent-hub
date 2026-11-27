@@ -1,4 +1,5 @@
 """Tests for scripts/run_verdict.py: PASS only from runner exit 0 and a case count above 0, never from a claim."""
+import os
 import json
 import subprocess
 import sys
@@ -7,7 +8,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'plugins' / 'agent-hub' / 'scripts' / 'run_verdict.py'
-FIXTURES = Path('/private/tmp/claude-501/-Users-admin--claude/f11c6576-1cd9-4b54-a582-376846dbf5cf/scratchpad/probe-fixtures')
+FIXTURES = Path(os.environ.get('PROBE_FIXTURES') or '/nonexistent-probe-fixtures')
 
 
 def run(args, cwd=None):
