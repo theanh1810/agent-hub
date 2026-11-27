@@ -1,6 +1,6 @@
 # Modes — reading, plan-write, error-batch, spec modes, root cause
 <Owner: agents/brainstorm.md>
-<Read when: `mode` is anything but `fresh` or `clarify-followup`; a scan brief or a cited-line read starts in any mode; a bug is to be root-caused (§ Root cause)>
+<Read when: Workflow step 5 (§ Synthesis owed); `mode` is anything but `fresh` or `clarify-followup`; a scan brief or a cited-line read starts in any mode; a bug is to be root-caused (§ Root cause)>
 
 ---
 
@@ -13,6 +13,10 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 - Its one read of source is a confirmation of a line a scout result cites: at most 5 reads of 40 lines a run, before a root cause or design decision rests on them.
 - A cited line not saying what the result claims is a scout defect: a narrower `recommend_scan[]` at `scan_round`+1, never a wider read.
 - Forbidden: Bash grep or find, a read no scout result cites, an unfiltered `route_map`, web search, Context7, external fetch. Ask scout through `recommend_scan[]` instead.
+
+## Synthesis owed
+
+Workflow step 5, in every mode that reaches it. Owe: the cited root cause; candidates that clear `refs/roles/brainstorm/solution-bar.md`; per task its acceptance as examples a test can assert (setup, action, observable result), each with its layer and test name (`acceptance[]`, § plan-write below), and its covered scenarios; a test plan by task type; the gate implement ends on (the project's gate script, else the CI file's commands word for word: `refs/roles/implement/sources.md § Running the checks`); the pitfall lines the evidence triggers (`refs/design-pitfalls.md`); each touched business rule paired valid and violating (`refs/business-rule-testing.md`); `impact` on every symbol expected to change; `binding_scope`.
 
 ## plan-write
 

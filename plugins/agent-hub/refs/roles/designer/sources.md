@@ -1,6 +1,6 @@
-# Sources — read these before designing
+# Sources — paths, reference systems, spec hook, source fidelity
 <Owner: agents/designer.md § References>
-<Read when: Workflow step 1, every run. Thinking mode governs steps 2-4. Spec hook when `spec_required: true`. Reference design systems only with no house style. Design source fidelity whenever a Figma, image or existing screen exists.>
+<Read when: paths, reference design systems, the spec hook (`spec_required: true`) or the fidelity red-question wording is needed; the agent file's Intake is the short form of § When spawned, § Thinking mode and § Sources, in order (the skip list, source 8 and the full table are here).>
 
 ---
 

@@ -26,7 +26,7 @@
     { "id": "review-shape", "on": "write", "roles": ["reviewer"], "match": "(?:^|/)reviews?/|review[^/]*\\.md$",
       "slices": ["refs/roles/reviewer/finding-bar.md#Review shape"] },
     { "id": "scout-masking", "on": "bash", "roles": ["scout"], "match": "2>\\s*/dev/null|\\|\\s*(?:head|tail)\\b",
-      "note": "This command hides stderr or pipes into `head`/`tail`, so its exit code is the last step's. `agents/scout.md` H1 and H5: run the search again without `2>/dev/null`, as its own call or under `set -o pipefail`, before its exit goes into `commands_run[]` or `zero_results[]`." },
+      "note": "This command hides stderr or pipes into `head`/`tail`, so its exit code is the last step's. `refs/roles/scout/search-rules.md` H1 and H5: run the search again without `2>/dev/null`, as its own call or under `set -o pipefail`, before its exit goes into `commands_run[]` or `zero_results[]`." },
     { "id": "scout-docs", "on": "web", "roles": ["scout"],
       "slices": ["refs/roles/scout/documents.md#Lookup order"] },
     { "id": "sdd", "on": "touch", "roles": ["implement", "reviewer", "test", "brainstorm", "main"], "match": "(?:^|/)(?:openspec|docs/specs)/",

@@ -43,8 +43,8 @@ def main_view():
     return ri.render(core_text(), PLUGIN.as_posix(), "en", "main")
 
 
-def sub_view():
-    return ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent")
+def sub_view(view="subagent"):
+    return ri.render(core_text(), PLUGIN.as_posix(), "en", view)
 
 
 RETIRED = re.compile(r"orchestrator|planner|next_spawns|plan\.yaml|plan-verify|devops-low|effort variant", re.I)
@@ -122,7 +122,7 @@ class RealCore(unittest.TestCase):
         self.assertEqual(core.count("<!-- main-only:begin -->"), core.count("<!-- main-only:end -->"))
         self.assertGreaterEqual(core.count("<!-- main-only:begin -->"), 3)
 
-    def test_store_match_start_line_in_both_views(self):
+    def test_store_match_start_line_in_code_views(self):
         for view in (main_view(), sub_view()):
             self.assertIn("agent-hub store match --files <files to edit>", view)
             self.assertIn("at most two printed entries", view)
@@ -254,6 +254,44 @@ class Synthetic(unittest.TestCase):
             self.assertIn("cannot read core.md", p.stderr)
 
 
+class AstraAndLite(unittest.TestCase):
+    def test_astra_agents_get_nothing(self):
+        for kind in ("agent-hub:astra-run", "agent-hub:astra-write", "astra-run", "plugin:astra-write"):
+            for ev, extra in (("SubagentStart", ""), ("SessionStart", ',"source":"compact"')):
+                for n in ("1", "2"):
+                    stdin = '{"agent_id":"a1","agent_type":"%s"%s}' % (kind, extra)
+                    p = run([ev, n], stdin=stdin)
+                    self.assertEqual((p.returncode, p.stdout), (0, ""), (kind, ev, n))
+
+    def test_implement_still_gets_full_subagent_view(self):
+        c = ctx(run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:implement"}'))
+        self.assertIn("agent-hub store match --files <files to edit>", c)
+        self.assertIn("## Ask, never guess", c)
+        self.assertNotIn("code-only", c)
+
+    def test_non_code_roles_get_lite_view_without_code_only_lines(self):
+        for role in ("brainstorm", "designer", "reviewer", "scout", "test"):
+            c = ctx(run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:%s"}' % role))
+            self.assertNotIn("store match", c, role)
+            self.assertNotIn("code-only", c, role)
+            self.assertIn("## Ask, never guess", c, role)
+        self.assertLess(len(sub_view("subagent-lite")), len(sub_view()))
+
+    def test_code_only_fence_rendering(self):
+        text = "# A\nkeep\n<!-- code-only:begin -->\ncode\n<!-- code-only:end -->\ntail\n"
+        self.assertEqual(ri.render(text, "/r", "en", "subagent-lite"), "# A\nkeep\ntail\n")
+        self.assertEqual(ri.render(text, "/r", "en", "subagent"), "# A\nkeep\ncode\ntail\n")
+        self.assertEqual(ri.render(text, "/r", "en", "main"), "# A\nkeep\ncode\ntail\n")
+
+
+class MainViewLines(unittest.TestCase):
+    def test_l1_decision_does_not_need_lanes_md(self):
+        main = main_view()
+        for needle in ("hedged", "five", "stamp"):
+            self.assertIn(needle, main.lower(), needle)
+        self.assertLess(main.index("G06"), main.index("| Lane |"))
+
+
 class Stdin(unittest.TestCase):
     def test_malformed_stdin_exits_zero_with_stderr(self):
         p = run(["SubagentStart", "1"], stdin="{not json")
@@ -300,7 +338,7 @@ class Language(unittest.TestCase):
 class Subagent(unittest.TestCase):
     def test_scout_and_implement_get_subagent_view(self):
         p = run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:scout"}')
-        self.assertEqual(ctx(p), ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent"))
+        self.assertEqual(ctx(p), ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent-lite"))
         p = run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:implement"}')
         c = ctx(p)
         self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["hookEventName"], "SubagentStart")
@@ -309,10 +347,11 @@ class Subagent(unittest.TestCase):
         self.assertEqual(c, ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent"))
 
     def test_session_start_inside_a_subagent_gets_the_subagent_view(self):
-        sub = ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent")
-        for stdin in ('{"agent_id":"a1","agent_type":"agent-hub:brainstorm","source":"compact"}',
-                      '{"agent_id":"a1","source":"compact"}',
-                      '{"source":"compact","transcript_path":"/x/s1/subagents/agent-a1.jsonl"}'):
+        full = ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent")
+        lite = ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent-lite")
+        for stdin, sub in (('{"agent_id":"a1","agent_type":"agent-hub:brainstorm","source":"compact"}', lite),
+                           ('{"agent_id":"a1","source":"compact"}', full),
+                           ('{"source":"compact","transcript_path":"/x/s1/subagents/agent-a1.jsonl"}', full)):
             first = run(["SessionStart", "1"], stdin=stdin, env_extra={"AGENT_HUB_DIRECT": "1"})
             self.assertEqual(first.returncode, 0, first.stderr)
             self.assertEqual(ctx(first), sub, stdin)

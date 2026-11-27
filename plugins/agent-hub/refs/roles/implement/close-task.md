@@ -80,3 +80,7 @@ One spawn runs every implement task of a wave, in order; each task is frozen, ti
 
 - A task whose intake fails, or that needs a file outside its `Files:`, stops the spawn there with `needs_revision` and `done_task_ids[]`.
 - An approved plan runs straight through, never asking "continue?" between tasks.
+
+## Close sequence
+
+The order of Workflow step 8: self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, commit (its message ends `Refs: <change> / <task_id>`, then the `Co-Authored-By:` line), write-back (§ Write the result). The run's last spawn before review and every fix-round spawn then run, after simplify and before the closeout, the acceptance freeze check and by-name run (`refs/closeout.md` step 2), then the project gate once: its exit 0 is done (`refs/roles/implement/sources.md § Running the checks`). Never push.

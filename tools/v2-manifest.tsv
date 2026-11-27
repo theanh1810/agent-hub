@@ -549,3 +549,8 @@ plugins/agent-hub/scripts/case-lint.py	NEW	offload-9router	OFF
 tests/scripts/test_case_lint.py	NEW	offload-9router	OFF
 tests/scripts/test_return_check_by_kind.py	NEW	offload-9router	OFF
 tests/tools/test_ruleset_enum_drift.py	NEW	offload-9router	OFF
+plugins/agent-hub/refs/roles/scout/search-rules.md	NEW	offload-9router	OFF
+tests/behaviour/run_probe.py	NEW	offload-9router	OFF
+tests/tools/test_load_audit.py	NEW	offload-9router	OFF
+tests/tools/test_run_probe.py	NEW	offload-9router	OFF
+tools/measure/load_audit.py	NEW	offload-9router	OFF

@@ -1,6 +1,6 @@
 # Output object
 <Owner: agents/devops.md § Output>
-<Read when: the deploy, release or log fetch is done and its result is returned.>
+<Read when: the deploy, release or log fetch is done and its result is returned; the evidence a result owes (§ Evidence).>
 
 ---
 
@@ -22,3 +22,11 @@ Keys of the operation result a devops spawn returns:
   "user_questions": [{ "id": "UQ1", "question": "…", "why_blocking": "…", "options": [{ "label": "…", "description": "…", "explain": "…" }] }],
 }
 ```
+
+## Evidence
+
+- **Health**: the probe and its output.
+- **Deploy**: SHA from the host, host, path, proof the new build serves (build marker or version endpoint); `rsync` exit 0 is no proof.
+- **Log**: lines verbatim with timestamps, saved to a file, cited by path; at most 200 inline.
+- **Rollback**: the exact command and whether it ever ran here; staged-rollout triggers: `refs/thresholds.md`.
+- **Secret**: the vault reference, never the value.

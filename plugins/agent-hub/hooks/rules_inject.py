@@ -22,12 +22,20 @@ FENCE_LINE = re.compile(r"(?ms)^<!-- main-only:begin -->\n.*?^<!-- main-only:end
 FENCE_INLINE = re.compile(r"(?s)<!-- main-only:begin -->.*?<!-- main-only:end -->")
 MARK_LINE = re.compile(r"(?m)^<!-- main-only:(?:begin|end) -->\n")
 MARK_INLINE = re.compile(r"<!-- main-only:(?:begin|end) -->")
+CODE_LINE = re.compile(r"(?ms)^<!-- code-only:begin -->\n.*?^<!-- code-only:end -->\n")
+CODE_INLINE = re.compile(r"(?s)<!-- code-only:begin -->.*?<!-- code-only:end -->")
+CODE_MARK = re.compile(r"(?m)^<!-- code-only:(?:begin|end) -->\n|<!-- code-only:(?:begin|end) -->")
+# Roles that never edit code: their subagent view drops the code-only lines (the store match step).
+LITE_ROLES = {"brainstorm", "designer", "reviewer", "scout", "test"}
 
 
 def view_text(text, view):
     """The main view keeps every row and drops the fence markers; the subagent view also drops each main-only block."""
-    if view == "subagent":
+    if view in ("subagent", "subagent-lite"):
         text = FENCE_INLINE.sub("", FENCE_LINE.sub("", text))
+    if view == "subagent-lite":
+        text = CODE_INLINE.sub("", CODE_LINE.sub("", text))
+    text = CODE_MARK.sub("", text)
     return MARK_INLINE.sub("", MARK_LINE.sub("", text)) if view == "main" else re.sub(r"\n{3,}", "\n\n", text)
 
 
@@ -168,13 +176,26 @@ def in_subagent(payload):
     return "/subagents/" in str(payload.get("transcript_path") or "").replace("\\", "/")
 
 
+def is_astra(kind):
+    """astra-run and astra-write carry their own contract; the generic core would conflict with it."""
+    return isinstance(kind, str) and kind.split(":")[-1].startswith("astra-")
+
+
+def sub_view_of(kind):
+    return "subagent-lite" if isinstance(kind, str) and kind.split(":")[-1] in LITE_ROLES else "subagent"
+
+
 def view_of(event, payload):
     """The view an event gets; None prints nothing. SessionStart(compact) also fires inside a subagent that compacted:
     an agent-hub subagent (or one whose type is not given) gets its own view back, never the main one."""
+    kind = payload.get("agent_type") if isinstance(payload, dict) else None
+    if is_astra(kind):
+        return None
+    if event == "SubagentStart":
+        return sub_view_of(kind)
     if event != "SessionStart" or not in_subagent(payload):
         return VIEW_OF[event]
-    kind = payload.get("agent_type")
-    return "subagent" if not isinstance(kind, str) or not kind or kind.startswith("agent-hub:") else None
+    return sub_view_of(kind) if not isinstance(kind, str) or not kind or kind.startswith("agent-hub:") else None
 
 
 def main(argv):
@@ -200,7 +221,7 @@ def main(argv):
     if view == "main" and n == 1:
         direct = os.environ.get("AGENT_HUB_DIRECT") == "1"
         body = (DIRECT_DIRECTIVE + "\n\n" + body) if direct else body
-    limit = MAX_CHUNKS["SubagentStart" if view == "subagent" else event]
+    limit = MAX_CHUNKS["SubagentStart" if view.startswith("subagent") else event]
     msg = "agent-hub: rules exceed %d hook chunks; some rules were not loaded" % limit if n == 1 and len(chunks) > limit else None
     _common.emit(event, body, msg)
     return 0

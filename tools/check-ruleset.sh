@@ -1401,6 +1401,18 @@ def store_guard_present():
 def store_licensed():
     return _store_check('store_licensed', "every store row carries an allowed licence credited in THIRD_PARTY_NOTICES.md")
 
+@check()
+def load_audit_budgets():
+    """tools/measure/load_audit.py: per-role always-loaded text within budget (subagent core 2,000 tokens, main view 3,000)
+    and every critical-rule fingerprint present in it; duplicate lines and frontmatter smells are printed as WARN only."""
+    sys.path.insert(0, os.path.join(REPO, 'tools', 'measure'))
+    try:
+        import load_audit
+    except ImportError:
+        return (False, "tools/measure/load_audit.py not found", "the module")
+    fails, warns, _ = load_audit.audit(ROOT)
+    return (not fails, f"{len(fails)} FAIL, {len(warns)} WARN: {fails[:4]}", "0 FAIL (WARN is advisory)")
+
 # ---------------------------------------------------------------- driver
 
 passed, fails, npend, pkgs = 0, 0, 0, set()
