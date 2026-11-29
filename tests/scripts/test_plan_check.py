@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import os
 import re
 import subprocess
 import sys
@@ -271,6 +272,18 @@ class CheckTests(Case):
         code, lines = self.run_main()
         self.assertEqual(code, 0)
         self.assertTrue(any(l.startswith('WARN 1.1 ') and 'languages' in l for l in lines), lines)
+
+    def test_python_shebang_bin_and_py_test_do_not_warn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir = Path(tmp) / 'plugins' / 'agent-hub' / 'bin'
+            bin_dir.mkdir(parents=True)
+            (bin_dir / 'agent-hub').write_text('#!/usr/bin/env python3\nprint(1)\n', encoding='utf-8')
+            old = os.getcwd()
+            os.chdir(tmp)
+            self.addCleanup(os.chdir, old)
+            put(self.change / 'tasks.md', TASKS.replace('Files: src/a.py, src/b.py',
+                'Files: plugins/agent-hub/bin/agent-hub, tests/scripts/test_agent_hub_bin.py'))
+            self.assertEqual([l for l in self.run_main()[1] if l.startswith('WARN')], [])
 
     def test_paired_ts_and_tsx_do_not_warn(self):
         put(self.change / 'tasks.md', TASKS.replace('Files: src/a.py, src/b.py', 'Files: src/a.ts, src/b.tsx'))

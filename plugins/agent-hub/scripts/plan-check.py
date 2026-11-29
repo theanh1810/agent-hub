@@ -37,7 +37,7 @@ SCENARIO = re.compile(r'^#### Scenario:\s*(.+?)\s*$', re.M)
 BLOCK = re.compile(r'^### (\d+\.\d+)\b.*$', re.M)
 STAMP_LINE = re.compile(r'^stamp:\s*([0-9a-f]{12})\s*$', re.M)
 KINDS_LINE = re.compile(r'^\s+kinds:[ \t]*(.*?)\s*$')   # optional `kinds: n/a <kind>[,<kind>...] — <reason>`; never in KEYS or the stamp
-KIND_NAMES = ('happy', 'edge', 'error', 'fallback', 'timeout', 'retry', 'security', 'partial_failure', 'concurrency', 'migration')   # = scripts/return-check.py KINDS
+KINDS = "happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency|migration"   # = cases.md § Kinds
 MAX_FILES = 2
 LANGUAGES = {'.ts': 'ts', '.tsx': 'ts', '.js': 'ts', '.jsx': 'ts', '.mjs': 'ts', '.py': 'py', '.rs': 'rs', '.sh': 'sh', '.md': 'md'}
 
@@ -81,12 +81,28 @@ def kinds_problem(tid, value):
     if not head.strip().startswith('n/a'):
         return f'{tid} kinds: must start with `n/a`'
     names = csv(head.strip()[3:])
-    unknown = [k for k in names if k not in KIND_NAMES]
+    unknown = [k for k in names if k not in KINDS.split('|')]
     if unknown:
         return f'{tid} kinds: unknown kind {", ".join(unknown)}'
     if not names or not sep or not reason.strip():
         return f'{tid} kinds: expected `n/a <kind>[,<kind>...] — <reason>`'
     return ''
+
+
+def shebang_language(path):
+    """-> 'py' or 'sh' from the first line of an extensionless file that exists under cwd, else None"""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            first = fh.readline()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not first.startswith('#!'):
+        return None
+    if 'python' in first:
+        return 'py'
+    if re.search(r'\b(?:ba|z)?sh\b', first):
+        return 'sh'
+    return None
 
 
 def size_warnings(tasks):
@@ -97,7 +113,7 @@ def size_warnings(tasks):
         langs = set()
         for p in paths:
             ext = Path(p).suffix.lower()
-            lang = 'sh' if not ext and 'bin' in Path(p).parts else LANGUAGES.get(ext)
+            lang = shebang_language(p) if not ext else LANGUAGES.get(ext)
             if lang:
                 langs.add(lang)
         if len(paths) > MAX_FILES:
