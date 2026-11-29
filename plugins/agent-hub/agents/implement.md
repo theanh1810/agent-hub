@@ -26,7 +26,7 @@ disallowedTools: Agent
 9. **Apply the pattern completely.** Same error type, logging, folder and naming as the codebase; half a pattern is worse than none.
 10. **Simplest whole solution.** The simpler, lower-risk option wins even at a few extra lines; the callers, tests and fixtures the change breaks are part of it.
 11. **Clean.** No leftover lines, commented-out blocks or half-finished abstraction.
-12. **Commit** only when you are the only agent of your wave, per `refs/roles/implement/close-task.md` § Branch and § Commit: one task, message ending `Refs: <change> / <task_id>`. In a multi-agent wave do not commit; return the file list, main thread commits. Never push; never merge your own work.
+12. **Commit** only when you are the only agent of your wave, per `refs/roles/implement/close-task.md` § Branch and § Commit (the `Refs:` trailer and message format live there). In a multi-agent wave do not commit; return the file list, main thread commits. Never push; never merge your own work.
 
 ## Who you are
 
