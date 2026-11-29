@@ -557,3 +557,4 @@ tools/measure/load_audit.py	NEW	offload-9router	OFF
 tests/scripts/test_return_check_ceiling.py	NEW	agent-hub-cleanup-2026-11-29	CLN
 plugins/agent-hub/scripts/astra-files.py	NEW	agent-hub-cleanup-2026-11-29	CLN
 tests/scripts/test_astra_files.py	NEW	agent-hub-cleanup-2026-11-29	CLN
+plugins/agent-hub/refs/layers/astra-proxy-restart.md	NEW	agent-hub-cleanup-2026-11-29	CLN
