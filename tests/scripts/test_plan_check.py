@@ -253,6 +253,47 @@ class CheckTests(Case):
         bad = subprocess.run([sys.executable, str(SCRIPT), str(self.change), '--stamped'], capture_output=True, text=True)
         self.assertEqual((bad.returncode, bad.stdout.splitlines()[-1]), (1, 'plan-check: 4/5 passed'))
 
+    def run_main(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = PC.main([str(self.change), *args])
+        return code, out.getvalue().splitlines()
+
+    def test_three_file_task_warns_and_exits_0(self):
+        put(self.change / 'tasks.md', TASKS.replace('Files: src/a.py, src/b.py', 'Files: src/a.py, src/b.py, src/c.py'))
+        code, lines = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertTrue(any(l.startswith('WARN 1.1 ') and '3 paths' in l for l in lines), lines)
+        self.assertEqual(lines[-1], 'plan-check: 4/4 passed, stamp pending')
+
+    def test_two_languages_warn_and_exit_0(self):
+        put(self.change / 'tasks.md', TASKS.replace('Files: src/a.py, src/b.py', 'Files: src/a.py, docs/b.md'))
+        code, lines = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertTrue(any(l.startswith('WARN 1.1 ') and 'languages' in l for l in lines), lines)
+
+    def test_paired_ts_and_tsx_do_not_warn(self):
+        put(self.change / 'tasks.md', TASKS.replace('Files: src/a.py, src/b.py', 'Files: src/a.ts, src/b.tsx'))
+        self.assertEqual([l for l in self.run_main()[1] if l.startswith('WARN')], [])
+
+    def test_two_py_files_do_not_warn(self):
+        self.assertEqual([l for l in self.run_main()[1] if l.startswith('WARN')], [])
+
+    def test_unknown_kind_fails_check_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('  Test: none\n', '  Test: none\n  kinds: n/a bogus — docs only\n'))
+        res = {n: (ok, d) for n, ok, d in PC.run_checks(self.change)}
+        self.assertIs(res[1][0], False)
+        self.assertIn('unknown kind bogus', res[1][1])
+
+    def test_kinds_without_reason_fails_check_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('  Test: none\n', '  Test: none\n  kinds: n/a edge\n'))
+        self.assertIn(1, self.failed())
+
+    def test_valid_kinds_line_passes_and_keeps_the_stamp(self):
+        put(self.change / 'tasks.md', TASKS.replace('  Test: none\n', '  Test: none\n  kinds: n/a edge,error — docs only\n'))
+        self.assertEqual(self.failed(stamped=True), [])
+        self.assertEqual(PC.main([str(self.change), '--stamped']), 0)
+
     def test_stamp_file_holds_the_words_verbatim(self):
         text = (self.change / 'approval.md').read_text(encoding='utf-8')
         self.assertRegex(text, r'(?m)^stamp: [0-9a-f]{12}$')
@@ -268,7 +309,9 @@ class TemplateTests(unittest.TestCase):
         fill = lambda s: re.sub(r'\{\{[^}]*\}\}', lambda m: {
             '{{scenario name}}': 'Valid login', '{{path one}}': 'src/a.py', '{{path two}}': 'src/b.py'}.get(m.group(0), 'x'), s)
         put(change / 'specs/auth/spec.md', SPEC)
-        put(change / 'tasks.md', fill((PLUGIN / 'templates/plan/tasks-template.md').read_text(encoding='utf-8')))
+        tasks = (PLUGIN / 'templates/plan/tasks-template.md').read_text(encoding='utf-8')
+        tasks = re.sub(r'(?m)^  kinds: .*\n', '', tasks)  # optional line: deleted when every kind applies
+        put(change / 'tasks.md', fill(tasks))
         put(change / 'plan.vi.md', fill((PLUGIN / 'templates/plan/plan.vi-template.md').read_text(encoding='utf-8')))
         put(root / 'w.txt', 'duyệt\n')
         self.assertEqual(PC.main(['stamp', str(change), '--words', str(root / 'w.txt')]), 0)
