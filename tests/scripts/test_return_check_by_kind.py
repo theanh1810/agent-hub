@@ -131,5 +131,31 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
 
 
+class HookPath(unittest.TestCase):
+    """`problems()` with a cwd and no `na` reads the n/a kinds from openspec/changes/<plan_id>/tasks.md."""
+
+    def count(self, with_tasks=True, plan_id="p1"):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        if with_tasks:
+            folder = Path(tmp.name) / "openspec" / "changes" / "p1"
+            folder.mkdir(parents=True)
+            (folder / "tasks.md").write_text("- [ ] 2.1 docs task\n  kinds: n/a %s — docs only\n" % ", ".join(KINDS), encoding="utf-8")
+        text = "[test · model: sonnet]\n\n```json\n%s\n```\n" % json.dumps(
+            {"status": "completed", "gate": "GREEN", "plan_id": plan_id, "task_id": "2.1", "by_kind": by_kind(
+                **{k: {"pass": 0, "fail": 0, "skip": 0, "waived": 0} for k in KINDS}),
+             "commands": [{"cmd": "x", "exit": 0, "evidence_path": "e.txt"}]})
+        return len([p for p in RC.problems(text, "test", tmp.name) if "by_kind" in p])
+
+    def test_tasks_file_clears_by_kind_problems(self):
+        self.assertEqual(self.count(), 0)
+
+    def test_without_tasks_file_ten_problems(self):
+        self.assertEqual(self.count(with_tasks=False), 10)
+
+    def test_plan_id_with_traversal_is_ignored(self):
+        self.assertEqual(self.count(plan_id="../x"), 10)
+
+
 if __name__ == "__main__":
     unittest.main()

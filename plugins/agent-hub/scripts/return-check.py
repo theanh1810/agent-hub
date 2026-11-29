@@ -259,6 +259,10 @@ def problems(text, role, cwd=None, model=None, root=None, na=()):
     if statuses and obj.get("status") not in statuses:
         out.append("`status` must be one of: %s" % ", ".join(statuses))
     if obj.get("status") == "completed":
+        plan_id, task_id = obj.get("plan_id"), obj.get("task_id")
+        if role == "test" and not na and cwd and isinstance(plan_id, str) and isinstance(task_id, str) \
+                and plan_id and not re.search(r"[/\\]|\.\.", plan_id):   # the hook passes no `na`: read the task's own `kinds: n/a` line
+            na = na_kinds(os.path.join(cwd, "openspec", "changes", plan_id, "tasks.md"), task_id)
         out += role_problems(role, obj, cwd, na)
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
     if role == "implement" and obj.get("status") == "in_progress" and obj.get("reason") in ("soft_ceiling", "hard_ceiling") and extra.get("test_results") not in (None, {}):
