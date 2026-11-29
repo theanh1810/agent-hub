@@ -5,6 +5,8 @@ import importlib.util
 import io
 import os
 import stat
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +66,17 @@ class CheckPlanTests(unittest.TestCase):
 
     def test_no_folder_is_exit_2(self):
         self.assertEqual(self.run_check(['--stamped'])[0], 2)
+
+
+class AstraFilesDispatchTests(unittest.TestCase):
+    def test_astra_files_writes_the_file_list_in_the_cwd(self):
+        with tempfile.TemporaryDirectory(prefix='agent-hub-bin-') as tmp:
+            root = Path(tmp).resolve()
+            (root / 'tasks.md').write_text(TASKS, encoding='utf-8')
+            proc = subprocess.run([sys.executable, '-B', '-I', str(PLUGIN / 'bin' / 'agent-hub'), 'astra-files', 'tasks.md', '1.1'],
+                                  cwd=root, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((root / '.cm-tmp' / 'astra-files.txt').read_text().split(), ['src/a.py'])
 
 
 if __name__ == '__main__':
