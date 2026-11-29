@@ -128,12 +128,33 @@ def run_folder(task_id, cwd):
     return real if os.path.dirname(real) == parent and os.path.isdir(real) else None
 
 
-def by_kind_problems(by_kind):
-    """`by_kind` holds every kind with integer pass/fail/skip/waived; a kind with no case run needs waived > 0."""
+def na_kinds(tasks_path, task_id):
+    """The kinds a task's `kinds: n/a <kind>[,<kind>...] — <reason>` line lists, [] when the file, the task or the line is missing."""
+    try:
+        with open(tasks_path, encoding="utf-8") as handle:
+            lines = handle.read().split("\n")
+    except OSError:
+        return []
+    start = next((i for i, ln in enumerate(lines) if re.match(r"- \[.\] %s\b" % re.escape(task_id), ln)), None)
+    if start is None:
+        return []
+    for ln in lines[start + 1:]:
+        if ln.strip() and not ln[0].isspace():
+            break
+        found = re.match(r"\s+kinds:[ \t]*n/a(.*?)(?:—.*)?$", ln)
+        if found:
+            return [k for k in re.split(r"[\s,]+", found.group(1)) if k in KINDS.split("|")]
+    return []
+
+
+def by_kind_problems(by_kind, na=()):
+    """`by_kind` holds every kind with integer pass/fail/skip/waived; a kind with no case run needs waived > 0, or a `kinds: n/a` line (`na`)."""
     if not isinstance(by_kind, dict):
         return ["`by_kind` must list every kind of cases.md § Kinds with `pass`, `fail`, `skip`, `waived`"]
     out = []
     for k in KINDS.split("|"):
+        if k in na:
+            continue
         v = by_kind.get(k)
         n = [v.get(f) for f in ("pass", "fail", "skip", "waived")] if isinstance(v, dict) else None
         if not n or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in n):
@@ -143,7 +164,7 @@ def by_kind_problems(by_kind):
     return out
 
 
-def role_problems(role, obj, cwd):
+def role_problems(role, obj, cwd, na=()):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
@@ -171,7 +192,7 @@ def role_problems(role, obj, cwd):
         if obj.get("gate") not in ("GREEN", "RED"):
             out.append("`gate` must be `GREEN` or `RED`")
         else:
-            out += by_kind_problems(obj.get("by_kind"))
+            out += by_kind_problems(obj.get("by_kind"), na)
         commands = obj.get("commands")
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) and c.get("evidence_path") for c in commands):
             out.append("`commands[]` must list each command with `cmd`, integer `exit` and `evidence_path`")
@@ -194,7 +215,7 @@ def role_problems(role, obj, cwd):
     return out
 
 
-def problems(text, role, cwd=None, model=None, root=None):
+def problems(text, role, cwd=None, model=None, root=None, na=()):
     """Every way `text` departs from the return shape of `role`; [] when it conforms."""
     file_model, statuses = agent_facts(role, root)
     lines = text.strip("\n").split("\n")
@@ -231,14 +252,18 @@ def problems(text, role, cwd=None, model=None, root=None):
     if statuses and obj.get("status") not in statuses:
         out.append("`status` must be one of: %s" % ", ".join(statuses))
     if obj.get("status") == "completed":
-        out += role_problems(role, obj, cwd)
+        out += role_problems(role, obj, cwd, na)
     return out
 
 
 def run(argv):
-    args, role, cwd = [], None, None
+    args, role, cwd, flags = [], None, None, {}
     i = 0
     while i < len(argv):
+        if argv[i] in ("--tasks", "--task") and i + 1 < len(argv):
+            flags[argv[i]] = argv[i + 1]
+            i += 2
+            continue
         if argv[i] in ("--agent", "--cwd") and i + 1 < len(argv):
             role, cwd = (argv[i + 1], cwd) if argv[i] == "--agent" else (role, argv[i + 1])
             i += 2
@@ -246,7 +271,7 @@ def run(argv):
         args.append(argv[i])
         i += 1
     if len(args) != 1 or args[0] in ("-h", "--help"):
-        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>]", file=sys.stdout if args else sys.stderr)
+        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]", file=sys.stdout if args else sys.stderr)
         return 0 if args else 2
     try:
         with open(args[0], encoding="utf-8") as handle:
@@ -260,9 +285,12 @@ def run(argv):
     if role not in ROLES:
         print("agent-hub return-check: no agent named on line 1; pass --agent <%s>" % " | ".join(ROLES), file=sys.stderr)
         return 2
-    found = problems(text, role, cwd or os.getcwd())
+    na = na_kinds(flags["--tasks"], flags["--task"]) if "--tasks" in flags and "--task" in flags else []
+    found = problems(text, role, cwd or os.getcwd(), na=na)
     for line in found:
         print("- " + line)
+    if na:
+        print("by_kind_na: %s" % json.dumps(na))
     print("return-check: %s: %d problems" % (role, len(found)))
     return 1 if found else 0
 
