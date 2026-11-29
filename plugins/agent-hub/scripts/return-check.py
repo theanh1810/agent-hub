@@ -139,15 +139,18 @@ def na_kinds(tasks_path, task_id):
             lines = handle.read().split("\n")
     except OSError:
         return []
-    start = next((i for i, ln in enumerate(lines) if re.match(r"- \[.\] %s\b" % re.escape(task_id), ln)), None)
+    start = next((i for i, ln in enumerate(lines) if re.match(r"- \[.\] %s(?:\s|$)" % re.escape(task_id), ln)), None)
     if start is None:
         return []
     for ln in lines[start + 1:]:
         if ln.strip() and not ln[0].isspace():
             break
-        found = re.match(r"\s+kinds:[ \t]*n/a(.*?)(?:—.*)?$", ln)
+        found = re.match(r"\s+kinds:[ \t]*n/a(.*)$", ln)
         if found:
-            return [k for k in re.split(r"[\s,]+", found.group(1)) if k in KINDS.split("|")]
+            kinds, sep, _ = found.group(1).partition("—")
+            if not sep:
+                return []
+            return [k for k in re.split(r"[\s,]+", kinds) if k in KINDS.split("|")]
     return []
 
 

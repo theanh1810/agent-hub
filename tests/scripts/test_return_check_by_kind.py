@@ -1,5 +1,8 @@
 """A completed test return with a gate carries by_kind: every kind of the enum, each run (pass+fail+skip) or waived (scripts/return-check.py)."""
+import contextlib
 import importlib.util
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -74,6 +77,58 @@ class KindsNa(unittest.TestCase):
         path = self.tasks_file("")
         self.assertEqual(RC.na_kinds(path, "2.1"), [])
         self.assertEqual(RC.na_kinds(path, "9.9"), [])
+
+    def test_hyphen_or_en_dash_separator_gives_no_na_kinds(self):
+        for sep in ("-", "–"):
+            na = RC.na_kinds(self.tasks_file("  kinds: n/a retry %s no timeout or security path\n" % sep), "2.1")
+            self.assertEqual(na, [], sep)
+
+    def test_task_id_matches_exact_token(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "tasks.md"
+        path.write_text("- [ ] 1.10 later\n  kinds: n/a retry — x\n- [ ] 1.1 first\n  Files: a.md\n", encoding="utf-8")
+        self.assertEqual(RC.na_kinds(str(path), "1.1"), [])
+        self.assertEqual(RC.na_kinds(str(path), "1.10"), ["retry"])
+        path.write_text("- [ ] 1.1 first\n  kinds: n/a retry — x\n- [ ] 1.10 later\n  kinds: n/a happy — x\n", encoding="utf-8")
+        self.assertEqual(RC.na_kinds(str(path), "1.1"), ["retry"])
+
+
+class Cli(unittest.TestCase):
+    def cli(self, *flags, kinds="  kinds: n/a %s — docs only\n" % ",".join(KINDS)):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tasks = Path(tmp.name) / "tasks.md"
+        tasks.write_text("- [ ] 2.1 docs task\n  Files: a.md\n%s" % kinds, encoding="utf-8")
+        ret = Path(tmp.name) / "return.md"
+        ret.write_text("[test · model: sonnet]\n\n```json\n%s\n```\n" % json.dumps(
+            {"status": "completed", "gate": "GREEN", "task_id": "2.1", "by_kind": {},
+             "commands": [{"cmd": "x", "exit": 0, "evidence_path": "e.txt"}]}), encoding="utf-8")
+        argv = [str(ret), "--agent", "test", "--cwd", tmp.name]
+        argv += [a.replace("TASKS", str(tasks)) for a in flags]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = RC.run(argv)
+        return code, out.getvalue()
+
+    def by_kind_lines(self, out):
+        return [ln for ln in out.splitlines() if "by_kind" in ln and not ln.startswith("by_kind_na")]
+
+    def test_flags_print_by_kind_na_and_clear_by_kind_problems(self):
+        code, out = self.cli("--tasks", "TASKS", "--task", "2.1")
+        self.assertIn("by_kind_na: ", out)
+        self.assertEqual(self.by_kind_lines(out), [])
+
+    def test_without_flags_no_na_line_and_by_kind_problems_stay(self):
+        code, out = self.cli()
+        self.assertNotIn("by_kind_na:", out)
+        self.assertEqual(code, 1)
+        self.assertTrue(self.by_kind_lines(out))
+
+    def test_hyphen_kinds_line_gives_no_na_line(self):
+        code, out = self.cli("--tasks", "TASKS", "--task", "2.1", kinds="  kinds: n/a retry - no retry path\n")
+        self.assertNotIn("by_kind_na:", out)
+        self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":
