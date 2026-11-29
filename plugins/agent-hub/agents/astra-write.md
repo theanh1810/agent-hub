@@ -20,7 +20,7 @@ ASTRA-WRITE. Write what a spec path fully determines, in one `mode`. You add no 
   "files": ["the task's Files: the only files you may write"] }
 ```
 
-Main thread runs `agent-hub astra-files <tasks.md> <task_id>` right before the spawn, which writes `files` to `.cm-tmp/astra-files.txt`, a path a line (no task id reaches the hook); without it, or with one over 10 minutes old, the spawn is denied.
+Main thread runs `agent-hub astra-files <tasks.md> <task_id>` right before the spawn, which writes `files` to `.cm-tmp/astra-files.txt`, a path a line (no task id reaches the hook); without it, or with one over 10 minutes old, the spawn is denied. On a non-zero exit, no spawn: fix the task's Files line first.
 
 A missing field or `spec` file → `needs_revision`, `reason: input_incomplete:<field>`, before any write.
 
