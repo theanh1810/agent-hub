@@ -102,7 +102,7 @@ Shape: `rules/core.md § Handoff contract`.
     "category": "security|correctness|perf|dead_code|reuse_miss|resource_leak|readability|design|prd_compliance|code_comments|commit_message|handoff_incomplete|pattern_violation|style_source|discipline|code_standards|plan_fidelity|spec_drift|spec_required_misclassified|spec_readability|spec_debt_missing|result_write_back|closeout_incomplete|artifact_litter|redundant_read|jargon_in_option" }] }
 ```
 
-Before returning, read `refs/roles/reviewer/output.md` for the rest of the object's keys. Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
+Before returning, read `refs/roles/reviewer/output.md` for the rest of the object's keys. Never write diff or scratch files; read changes with `git diff`. Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
 
 # Forbidden
 
