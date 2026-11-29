@@ -22,6 +22,7 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "rule": "rule-slice.py",  # rule <file>[#<heading>]: print one section of a rule file
     "idle": "idle-report.py",  # idle <session.jsonl | session dir> [--json]
     "cache": "research-cache.py",  # cache <find <words...> | promote [--archive] <slug> | lint> [--dir <cache dir>]
+    "astra-files": "astra-files.py",  # astra-files <tasks.md> <task_id>: write .cm-tmp/astra-files.txt
 }
 RULESET_MESSAGE = "ruleset mode runs only in the agent-hub package repo: python3 tools/check.py ruleset"
 OPENSPEC_ABSENT = "openspec: not installed, validate skipped (owed)"
