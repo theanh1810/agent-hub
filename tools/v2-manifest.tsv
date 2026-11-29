@@ -300,7 +300,7 @@ plugins/agent-hub/store/wordpress-pro/text.md	NEW	WP-M2 store text from tools/up
 plugins/agent-hub/templates/SERVER-INFO.md	PORT+EDIT	plugins/agent-hub/templates/SERVER-INFO.md	F5
 plugins/agent-hub/templates/adhoc/adhoc-record-template.md	PORT+EDIT	plugins/agent-hub/templates/adhoc/adhoc-record-template.md	F5
 plugins/agent-hub/templates/adr/ADR-template.md	PORT	plugins/agent-hub/templates/adr/ADR-template.md	A
-plugins/agent-hub/templates/agent-brief/AGENT-BRIEF-template.md	PORT	plugins/agent-hub/templates/agent-brief/AGENT-BRIEF-template.md	A
+plugins/agent-hub/templates/agent-brief/AGENT-BRIEF-template.md	PORT+EDIT	plugins/agent-hub/templates/agent-brief/AGENT-BRIEF-template.md	A
 plugins/agent-hub/templates/analysis/design-template.md	PORT+EDIT	plugins/agent-hub/templates/analysis/design-template.md	I
 plugins/agent-hub/templates/analysis/proposal-template.md	PORT+EDIT	plugins/agent-hub/templates/analysis/proposal-template.md	I
 plugins/agent-hub/templates/commit/EXAMPLE-commit.md	PORT+EDIT	plugins/agent-hub/templates/commit/EXAMPLE-commit.md	FIX1
