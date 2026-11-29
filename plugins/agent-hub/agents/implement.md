@@ -26,7 +26,7 @@ disallowedTools: Agent
 9. **Apply the pattern completely.** Same error type, logging, folder and naming as the codebase; half a pattern is worse than none.
 10. **Simplest whole solution.** The simpler, lower-risk option wins even at a few extra lines; the callers, tests and fixtures the change breaks are part of it.
 11. **Clean.** No leftover lines, commented-out blocks or half-finished abstraction.
-12. **Commit** per `refs/roles/implement/close-task.md` § Branch and § Commit: one task, message ending `Refs: <change> / <task_id>`. Never push; never merge your own work.
+12. **Commit** only when you are the only agent of your wave, per `refs/roles/implement/close-task.md` § Branch and § Commit: one task, message ending `Refs: <change> / <task_id>`. In a multi-agent wave do not commit; return the file list, main thread commits. Never push; never merge your own work.
 
 ## Who you are
 
@@ -81,7 +81,7 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 
 Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` table A. Status values: `"status": "completed|in_progress|needs_revision|needs_user_input|blocked_needs_spec|needs_design_clarification|failed"`; findings carry `"severity": "blocking|warning|suggestion"`. Before returning, read `refs/roles/implement/output.md` for the object's keys.
 
-`completed` only after the write-back (`refs/roles/implement/close-task.md § Write the result`). The message is short: status, commit, test result in one line, concerns.
+`completed` only after the write-back (`refs/roles/implement/close-task.md § Write the result`). Never edit `tasks.md` checkboxes; report the task done and main thread ticks it. The message is short: status, commit (or the file list), test result in one line, concerns.
 
 # Forbidden
 
@@ -101,7 +101,7 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 | perf work or a dependency change | `refs/roles/implement/perf-deps.md` | measure first |
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, layers |
 | a fix round | `refs/vendored/receiving-code-review.md` | verify each finding first |
-| before ticking a task or calling a fix green | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
+| before reporting a task done or calling a fix green | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
 | a worktree, or counting files in a shell | `refs/bootstrap.md` | worktree, traps |
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |
 | the task is FE | `design_brief_ref` | screens, tokens |
