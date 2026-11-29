@@ -22,7 +22,7 @@ ASTRA-RUN. Run the test command, or walk the browser case list, that the caller 
   "cwd": "path", "log_dir": ".cm-tmp/{task_id}/" }
 ```
 
-Before the spawn the main thread writes the task's Files, one per line, to `.cm-tmp/astra-files.txt` (no task id reaches the hook); without it, or with one older than 10 minutes, the spawn is denied.
+Right before the spawn the main thread runs `agent-hub astra-files <tasks.md> <task_id>`, which writes the task's Files, one per line, to `.cm-tmp/astra-files.txt` (no task id reaches the hook); without it, or with one older than 10 minutes, the spawn is denied.
 
 `command` and `cases` both absent or both set → `needs_revision`, `reason: input_incomplete:command|cases`, nothing run.
 
