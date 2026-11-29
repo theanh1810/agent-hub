@@ -554,3 +554,4 @@ tests/behaviour/run_probe.py	NEW	offload-9router	OFF
 tests/tools/test_load_audit.py	NEW	offload-9router	OFF
 tests/tools/test_run_probe.py	NEW	offload-9router	OFF
 tools/measure/load_audit.py	NEW	offload-9router	OFF
+tests/scripts/test_return_check_ceiling.py	NEW	agent-hub-cleanup-2026-11-29	CLN

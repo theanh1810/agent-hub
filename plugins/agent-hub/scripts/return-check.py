@@ -253,6 +253,9 @@ def problems(text, role, cwd=None, model=None, root=None, na=()):
         out.append("`status` must be one of: %s" % ", ".join(statuses))
     if obj.get("status") == "completed":
         out += role_problems(role, obj, cwd, na)
+    extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
+    if role == "implement" and obj.get("status") == "in_progress" and obj.get("reason") in ("soft_ceiling", "hard_ceiling") and "test_results" in extra:
+        out.append("ceiling stop runs no gate; main thread re-runs")
     return out
 
 
