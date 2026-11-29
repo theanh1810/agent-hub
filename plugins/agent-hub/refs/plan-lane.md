@@ -43,10 +43,10 @@ Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. 
 - Task id = `<wave>.<n>`. Use `Covers: none` only for a task with no behaviour (config, docs).
 - `Test:` names one or more of those layers, comma-separated; which layers a task needs: `refs/roles/test/cases.md § Layers by what the task touches`.
 - `Files:` is the scope: implement edits no other file (`refs/roles/implement/sources.md`).
-- Put nothing else in `tasks.md`. Before/after code, step lists and test cases are not plan content: implement and test derive them from the task and the scenarios.
+- An optional `kinds:` line follows `Test:`: `kinds: n/a <kind>[,<kind>...] — <reason>` (`templates/plan/tasks-template.md`). Put nothing else in `tasks.md`. Before/after code, step lists and test cases are not plan content: implement and test derive them from the task and the scenarios.
 - The pass-2 `flows:` and a bug's `causal_chain[]` and `affected_surfaces[]` live in the machine record `design.yaml` (`refs/roles/brainstorm/modes.md § plan-write`), read by test and reviewer.
 - OpenSpec does not parse the four keys; `agent-hub check plan` does.
-- One concern per task; at most 5 files; two tasks naming one file go in different waves.
+- One concern per task; task size and language limits: `refs/roles/brainstorm/modes.md § plan-write`; two tasks naming one file go in different waves.
 - A task whose `Covers:` is not `none` names scenarios that exist in a delta under `specs/` or in the live specs.
 
 ## plan.vi.md
