@@ -52,7 +52,7 @@ The plugin counts a spawn's tool calls and tells it at each stop below (`hooks/m
 
 Two steps because a task that needs about 30 calls would never finish under one flat stop at 25, and `done`, counted per task id, would never grow.
 
-At either stop the agent rewrites its checkpoint with every key filled and returns `status: in_progress` with `progress_path`, `reason` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`). A ceiling stop runs no gate: the gate of `refs/roles/implement/sources.md § Running the checks` runs only in the spawn that empties `remaining`.
+At either stop the agent rewrites its checkpoint with every key filled and returns `status: in_progress` with `progress_path`, `reason` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`). A ceiling stop runs no gate: the gate of `refs/roles/implement/sources.md § Running the checks` runs only in the spawn that empties `remaining`. After a ceiling stop main thread re-runs the task's gates itself before believing any red or green in the report.
 
 Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. A ceiling stop whose segment grew `done` stays outside the resume count of § Main thread on a cap; a hard stop that left `done` unchanged counts as one resume there, which bounds the hard-stop segments one task can take. A segment that ends with `done` not grown and `next_step` unchanged is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
 
