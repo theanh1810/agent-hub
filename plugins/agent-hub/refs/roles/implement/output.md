@@ -16,7 +16,7 @@ Keys of the task result an implement spawn returns:
   "extra": { "mode": "string", "files_modified": 0, "lines_changed": 0,
     "test_results": { "total": 0, "passed": 0, "failed": 0, "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }] },
     "baseline": { "head": "sha|no-git", "dirty_paths": [] }, "red_before_fix": { "cmd": "string", "exit": 1, "evidence_path": "string" },
-    "gate": { "exit": 0, "log": "path", "lines": [] },   // refs/roles/implement/sources.md § Running the checks; null from a spawn that ran no gate
+    "gate": { "exit": 0, "log": "path", "lines": [] },   // refs/roles/implement/sources.md § Running the checks; null from a spawn that ran no gate; a ceiling stop (`in_progress`, `reason: soft_ceiling|hard_ceiling`) runs no gate, so `gate` and `extra.test_results` are both null there and main thread re-runs the gates (`refs/turn-budget.md § The ceiling`)
     "acceptance": { "commit": "sha|null", "files": [{ "path": "string", "sha256": "string" }], "red": { "cmd": "string", "exit": 1, "evidence_path": "string" } },   // refs/roles/implement/sources.md § Acceptance tests; null when no item applies
     "findings": [{ "severity": "blocking|warning|suggestion", "category": "string", "description": "string", "location": "string" }] },
   "user_questions": [{ "id": "string", "question": "string", "why_blocking": "string", "options": [{ "label": "string", "description": "string", "explain": "string" }] }],
