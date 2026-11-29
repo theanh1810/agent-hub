@@ -62,6 +62,41 @@ class AstraFiles(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("empty Files", r.stderr)
 
+    def test_failed_run_removes_previous_file(self):
+        self.assertEqual(self.run_script("1.1").returncode, 0)
+        out = self.cwd / ".cm-tmp" / "astra-files.txt"
+        self.assertTrue(out.exists())
+        self.assertEqual(self.run_script("9.9").returncode, 2)
+        self.assertFalse(out.exists())
+
+    def test_missing_tasks_md_exits_2(self):
+        (self.cwd / "tasks.md").unlink()
+        r = self.run_script("1.1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("cannot read", r.stderr)
+
+    def test_non_utf8_tasks_md_exits_2(self):
+        (self.cwd / "tasks.md").write_bytes(b"- [ ] 1.1 \xff\xfe\n  Files: a.py\n")
+        r = self.run_script("1.1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("cannot read", r.stderr)
+        self.assertFalse((self.cwd / ".cm-tmp" / "astra-files.txt").exists())
+
+    def test_backticks_are_stripped(self):
+        (self.cwd / "tasks.md").write_text(TASKS.replace("src/a.py, tests/test_a.py", "`src/a.py`, `tests/test_a.py`"),
+                                           encoding="utf-8")
+        self.assertEqual(self.run_script("1.1").returncode, 0)
+        out = self.cwd / ".cm-tmp" / "astra-files.txt"
+        self.assertEqual(out.read_text(encoding="utf-8").splitlines(), ["src/a.py", "tests/test_a.py"])
+
+    def test_path_outside_cwd_exits_2(self):
+        for bad in ("../x", "/etc/passwd"):
+            (self.cwd / "tasks.md").write_text(TASKS.replace("src/a.py,", bad + ","), encoding="utf-8")
+            r = self.run_script("1.1")
+            self.assertEqual(r.returncode, 2, bad)
+            self.assertIn("outside the cwd", r.stderr)
+            self.assertFalse((self.cwd / ".cm-tmp" / "astra-files.txt").exists())
+
     def test_rewrite_refreshes_mtime(self):
         self.run_script("1.1")
         out = self.cwd / ".cm-tmp" / "astra-files.txt"
