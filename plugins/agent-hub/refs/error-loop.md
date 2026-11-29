@@ -56,7 +56,8 @@ A second cap, per area, beside the plan's cap of 2 loops in `## The cap`; one no
 - Counter: `review_areas.<area>.orange_rounds` in `{plan_dir}/errors.yaml`, beside `meta:` and not inside it. Main thread adds 1 for an area after each review round that leaves an orange finding on it, and sets nothing for an area with none.
 - Area key: the first file path the finding cites, unless the reviewer tags the finding with an `area`; that tag wins.
 - At `orange_rounds` 3 with the area still holding an orange finding, main thread stops patching it and asks with `AskUserQuestion` (vi, per `rules/core.md § Language`), exactly: "Khu vực `<area>` đã qua 3 vòng review mà vẫn còn phát hiện màu cam: `<finding ids>`. Giữ (sửa thêm một vòng) hay bỏ (ghi phát hiện thành nợ, đóng khu vực)?" Options: `Giữ` / `Bỏ`.
-- `Giữ`: one more fix round for that area. `Bỏ`: the area's findings are written as debt under `deferred_errors[]` and the area closes.
+- `Giữ`: one more fix round for that area. `Bỏ`: main thread appends the area's findings to that round's `deferred_errors[]` in `errors.yaml`, the list the script fills for minor entries and `refs/gates.md` moves to `docs/deferred-backlog.md` after approval, and the area closes.
+- Order against the plan cap: the area cap counts orange rounds only and fires first when an area reaches 3 orange rounds. A `Giữ` fix round is a normal fix round of the same loop and opens no new plan loop. If both caps fire in one round, main thread asks one question that names both.
 
 ## Additions from other packs
 
