@@ -14,7 +14,7 @@ Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpe
 |---|---|---|---|
 | `proposal.md` | English | brainstorm | `## Why`, `## What Changes`, `## Impact` (`templates/analysis/proposal-template.md`) |
 | `design.md` | English | brainstorm | `## Context`, `## Goals / Non-Goals`, `## Decisions`, `## Risks / Trade-offs` (`templates/analysis/design-template.md`) |
-| `tasks.md` | English | brainstorm; implement ticks boxes | the tasks (§ tasks.md shape) |
+| `tasks.md` | English | brainstorm; main thread ticks boxes | the tasks (§ tasks.md shape) |
 | `specs/<capability>/spec.md` | English | brainstorm | the spec delta (`templates/spec/spec-delta-template.md`) |
 | `plan.vi.md` | Vietnamese | brainstorm | the plan the user reads (§ plan.vi.md) |
 | `approval.md` | English | main thread, by `agent-hub stamp plan` | stamp and the user's words |
