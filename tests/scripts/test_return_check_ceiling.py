@@ -9,7 +9,7 @@ spec = importlib.util.spec_from_file_location("return_check", SCRIPT)
 RC = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(RC)
 
-FLAG = "ceiling stop runs no gate; main thread re-runs"
+FLAG = "ceiling stop runs no gate: set extra.test_results to null; main thread re-runs the gates"
 
 
 def message(obj):
@@ -27,8 +27,12 @@ class Ceiling(unittest.TestCase):
         self.assertIn(FLAG, found(obj))
 
     def test_hard_ceiling_with_test_results_is_flagged(self):
-        obj = {"status": "in_progress", "reason": "hard_ceiling", "extra": {"test_results": {}}}
+        obj = {"status": "in_progress", "reason": "hard_ceiling", "extra": {"test_results": {"commands": [{"cmd": "x", "exit": 0}]}}}
         self.assertIn(FLAG, found(obj))
+
+    def test_ceiling_with_null_test_results_passes(self):
+        obj = {"status": "in_progress", "reason": "soft_ceiling", "extra": {"test_results": None}}
+        self.assertNotIn(FLAG, found(obj))
 
     def test_ceiling_without_test_results_passes(self):
         self.assertNotIn(FLAG, found({"status": "in_progress", "reason": "soft_ceiling", "extra": {}}))

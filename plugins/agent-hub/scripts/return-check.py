@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""return-check.py <file> [--agent <role>] [--cwd <dir>]: check a saved agent return against its shape (agent-hub return-check).
+"""return-check.py <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]: check a saved agent return against its shape (agent-hub return-check).
 
 The shape is `rules/core.md § Handoff contract`: line 1 the header, six `##` sections in order, then one fenced
 `json` block holding the agent's Output object; scout returns the header and the raw object. The status values
@@ -10,6 +10,10 @@ ran (read from the spawn's transcript).
 A check that needs a file never blocks on a path it cannot find: a relative path is read under the payload cwd, a
 subagent's shell resets to the session cwd while its work may sit in another repo, so a relative path that is not
 there is unverifiable and passes; an absolute path is always checked.
+
+With `--tasks` and `--task`, the kinds the task's `kinds:` line marks n/a pass the by_kind check without a waiver and
+print as `by_kind_na`. An implement return with status in_progress and reason soft_ceiling or hard_ceiling is flagged
+when `extra.test_results` is non-null: a ceiling stop runs no gate, so it reports null.
 
 Exit codes: 0 no problem · 1 problems (one per line, then a count line) · 2 usage error, unreadable file or an internal error.
 """
@@ -254,8 +258,8 @@ def problems(text, role, cwd=None, model=None, root=None, na=()):
     if obj.get("status") == "completed":
         out += role_problems(role, obj, cwd, na)
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
-    if role == "implement" and obj.get("status") == "in_progress" and obj.get("reason") in ("soft_ceiling", "hard_ceiling") and "test_results" in extra:
-        out.append("ceiling stop runs no gate; main thread re-runs")
+    if role == "implement" and obj.get("status") == "in_progress" and obj.get("reason") in ("soft_ceiling", "hard_ceiling") and extra.get("test_results") not in (None, {}):
+        out.append("ceiling stop runs no gate: set extra.test_results to null; main thread re-runs the gates")
     return out
 
 
