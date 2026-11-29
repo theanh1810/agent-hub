@@ -29,6 +29,7 @@ Workflow step 5, in every mode that reaches it. Owe: the cited root cause; candi
 **Decides, never leaves to implement:**
 - task split: vertical slices through every layer, sized by `refs/plan-lane.md § tasks.md shape`; every task carries `Exec: sonnet|astra`, `sonnet` unless the task adds no branch, condition or business rule and gives every changed line; each wave edge backed by an `impact` result; independent subsystems are one plan in parts, never several plans;
 - every `Files:` traces to a user requirement; unrelated dead code is noted, never included;
+- a task touches one language and at most 2 files, else split at plan time; ceiling: see `refs/turn-budget.md § The ceiling`;
 - every scenario a task covers, and a business rule paired valid and violating (`refs/business-rule-testing.md`);
 - the decisions a user must make: copy, screen states, how far a check reaches, what is out of scope, anything irreversible, any dependency (`rules/core.md`, the must-ask list). A decision needing a user fact is a clarify question first, written to `user_decisions_verbatim[]` before it is relied on;
 - the contract and migration decisions, the module boundaries, the test seams, each recorded in `design.md ## Decisions`;
