@@ -82,7 +82,7 @@ class AstraGuard(unittest.TestCase):
         lst = ".cm-tmp/astra-files.txt"
         self.assertEqual(decision(self.write(lst)[1]), "deny")
         self.assertEqual(decision(self.write(str(Path(self.cwd) / lst), tool="Edit")[1]), "deny")
-        for cmd in ("echo /Users/x/.zshrc >> .cm-tmp/astra-files.txt", "echo x > .cm-tmp/astra-files.txt",
+        for cmd in ("echo /opt/x/.zshrc >> .cm-tmp/astra-files.txt", "echo x > .cm-tmp/astra-files.txt",
                     "tee -a .cm-tmp/astra-files.txt < in", "cp a.txt .cm-tmp/astra-files.txt",
                     "mv .cm-tmp/t1/a.txt .cm-tmp/astra-files.txt", "sed -i s/a/b/ .cm-tmp/astra-files.txt"):
             with self.subTest(cmd=cmd):
