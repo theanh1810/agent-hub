@@ -21,11 +21,11 @@ OUT = Path('.cm-tmp') / 'astra-files.txt'
 
 
 def main(argv):
+    OUT.unlink(missing_ok=True)   # a failed run must not leave an earlier task's list for the guard
     if len(argv) != 2:
         print('usage: astra-files.py <tasks.md> <task_id>', file=sys.stderr)
         return 2
     path, tid = Path(argv[0]), argv[1]
-    OUT.unlink(missing_ok=True)   # a failed run must not leave an earlier task's list for the guard
     try:
         text = path.read_text(encoding='utf-8')
     except (OSError, UnicodeDecodeError) as e:
