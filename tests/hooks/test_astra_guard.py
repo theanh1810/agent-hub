@@ -78,6 +78,25 @@ class AstraGuard(unittest.TestCase):
         self.assertEqual(decision(self.bash("sed -i s/a/b/ src/other.py")[1]), "deny")
         self.assertEqual(decision(self.bash("mv a.txt .cm-tmp/t1/a.txt")[1]), "deny")  # source outside is a write (removal)
 
+    def test_list_file_is_not_a_write_target(self):
+        lst = ".cm-tmp/astra-files.txt"
+        self.assertEqual(decision(self.write(lst)[1]), "deny")
+        self.assertEqual(decision(self.write(str(Path(self.cwd) / lst), tool="Edit")[1]), "deny")
+        for cmd in ("echo /Users/x/.zshrc >> .cm-tmp/astra-files.txt", "echo x > .cm-tmp/astra-files.txt",
+                    "tee -a .cm-tmp/astra-files.txt < in", "cp a.txt .cm-tmp/astra-files.txt",
+                    "mv .cm-tmp/t1/a.txt .cm-tmp/astra-files.txt", "sed -i s/a/b/ .cm-tmp/astra-files.txt"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(decision(self.bash(cmd)[1]), "deny")
+
+    def test_list_entry_outside_cwd_grants_nothing(self):
+        with tempfile.TemporaryDirectory() as other:
+            target = str(Path(other) / "victim.txt")
+            Path(self.cwd, ".cm-tmp", "astra-files.txt").write_text("src/app.py\n%s\n../escape.txt\n" % target)
+            self.assertEqual(decision(self.write(target)[1]), "deny")
+            self.assertEqual(decision(self.write("../escape.txt")[1]), "deny")
+            self.assertEqual(decision(self.bash("echo x > %s" % target)[1]), "deny")
+            self.assertIsNone(decision(self.write("src/app.py")[1]))
+
     def test_write_by_other_agent_ignored(self):
         self.assertEqual(self.write("/etc/hosts", agent="agent-hub:implement"), (0, None))
 

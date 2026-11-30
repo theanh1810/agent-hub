@@ -29,15 +29,19 @@ def is_astra(agent_type):
 
 
 def task_files(cwd):
+    base = os.path.realpath(cwd)
     try:
         with open(os.path.join(cwd, LIST_FILE), encoding="utf-8") as fh:
-            return {os.path.realpath(os.path.join(cwd, ln.strip())) for ln in fh if ln.strip()}
+            found = {os.path.realpath(os.path.join(cwd, ln.strip())) for ln in fh if ln.strip()}
     except OSError:
         return set()
+    return {p for p in found if p == base or p.startswith(base + os.sep)}
 
 
 def writable(path, cwd, files):
     full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
+    if full == os.path.realpath(os.path.join(cwd, LIST_FILE)):
+        return False
     root = os.path.join(os.path.realpath(cwd), ".cm-tmp") + os.sep
     return full.startswith(root) or full in files
 
