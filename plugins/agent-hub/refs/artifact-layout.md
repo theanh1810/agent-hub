@@ -25,7 +25,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 
 | Path | Who | Lifetime |
 |---|---|---|
-| `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; implement ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
+| `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; main thread ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
 | `{plan_dir}/approval.md` | main thread (`agent-hub stamp plan`) | with the change; the scope stamp and the user's words |
 | `{plan_dir}/design.yaml` | brainstorm | machine record (`agents/brainstorm.md` § Artifact layout), moved here from `docs/brainstorm/{slug}.yaml` when `plan-write` assigns the id. Living |
 | `{plan_dir}/diagrams/<n>-<slug>.html` | brainstorm; implement at closeout | one flow drawing (`refs/diagram.md`), rewritten in place, never copied; `openspec archive` moves it with the folder |
