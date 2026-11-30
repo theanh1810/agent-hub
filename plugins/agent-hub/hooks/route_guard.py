@@ -7,7 +7,7 @@ Reads `task_id:` from the spawn prompt and looks the task up in the open change 
   - any `model` override on an `astra-*` spawn (the proxy routes on the frontmatter model; a foreign model name is a 400);
   - an `astra-*` spawn with no `.cm-tmp/astra-files.txt` (task Files, written by the main thread) or one older than 10 minutes;
   - an `astra-*` spawn while the proxy is down (env ANTHROPIC_BASE_URL absent in the hook's env, or GET
-    http://127.0.0.1:47821/_astra/health not 200; ASTRA_HEALTH_URL overrides the URL). The deny names the matching Claude
+    http://127.0.0.1:${ASTRA_PROXY_PORT:-47821}/_astra/health not 200; ASTRA_HEALTH_URL overrides the whole URL). The deny names the matching Claude
     role to spawn instead: the work is never refused, only re-routed (astra-run -> test, astra-write -> implement).
 No tasks.md, no task_id or an unknown task: the Exec checks pass (prose routing only); the model and proxy checks still apply.
 Unparsable input exits 0 with no output.
@@ -23,7 +23,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import read_stdin_json, utf8_stdio  # noqa: E402
 
-HEALTH = "http://127.0.0.1:47821/_astra/health"
+DEFAULT_PORT = "47821"
 FALLBACK = {"astra-run": "agent-hub:test", "astra-write": "agent-hub:implement"}
 TASK_ID = re.compile(r"(?m)^\s*task_id:\s*[\"']?(\d+\.\d+)\b")
 PLAN_DIR = re.compile(r"(?m)^\s*plan_dir:\s*[\"']?([^\s\"']+)")
@@ -64,11 +64,19 @@ def find_exec(prompt, cwd):
     return found.pop() if len(found) == 1 else None
 
 
+def health_url(env):
+    """ASTRA_HEALTH_URL, else the health URL on ASTRA_PROXY_PORT (digits only; anything else is the default port)."""
+    port = env.get("ASTRA_PROXY_PORT") or ""
+    if not (port.isascii() and port.isdigit()):
+        port = DEFAULT_PORT
+    return env.get("ASTRA_HEALTH_URL") or "http://127.0.0.1:%s/_astra/health" % port
+
+
 def proxy_up():
     if not os.environ.get("ANTHROPIC_BASE_URL"):
         return False
     try:
-        with urllib.request.urlopen(os.environ.get("ASTRA_HEALTH_URL") or HEALTH, timeout=2) as r:
+        with urllib.request.urlopen(health_url(os.environ), timeout=2) as r:
             return r.status == 200
     except Exception:
         return False

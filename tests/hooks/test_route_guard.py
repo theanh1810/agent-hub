@@ -67,11 +67,15 @@ class RouteGuard(unittest.TestCase):
     def tearDown(self):
         self._d.cleanup()
 
-    def spawn(self, subagent, task_id="1.1", model=None, proxy=True, tasks=True, prompt=None):
-        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_BASE_URL"}
+    def spawn(self, subagent, task_id="1.1", model=None, proxy=True, tasks=True, prompt=None, env_extra=None):
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("ANTHROPIC_BASE_URL", "ASTRA_HEALTH_URL", "ASTRA_PROXY_PORT")}
         if proxy:
             env["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:1"
         env["ASTRA_HEALTH_URL"] = self.url
+        if env_extra is not None:
+            env.pop("ASTRA_HEALTH_URL")
+            env.update(env_extra)
         if not tasks:
             (Path(self.cwd) / "openspec" / "changes" / "c" / "tasks.md").unlink(missing_ok=True)
         ti = {"subagent_type": subagent, "description": "d",
@@ -111,6 +115,28 @@ class RouteGuard(unittest.TestCase):
         self.assertIn("agent-hub:test", why)
         rc, dec, why = self.spawn("agent-hub:astra-write", "1.2")
         self.assertIn("agent-hub:implement", why)
+
+    def test_proxy_port_env_builds_the_health_url(self):
+        port = str(self.srv.server_address[1])
+        self.assertEqual(self.spawn("agent-hub:astra-write", "1.2", env_extra={"ASTRA_PROXY_PORT": port})[:2], (0, None))
+        Health.code = 503
+        self.assertEqual(self.spawn("agent-hub:astra-write", "1.2", env_extra={"ASTRA_PROXY_PORT": port})[1], "deny")
+
+    def test_health_url_wins_over_proxy_port(self):
+        env = {"ASTRA_HEALTH_URL": self.url, "ASTRA_PROXY_PORT": "1"}
+        self.assertEqual(self.spawn("agent-hub:astra-write", "1.2", env_extra=env)[:2], (0, None))
+
+    def test_health_url_default_and_garbage_port_fall_back_to_47821(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            import route_guard
+        finally:
+            sys.path.remove(str(SCRIPT.parent))
+        default = "http://127.0.0.1:47821/_astra/health"
+        for env in ({}, {"ASTRA_PROXY_PORT": ""}, {"ASTRA_PROXY_PORT": "abc"}, {"ASTRA_PROXY_PORT": "48 000"}):
+            self.assertEqual(route_guard.health_url(env), default, env)
+        self.assertEqual(route_guard.health_url({"ASTRA_PROXY_PORT": "48000"}), "http://127.0.0.1:48000/_astra/health")
+        self.assertEqual(route_guard.health_url({"ASTRA_PROXY_PORT": "48000", "ASTRA_HEALTH_URL": "http://h/x"}), "http://h/x")
 
     def test_env_absent_denies_astra(self):
         rc, dec, why = self.spawn("agent-hub:astra-write", "1.2", proxy=False)
