@@ -511,6 +511,7 @@ plugins/agent-hub/hooks/return_check.py	NEW	return validator hook, rule-delivery
 plugins/agent-hub/agents/astra-run.md	NEW	offload-9router	OFF
 plugins/agent-hub/agents/astra-write.md	NEW	offload-9router	OFF
 plugins/agent-hub/hooks/astra_guard.py	NEW	offload-9router	OFF
+plugins/agent-hub/hooks/research_egress_guard.py	NEW	offload-9router	OFF
 plugins/agent-hub/hooks/route_guard.py	NEW	offload-9router	OFF
 plugins/agent-hub/hooks/spawn_cap.py	NEW	offload-9router	OFF
 plugins/agent-hub/refs/gitnexus/callers.md	NEW	offload-9router	OFF
@@ -527,6 +528,7 @@ plugins/agent-hub/skills/implementation-tdd/references/vendor-reading.md	NEW	off
 plugins/agent-hub/skills/testing-e2e/references/four-checks.md	NEW	offload-9router	OFF
 tests/behaviour/README.md	NEW	offload-9router	OFF
 tests/hooks/test_astra_guard.py	NEW	offload-9router	OFF
+tests/hooks/test_research_egress_guard.py	NEW	offload-9router	OFF
 tests/hooks/test_route_guard.py	NEW	offload-9router	OFF
 tests/hooks/test_rules_inject_override.py	NEW	offload-9router	OFF
 tests/hooks/test_spawn_cap.py	NEW	offload-9router	OFF

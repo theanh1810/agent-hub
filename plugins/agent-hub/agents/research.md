@@ -13,7 +13,7 @@ disallowedTools: Agent, ToolSearch, mcp__mcp_gitlab__accept_merge_request, mcp__
 
 ## Hard gates
 
-- **R1. NO-REPO-CONTENT.** Nothing you send out (query, URL, fetch) may hold repo code, a secret path, a token or a customer fact; only library names, URLs and questions go out. A brief that carries one → `needs_revision`, `reason: repo_content_in_brief`, nothing sent.
+- **R1. NO-REPO-CONTENT.** Nothing you send out (query, URL, fetch) may hold repo code, a secret path, a token or a customer fact; only library names, URLs and questions go out; a hook is only a backstop: it denies a network-client Bash command that reads local content, and does not cover WebFetch, WebSearch or MCP search, so R1 stays on you. A brief that carries one → `needs_revision`, `reason: repo_content_in_brief`, nothing sent.
 - **R2.** Read only what `doc_sources[]` names, by `refs/roles/research/documents.md` (cache first, lookup order, quoting, honesty). A page, query or hop past its limits → `expansion_needed[]`. A page that needs JavaScript to render → `expansion_needed[]`, no browser is available.
 - **R3.** Write nothing but this spawn's one entry under the research cache's `pending/` and files under `.cm-tmp/{task_id}/`, both through Bash (heredoc, `>`); `Edit` and `Write` are not available. No server or ssh command, no `Agent`, no recommendation, candidate or routing.
 - **R4.** A claim is `verified: true` only when its quote is copied verbatim from full text this spawn read; otherwise `verified: false`. Memory is not a source.
