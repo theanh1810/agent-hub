@@ -48,6 +48,7 @@ for each block in context:
 |---|---|
 | brainstorm | 20-30% — narration drops, findings stay |
 | scout | 30-40% — only patterns + file:line survive |
+| research | 30-40% — only url, claim and quote survive |
 | implement | 30-50% — drop "thinking aloud", keep diff + test result |
 | reviewer | 10-20% — findings are signal; drop only filler |
 | test | 30-50% — drop snapshot prose, keep evidence path + first error |

@@ -133,7 +133,6 @@ plugins/agent-hub/refs/roles/reviewer/sources.md	PORT+EDIT	plugins/agent-hub/ref
 plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/stale-verdict.md	A
 plugins/agent-hub/refs/roles/reviewer/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/reviewer/taxonomy.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/taxonomy.md	F5
-plugins/agent-hub/refs/roles/scout/documents.md	PORT+EDIT	plugins/agent-hub/refs/roles/scout/documents.md	Q
 plugins/agent-hub/refs/roles/scout/output.md	NEW	T25 output object moved out of the agent file	T25
 plugins/agent-hub/refs/roles/test/browser-lifecycle.md	PORT+EDIT	plugins/agent-hub/refs/roles/test/browser-lifecycle.md	F6
 plugins/agent-hub/refs/roles/test/browser-order.md	NEW	blueprint 3.7	O
@@ -558,3 +557,6 @@ tests/scripts/test_return_check_ceiling.py	NEW	agent-hub-cleanup-2026-11-29	CLN
 plugins/agent-hub/scripts/astra-files.py	NEW	agent-hub-cleanup-2026-11-29	CLN
 tests/scripts/test_astra_files.py	NEW	agent-hub-cleanup-2026-11-29	CLN
 plugins/agent-hub/refs/layers/astra-proxy-restart.md	NEW	agent-hub-cleanup-2026-11-29	CLN
+plugins/agent-hub/agents/research.md	NEW	offload-9router	OFF
+plugins/agent-hub/refs/roles/research/documents.md	NEW	offload-9router	OFF
+plugins/agent-hub/refs/roles/research/output.md	NEW	offload-9router	OFF

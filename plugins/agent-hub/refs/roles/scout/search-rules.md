@@ -1,6 +1,6 @@
 # Scout search rules H1, H3, H5, H6
 <Owner: agents/scout.md § Hard gates>
-<Read when: before the first Bash search of a scan, and when a hook note or a denied command cites H1, H3, H5 or H6; H2, H4, H8 and H9 are inline in the agent file, H7 is `refs/roles/scout/documents.md § Lookup order`.>
+<Read when: before the first Bash search of a scan, and when a hook note or a denied command cites H1, H3, H5 or H6; H2, H4, H8 and H9 are inline in the agent file.>
 
 ---
 

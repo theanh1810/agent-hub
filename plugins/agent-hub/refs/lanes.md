@@ -40,7 +40,7 @@ Every other project: complex, more than 6 files, cross-system, or a contract, ro
 
 ## L-inv
 
-A question, lookup or root-cause only; no file edit. Brainstorm, with `scout` per `recommend_scan[]` entry; the synthesising brainstorm runs in a later wave than the scan wave.
+A question, lookup or root-cause only; no file edit. Brainstorm, with `scout` or `research` per `recommend_scan[]` entry; the synthesising brainstorm runs in a later wave than the scan wave.
 
 ## L-ops
 
@@ -57,7 +57,7 @@ Parallel when `depends_on` is empty, all in one message; sequential otherwise.
 | Flag | Effect |
 |---|---|
 | `needs_design` | a `designer` wave, then brainstorm `mode=design-followup`. FE only: a new screen, flow or component, a layout or visible-behaviour change, a design-system migration. Copy of at most 2 strings, internal state logic and a CSS bug with no design decision go to implement; designer states an API constraint, brainstorm fixes the shape |
-| `recommend_scan[]` | one scout per entry, then brainstorm again with `scout_results_refs[]` |
+| `recommend_scan[]` | one scout per scout-form entry, one `research` per `kind: research` entry, then brainstorm again with `scout_results_refs[]` |
 | `needs_repro` | the stated command is run by `test mode=script`, output passed back verbatim |
 | `needs_prototype` | implement in a throwaway worktree, then brainstorm; no gate, at most one per change |
 | `second_opinion_request[]` | specialists and/or Codex, one spawn each (`refs/roles/reviewer/second-opinion.md`) |

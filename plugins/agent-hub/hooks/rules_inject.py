@@ -26,7 +26,7 @@ CODE_LINE = re.compile(r"(?ms)^<!-- code-only:begin -->\n.*?^<!-- code-only:end 
 CODE_INLINE = re.compile(r"(?s)<!-- code-only:begin -->.*?<!-- code-only:end -->")
 CODE_MARK = re.compile(r"(?m)^<!-- code-only:(?:begin|end) -->\n|<!-- code-only:(?:begin|end) -->")
 # Roles that never edit code: their subagent view drops the code-only lines (the store match step).
-LITE_ROLES = {"brainstorm", "designer", "reviewer", "scout", "test"}
+LITE_ROLES = {"brainstorm", "designer", "research", "reviewer", "scout", "test"}
 
 
 def view_text(text, view):

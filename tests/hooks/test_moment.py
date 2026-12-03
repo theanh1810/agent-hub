@@ -223,7 +223,7 @@ class Advisory(MomentCase):
     def test_role_scoped_moments(self):
         self.assertIn("§ Review shape]", self.context(self.hook("PreToolUse", self.call("Write", "reviewer", agent="r1", file_path="openspec/changes/x/review.md"))))
         self.assertIn("§ Where writing is allowed]", self.context(self.hook("PreToolUse", self.call("Write", "devops", agent="d1", file_path="docs/devops/SERVER-INFO.md"))))
-        self.assertIn("§ Lookup order]", self.context(self.hook("PreToolUse", self.call("WebSearch", "scout", agent="s1", query="x"))))
+        self.assertIn("§ Lookup order]", self.context(self.hook("PreToolUse", self.call("WebSearch", "research", agent="s1", query="x"))))
         self.assertIn("H1 and H5", self.context(self.hook("PreToolUse", self.call("Bash", "scout", agent="s2", command="grep -rn foo src 2>/dev/null | head -5"))))
         self.assertIn("§ 1.1 Spec Layer", self.context(self.hook("PreToolUse", self.call("Read", "test", agent="t1", file_path="openspec/specs/mail/spec.md"))))
         spec_edit = self.context(self.hook("PreToolUse", self.call("Write", "implement", agent="a9", file_path="openspec/specs/mail/spec.md")))

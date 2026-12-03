@@ -16,7 +16,7 @@ Keys of the plan or decision a brainstorm run returns:
   "approval_required": false, "needs_devops": false, "needs_repro": false, "skip_review": false,
   "effort_rise_requested": false, "confidence": 0.0, "decisions_left": { "count": 0, "branches": [] },
   "stack_skills": [{ "path": "string", "read_when": "string" }],
-  "recommend_scan": [{ "sub_question": "…", "file_shortlist": [], "out_of_scope": [], "patterns": [], "doc_sources": [], "cache_refs": [], "objective": "…" }],
+  "recommend_scan": [{ "sub_question": "…", "file_shortlist": [], "out_of_scope": [], "patterns": [], "objective": "…" } | { "kind": "research", "doc_sources": [], "cache_refs": [], "objective": "…" }],   // scout form or research form; never mixed
   "binding_scope": { "files_allowed": [], "symbols_allowed": [], "files_forbidden": [], "research_complete": true },
   "user_questions": [{ "id": "…", "question": "…", "why_blocking": "…", "options": [] }],   // refs/option-explanation.md
   "candidates": [{ "id": "…", "approach": "…", "files_estimate": 0, "risk": "…", "tradeoffs": "…", "confidence": 0.0 }],

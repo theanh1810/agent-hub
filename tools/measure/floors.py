@@ -10,7 +10,7 @@ import argparse, importlib.util, os, sys
 
 RATIO = 2.733
 TRIM = {'scout': ['context-memory'], 'implement': ['gitnexus-flow'], 'reviewer': ['gitnexus-flow']}
-ROLES = ['reviewer', 'implement', 'test', 'brainstorm', 'devops', 'designer', 'scout']
+ROLES = ['reviewer', 'implement', 'test', 'brainstorm', 'devops', 'designer', 'scout', 'research']
 
 
 def subagent_view(root, core):

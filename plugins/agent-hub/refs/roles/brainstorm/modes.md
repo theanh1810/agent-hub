@@ -12,7 +12,7 @@ Scout does every search and every read of source for brainstorm (`refs/roles/bra
 
 - Its one read of source is a confirmation of a line a scout result cites: at most 5 reads of 40 lines a run, before a root cause or design decision rests on them.
 - A cited line not saying what the result claims is a scout defect: a narrower `recommend_scan[]` at `scan_round`+1, never a wider read.
-- Forbidden: Bash grep or find, a read no scout result cites, an unfiltered `route_map`, web search, Context7, external fetch. Ask scout through `recommend_scan[]` instead.
+- Forbidden: Bash grep or find, a read no scout result cites, an unfiltered `route_map`, web search, Context7, external fetch. Ask scout (repo) or `research` (outside documents) through `recommend_scan[]` instead.
 
 ## Synthesis owed
 

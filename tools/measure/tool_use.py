@@ -6,7 +6,7 @@ are grouped as mcp__<server> with the distinct tool names. Aggregates only.
 Writes only to --out."""
 import argparse, collections, glob, json, os, re, sys, time
 
-ROLES = {'brainstorm', 'scout', 'designer', 'implement', 'reviewer', 'test', 'devops'}
+ROLES = {'brainstorm', 'scout', 'designer', 'implement', 'reviewer', 'test', 'devops', 'research'}
 
 
 def role(at):

@@ -20,7 +20,7 @@ G08 A subagent sees none of this conversation, so each brief stands alone (goal,
 | L2 small | feature or bug, at most 6 files, no contract or shared-symbol change | brainstorm, implement (ends with simplify), reviewer + test in parallel | clarify (if fired), final gate |
 | L-cfg no-plan | any work inside `.claude` or the agent-hub repo | brainstorm, implement per batch, test, one reviewer pass per batch, the user | clarify, approval (structural only), batch gate |
 | L3 planned | every other project: more than 6 files, cross-system, contract/route/schema change | brainstorm (clarify, candidates, approval, plan), machine checks, plan gate, implement per wave, `implement mode=simplify`, test, one blind reviewer pass, final gate, archive | clarify, approval, plan gate, final gate |
-| L-inv | question, lookup, root-cause only | brainstorm (+ scout) | - |
+| L-inv | question, lookup, root-cause only | brainstorm (+ scout / research) | - |
 | L-ops | anything leaving the working tree | devops | the user's yes per irreversible step |
 
 G09 **L1 fast**, all five: at most 5 files · the user's message already says what to change · nothing must-ask below · no shared route, schema or contract change · the project's test command is green before the first edit (red: normal route, nothing edited). One in doubt or failing mid-edit: the normal route. Then a light check, a `pattern: fast-lane` bypass record, the adhoc record, inline closeout (`refs/lanes.md § L1 fast`).
@@ -59,5 +59,5 @@ G29 Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for b
 ## Load when
 G30 Closing a run: `refs/closeout.md`.<!-- main-only:begin -->
 G31 Context pressure or compressing output: `refs/context-policy.md` · lane choice, add-on spawns: `refs/lanes.md` · a worker `status`, a `needs_*` flag, an approval stamp, the rulings ledger: `refs/gates.md` · a red result after implement: `refs/error-loop.md` · model or effort for a spawn: `refs/effort-routing.md` · approving or checking a plan (L3): `refs/plan-lane.md` · the reply to the user: `refs/final-response.md`.
-G32 Before a spawn that researches outside sources, or a web or docs call of your own: `agent-hub cache find <words>`; its last line goes into the brief (`refs/research-cache.md`).
+G32 Before a spawn of `research`, or a web or docs call of your own: `agent-hub cache find <words>`; its last line goes into the brief (`refs/research-cache.md`).
 G33 Learning mode on, or the user asks to be taught: `refs/vendored/teach.md`, severity tags `refs/review-trail.md`; a thinking partner or "wait, what?": `store/thinking-partner/text.md`, `store/wait-what/text.md`; to be interviewed: `refs/roles/brainstorm/intake.md` (you run it, one question at a time, then pass `user_answers[]`).<!-- main-only:end -->

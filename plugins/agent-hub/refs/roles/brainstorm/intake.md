@@ -63,5 +63,5 @@
 - **Fog vs task:** a question you can state precisely now is a task though unanswerable yet; a vague one stays "unknown", not split early.
 - The map is an **index**: each decision lives in one task, the map holds one line and a link; copying makes two sources of truth.
 - A decision task fits one session (~100k tokens); one session settles one decision task, except research.
-- Task kinds: research (agent alone, through scout), prototype and Q&A (need a human), manual work (nothing to decide). On a human kind "the agent never stands in for the human's side of it".
+- Task kinds: research (agent alone, through scout for the repo or `research` for outside documents), prototype and Q&A (need a human), manual work (nothing to decide). On a human kind "the agent never stands in for the human's side of it".
 - **Builder check** before the plan goes to its gate: read it as implement would and sort its questions: already in the conversation → write them in; small → record as "my choice" for the user to inspect; only the user can answer → one message, most important first. One round only.

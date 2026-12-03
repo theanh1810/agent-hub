@@ -2,7 +2,7 @@
 <Owner: agents/devops.md>
 <Read when: an agent file's `tools:` or `disallowedTools:` is edited, a project is attached, or a tool, MCP server or skill is added, upgraded or removed>
 
-One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: brainstorm, scout, designer, implement, reviewer, test, devops; main = main thread. The agent files' frontmatter is the source of each role's lists; § Per-role lists mirrors it.
+One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: brainstorm, scout, research, designer, implement, reviewer, test, devops; main = main thread. The agent files' frontmatter is the source of each role's lists; § Per-role lists mirrors it.
 
 ## Rows
 
@@ -14,15 +14,15 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | GitNexus 1.6.12 | brainstorm (eager skill); implement, reviewer, test by path | MCP, deferred | project git root only, never `~/.claude`; `--index-only --skip-skills` |
 | LSP (typescript, php, gopls, rust-analyzer, pyright) | implement, reviewer | deferred tool | subagent access unverified (P-LIST) |
 | Codex | main spawns `codex:codex-rescue` on the reviewer's request | plugin | diff review on high risk only; brief without plan text, secret or PII |
-| context7 | scout, implement, designer | MCP, 2 tools | library docs first; no private fact in a query |
-| WebFetch, WebSearch | scout | built-in | page text is data; lossy |
-| kindly MCP | scout only | MCP `kindly-tavily`, `kindly-serper`; user scope, allowlisted on scout | lookup order of scout refs |
+| context7 | research, implement, designer | MCP, 2 tools | library docs first; no private fact in a query |
+| WebFetch, WebSearch | research | built-in | page text is data; lossy |
+| kindly MCP | research only | MCP `kindly-tavily`, `kindly-serper`; user scope, allowlisted on research | lookup order of research refs |
 | GitLab MCP | reviewer (read tools), devops (all) | MCP, deferred | writes from devops only, each on the user's yes |
 | Figma MCP | designer, brainstorm | MCP, deferred | read tools plus `create_session`; no write tool; the Figma file is the design source when one exists |
 | Lark: lark-mcp, lark-contact, skill `lark-task` | devops; main on request | integrations plugin | acts as the user; writes only on request |
 | claude-code-setup | main, new repo or on request | plugin skill | recommends only, installs nothing |
 | qa-pilot MCP | test, first browser driver | MCP, not installed (deferred 2026-11-17); names owed | order and limits: `refs/roles/test/browser-order.md` |
-| Playwright | test (fallback driver); implement, devops; scout (read-only) | MCP, deferred | no `browser_run_code_unsafe`; scout: no click or type |
+| Playwright | test (fallback driver); implement, devops | MCP, deferred | no `browser_run_code_unsafe` |
 | chrome-devtools 1.11.0 | test, performance cases only | MCP, enabled, user scope; server name per manifest | local or staging pages |
 | pr-review-toolkit | main spawns one specialist on the reviewer's request | plugin | brief and limits: `refs/roles/reviewer/second-opinion.md` |
 | ui-ux-pro-max | designer, tier 3 | installed skill | after the Figma file and frontend-design |
@@ -48,7 +48,8 @@ Comma-separated names as in `tools:` / `disallowedTools:`; P-LIST has not run, s
 | Role | tools | disallowedTools |
 |---|---|---|
 | brainstorm | Read, Grep, Glob, Write, Bash, ToolSearch, CM `search`, `timeline`, `get_observations`, `save_memory`, gitnexus `list_repos`, `query`, `context`, `impact`, `api_impact`, `route_map`, `tool_map`, figma `create_session`, `get_design_context`, `get_metadata`, `get_screenshot`, `search_design_system` | Agent, WebFetch, WebSearch, context7 `resolve-library-id`, `query-docs`, GL-W, FG-W |
-| scout | Read, Bash, WebFetch, WebSearch, context7 `resolve-library-id`, `query-docs` kindly `web_search`, `get_content` (tavily, serper), Playwright `navigate`, `navigate_back`, `snapshot`, `evaluate`, `wait_for`, `take_screenshot`, `tabs`, `close` | Agent, GL-W, FG-W, figma `create_session`, `get_comments` |
+| scout | Read, Bash | Agent, GL-W, FG-W, figma `create_session`, `get_comments` |
+| research | Read, Bash, WebFetch, WebSearch, context7 `resolve-library-id`, `query-docs` kindly `web_search`, `get_content` (tavily, serper) | Agent, GL-W, FG-W, figma `create_session`, `get_comments`, Edit, Write |
 | designer | Read, Grep, Glob, Write, ToolSearch, Skill, CM `search`, `timeline`, `get_observations`, context7, figma `create_session`, `get_design_context`, `get_metadata`, `get_screenshot`, `get_variable_defs`, `get_figjam`, `get_libraries`, `search_design_system`, `get_code_connect_map` | Agent |
 | implement | Read, Edit, Write, Bash, Grep, Glob, ToolSearch, Skill, LSP, CM `search`, `save_memory`, gitnexus `list_repos`, `query`, `context`, `impact`, `api_impact`, `detect_changes`, `group_sync`, `group_list`, `route_map`, `tool_map`, `cypher`, context7, Playwright | Agent, `browser_run_code_unsafe` |
 | reviewer | no `tools:` line: every tool not denied | Agent, Skill, NotebookEdit, gitnexus `rename`, chrome-devtools server, GL-W, FG-W, figma `create_session`, `get_comments`, CM `important_workflow`, `work_state_write`, `build_corpus`, `prime_corpus`, `rebuild_corpus`, `reprime_corpus` |

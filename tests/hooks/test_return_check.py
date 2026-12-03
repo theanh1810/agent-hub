@@ -28,6 +28,7 @@ IMPLEMENT = {"status": "completed", "task_id": "1.2", "summary": "done", "patter
                                                              "commands": [{"cmd": "pytest -q", "exit": 0, "evidence_path": ".cm-tmp/1.2/test.log"}]}}}
 SCOUT = {"status": "completed", "mode": "scan", "hits": [], "handoff": {"understanding": "", "files_touched_or_referenced": [],
                                                                          "changes_or_findings": "", "validation_done": "", "risks": [], "next_step": ""}}
+RESEARCH = {"status": "completed", "sources": [], "cache_refs": []}
 BRIEF_WITH_REFS = 'sub_question: hook cap\n"doc_sources": ["search: hook cap"], "cache_refs": ["research-cache/tool-x-hooks.md"]'
 
 
@@ -442,9 +443,9 @@ class Hook(unittest.TestCase):
             handle.write(json.dumps({"type": "user", "message": {"role": "user", "content": "ok"}, "toolUseResult": {"model": "claude-opus-4-8"}}) + "\n")
         self.assertEqual(self.stop(report("implement", "sonnet", IMPLEMENT), role="implement", transcript=transcript).returncode, 0)
 
-    def test_a_scout_that_searched_past_its_cache_refs_and_lists_none_goes_through(self):
+    def test_a_research_that_searched_past_its_cache_refs_and_lists_none_goes_through(self):
         searched = write_transcript(self.tmp / "s.jsonl", BRIEF_WITH_REFS, ["Read", "WebSearch"], model="claude-haiku-4-5")
-        res = self.stop("[scout · model: haiku]\n" + json.dumps(dict(SCOUT, cache_used=[])), agent="s1", role="scout", transcript=searched)
+        res = self.stop(report("research", "haiku", dict(RESEARCH, cache_used=[])), agent="s1", role="research", transcript=searched)
         self.assertEqual((res.returncode, res.stderr), (0, ""))
 
     def test_hooks_json_runs_it_on_agent_hub_subagents_only(self):

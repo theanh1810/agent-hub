@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 
-ROLES = ("brainstorm", "designer", "devops", "implement", "reviewer", "scout", "test")
+ROLES = ("brainstorm", "designer", "devops", "implement", "research", "reviewer", "scout", "test")
 SECTIONS = ("## Understanding", "## Files", "## Changes / Plan", "## Validation", "## Risks", "## Next Step")
 HANDOFF_KEYS = ("understanding", "files_touched_or_referenced", "changes_or_findings", "validation_done", "risks", "next_step")
 HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
