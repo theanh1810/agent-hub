@@ -19,7 +19,7 @@ User decision 48: test chooses the levels of what it adds (part b, `missing_test
 - A script runs with controlled input, then asserts output, side effect or exit code; a doc that instructs an agent is tested by the agent's behaviour; prose for readers needs no test. Asserting that a file contains an exact line proves only that the source is the source.
 - Prefer table-driven cases with hand-written literal expectations: each row independent, expectation never derived from the code under test.
 - Bind to the AC, never to implementation: no assertion on internal calls or mocks.
-- A function or component covers five groups: happy path; empty input (string, array, null); boundary (smallest, largest, one, many, 0, negative, over max); error path and bad input (wrong type, network drop, timeout); concurrency, wrong order, missing precondition.
+- A function or component covers five groups: happy path; empty input (string, array, null); boundary (smallest, largest, one, many, 0, negative, over max); error path and bad input (wrong type, network drop, timeout); concurrency, wrong order, missing precondition. Each case is named by its `kind` (cases.md § Kinds).
 
 ## Coverage mapping
 

@@ -1,0 +1,6 @@
+# Machine record of the change, English. `agent-hub check plan-render` compares `tasks:` with the blocks of plan.vi.md.
+tasks:
+  - id: "1.1"                    # same id as tasks.md
+    files: [{{path one}}, {{path two}}]   # = tasks.md Files: = the file bullets under each task block of plan.vi.md
+    covers: [{{scenario name}}]  # = tasks.md Covers: ([] when none)
+    test: [{{unit|integration|contract|e2e|security|script}}]

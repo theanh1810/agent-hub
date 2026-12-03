@@ -29,7 +29,7 @@ Step 1 is the independent run on the build that passed review; it does not repla
 
 A step that does not apply is `n/a` in `steps`, never `pass`.
 
-Also report `layers: {unit, integration, contract, e2e, security, script}`, each `pass|fail|not_run|n/a`: any red case → `fail`; a case that did not run and none red → `not_run`; `n/a` only when no case in scope carries the layer; otherwise `pass`.
+Also report `layers: {unit, integration, contract, e2e, security, script}`, each `pass|fail|not_run|n/a`: any red case → `fail`; a case that did not run and none red → `not_run`; `n/a` only when no case in scope carries the layer; otherwise `pass`. Also `by_kind`: each case once under its `kind`, waiver lines under `waived`.
 
 ## Step 1 and the database
 

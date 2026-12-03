@@ -1,6 +1,6 @@
 # Findings taxonomy — the criteria
 <Owner: agents/reviewer.md § Findings taxonomy>
-<Read when: Workflow step 3, filing or dismissing a finding in any category>
+<Read when: Workflow step 3, only for the `## <category>` section of a finding that needs its criteria or exclusions>
 
 ---
 

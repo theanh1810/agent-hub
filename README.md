@@ -1,6 +1,6 @@
 # agentHub
 
-A multi-agent workflow for Claude Code. The main thread routes each request by a lane table to seven specialist agents: brainstorm, scout, designer, implement, reviewer, test and devops. A short core of four principles governs every lane. Larger changes are planned as OpenSpec change folders written by brainstorm, with a detailed Vietnamese plan document, and checked by machine before any code is written. A run ends with one reviewer pass.
+A multi-agent workflow for Claude Code. The main thread routes each request by a lane table to eight specialist agents: brainstorm, scout, research, designer, implement, reviewer, test and devops. A short core of four principles governs every lane. Larger changes are planned as OpenSpec change folders written by brainstorm, with a detailed Vietnamese plan document, and checked by machine before any code is written. A run ends with one reviewer pass.
 
 ## Install
 

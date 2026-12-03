@@ -49,6 +49,16 @@ Main thread surfaces these with `AskUserQuestion`; it neither picks one nor re-s
 | "A different signature resets the count" | The round counts as 1; only the user's reset zeroes it |
 | "Route the red test straight to implement" | Record, error-batch, then implement |
 
+## Review-area cap
+
+A second cap, per area, beside the plan's cap of 2 loops in `## The cap`; one noisy area never stops unrelated ones.
+
+- Counter: `review_areas.<area>.orange_rounds` in `{plan_dir}/errors.yaml`, beside `meta:` and not inside it. Main thread adds 1 for an area after each review round that leaves an orange finding on it, and sets nothing for an area with none.
+- Area key: the first file path the finding cites, unless the reviewer tags the finding with an `area`; that tag wins.
+- At `orange_rounds` 3 with the area still holding an orange finding, main thread stops patching it and asks with `AskUserQuestion`, in the reply language (`rules/core.md § Language`: the text of `user_questions[]` is in the reply language), this question: "Area `<area>` went through 3 review rounds and still has orange findings: `<finding ids>`. Keep (one more fix round) or drop (record as debt and close the area)?" Options: `Keep` / `Drop`.
+- `Keep`: one more fix round for that area. `Drop`: main thread appends the area's findings to that round's `deferred_errors[]` in `errors.yaml`, the list the script fills for minor entries and `refs/gates.md` moves to `docs/deferred-backlog.md` after approval, and the area closes.
+- Order against the plan cap: the area cap counts orange rounds only and fires first when an area reaches 3 orange rounds. A `Keep` fix round is a normal fix round of the same loop and opens no new plan loop. If both caps fire in one round, main thread asks one question that names both.
+
 ## Additions from other packs
 
 The round cap of `## The cap` in this file wins over the number in the block below.

@@ -19,6 +19,9 @@ Bản vẽ: {{diagrams/1-<slug>.html — luồng trước và sau thay đổi, m
 
 - {{đường dẫn file}}
 
+Covers: {{tên kịch bản, cách nhau dấu phẩy; "none" khi task không có hành vi}}
+Test: {{loại test, cách nhau dấu phẩy: unit, integration, contract, e2e, security, script}}
+
 #### Cách kiểm thử
 
 {{Kiểm thử ở tầng nào, chạy lệnh gì, kỳ vọng gì.}}

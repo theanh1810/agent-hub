@@ -25,7 +25,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 
 | Path | Who | Lifetime |
 |---|---|---|
-| `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; implement ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
+| `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; main thread ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
 | `{plan_dir}/approval.md` | main thread (`agent-hub stamp plan`) | with the change; the scope stamp and the user's words |
 | `{plan_dir}/design.yaml` | brainstorm | machine record (`agents/brainstorm.md` § Artifact layout), moved here from `docs/brainstorm/{slug}.yaml` when `plan-write` assigns the id. Living |
 | `{plan_dir}/diagrams/<n>-<slug>.html` | brainstorm; implement at closeout | one flow drawing (`refs/diagram.md`), rewritten in place, never copied; `openspec archive` moves it with the folder |
@@ -60,7 +60,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `docs/thresholds.yaml` | implement | the project copy of the master: written at closeout when absent, each approved group stamped (`refs/thresholds.md`); with the workspace, edited in place |
 | `.cm-tmp/{task_id}/` | any | **ephemeral**: deleted when the task closes, swept by the `after_approve` spawn |
 | `~/.claude-backups/{plan_id}/{task_id}/` | any | **global, outside every workspace root**; the pre-edit copy and the review packet's no-git base, deleted by the `after_approve` spawn (L1: at its closeout); a fix round's copies of its `fix_list[].files[]` are `~/.claude-backups/{plan_id}/fix-r{round}/` |
-| `<Claude config dir>/research-cache/` | scout (`pending/<slug>.md` only); main thread, via `agent-hub cache promote` | **global, outside every workspace root**; living: an entry stays until it is archived (`refs/research-cache.md`) |
+| `<Claude config dir>/research-cache/` | research (`pending/<slug>.md` only); main thread, via `agent-hub cache promote` | **global, outside every workspace root**; living: an entry stays until it is archived (`refs/research-cache.md`) |
 
 Anything outside this table is not created unless the user named it. A decision record is 1-3 sentences and exists only when the decision is hard to reverse, surprising without its context, and a real trade-off. Template and numbering: `refs/rule-authoring.md` § ADRs.
 
@@ -106,3 +106,13 @@ This is the one cited exception to the must-ask on deleting data (`rules/core.md
 ## Reviewer is the last net
 
 Every review scans three signals, finding `artifact_litter`, 🟠: a new file outside § Where writing is allowed · an image, log or dump at a **sub-repo root**, at `{workspace_root}` (§ Where the workspace root is), or under `docs/changes/**` or `openspec/changes/**` · a filename containing `$`, `{`, `}`, or shaped `test-N` / `screenshot-N`.
+
+## The four zones
+
+| Zone | Where | Who writes | Hand-editable |
+|---|---|---|---|
+| rules | `rules/`, `refs/`, `agents/`, `skills/` | maintainers, through a reviewed change | yes, then `agent-hub check ruleset` |
+| knowledge | claude-mem, `store/`, the project memory file | agents at closeout (`skills/context-memory/SKILL.md`) | the memory file yes; claude-mem and `store/` no |
+| state | `{plan_dir}`, `docs/changes/`, `docs/reviews/`, `.cm-tmp/` | brainstorm, implement, reviewer, test, main thread | no: machine records stay byte-exact; the plan's `plan.vi.md` only through brainstorm |
+| outputs | code, `docs/` reports, diagrams, release builds | implement and devops; reviewer and test write only their review files | code and reports yes; builds no |
+

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cache_index.py <SubagentStart|PreToolUse>: put the research cache index in front of an agent before it searches.
 
-SubagentStart: for agent-hub:scout and agent-hub:brainstorm, every spawn.
+SubagentStart: for agent-hub:research and agent-hub:brainstorm, every spawn.
 PreToolUse (web and docs tools): for every other caller, the main thread included, once per spawn.
 Advisory only. Always exits 0: any failure, a missing cache directory or an empty index ends with no output.
 """
@@ -14,7 +14,7 @@ if sys.version_info < (3, 11):  # the doctor hook reports it; stay silent here
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-AT_START = ("scout", "brainstorm")   # these get the index when they start, before any call
+AT_START = ("research", "brainstorm")   # these get the index when they start, before any call
 
 
 def load_cache_module(_common):
@@ -40,7 +40,7 @@ def main(argv):
     root = cache.cache_dir()
     if not cache.is_real_dir(root):
         return
-    text = cache.serve_text(root, cache.today(), event == "SubagentStart" and role == "scout")
+    text = cache.serve_text(root, cache.today(), event == "SubagentStart" and role == "research")
     if not text:
         return
     if event == "PreToolUse":

@@ -12,7 +12,9 @@ Checks: (1) every task has Files, Covers, Done when, Test, no task id appears tw
 specs; (3) task ids of tasks.md and plan.vi.md are the same set, each once in plan.vi.md; (4) approval.md holds a stamp that matches the folder now (absent or stale: pending before the gate, a failure with --stamped);
 (5) every task block of plan.vi.md holds the data-and-screens section heading (DATA_HEADING) on a line of its own.
 The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it.
-It is computed only when check 1 passes: a duplicated id would otherwise hide a task's Files from it."""
+It is computed only when check 1 passes: a duplicated id would otherwise hide a task's Files from it.
+Beyond the checks: a `WARN` line (exit code unchanged) for a task whose Files holds more than 2 paths or more than one language;
+an optional `kinds: n/a <kind>[,<kind>...] — <reason>` line is validated under check 1 and stays out of the stamp."""
 import argparse
 import hashlib
 import re
@@ -34,6 +36,10 @@ KEY_LINE = re.compile(r'^\s+(Files|Covers|Done when|Test):[ \t]*(.*?)\s*$')
 SCENARIO = re.compile(r'^#### Scenario:\s*(.+?)\s*$', re.M)
 BLOCK = re.compile(r'^### (\d+\.\d+)\b.*$', re.M)
 STAMP_LINE = re.compile(r'^stamp:\s*([0-9a-f]{12})\s*$', re.M)
+KINDS_LINE = re.compile(r'^\s+kinds:[ \t]*(.*?)\s*$')   # optional `kinds: n/a <kind>[,<kind>...] — <reason>`; never in KEYS or the stamp
+KINDS = "happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency|migration"   # = cases.md § Kinds
+MAX_FILES = 2
+LANGUAGES = {'.ts': 'ts', '.tsx': 'ts', '.js': 'ts', '.jsx': 'ts', '.mjs': 'ts', '.py': 'py', '.rs': 'rs', '.sh': 'sh', '.md': 'md'}
 
 
 def id_key(tid):
@@ -63,7 +69,58 @@ def scan_tasks(text):
         k = KEY_LINE.match(line)
         if k and current is not None:
             current[k.group(1)] = k.group(2)
+        n = KINDS_LINE.match(line)
+        if n and current is not None:
+            current['kinds'] = n.group(1)
     return tasks, problems
+
+
+def kinds_problem(tid, value):
+    """-> the problem with a task's `kinds:` value, or '' when it reads `n/a <known kind>[,<kind>...] — <reason>`"""
+    head, sep, reason = value.partition('—')
+    if not head.strip().startswith('n/a'):
+        return f'{tid} kinds: must start with `n/a`'
+    names = csv(head.strip()[3:])
+    unknown = [k for k in names if k not in KINDS.split('|')]
+    if unknown:
+        return f'{tid} kinds: unknown kind {", ".join(unknown)}'
+    if not names or not sep or not reason.strip():
+        return f'{tid} kinds: expected `n/a <kind>[,<kind>...] — <reason>`'
+    return ''
+
+
+def shebang_language(path):
+    """-> 'py' or 'sh' from the first line of an extensionless file that exists under cwd, else None"""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            first = fh.readline()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not first.startswith('#!'):
+        return None
+    if 'python' in first:
+        return 'py'
+    if re.search(r'\b(?:ba|z)?sh\b', first):
+        return 'sh'
+    return None
+
+
+def size_warnings(tasks):
+    """-> a WARN text for each task whose Files line holds more than MAX_FILES paths or more than one language"""
+    out = []
+    for tid in sorted(tasks, key=id_key):
+        paths = csv(tasks[tid].get('Files', ''))
+        langs = set()
+        for p in paths:
+            ext = Path(p).suffix.lower()
+            lang = shebang_language(p) if not ext else LANGUAGES.get(ext)
+            if lang:
+                langs.add(lang)
+        if len(paths) > MAX_FILES:
+            out.append(f'WARN {tid} Files has {len(paths)} paths (max {MAX_FILES}): split the task')
+        if len(langs) > 1:
+            out.append(f'WARN {tid} Files mixes languages {sorted(langs)}: split the task')
+    return out
 
 
 def parse_tasks(text):
@@ -119,6 +176,7 @@ def run_checks(folder, stamped=False):
     vi, vi_dups = scan_blocks((folder / P.PLAN_VI).read_text(encoding='utf-8')) if (folder / P.PLAN_VI).is_file() else ({}, [])
     out = []
     gaps = problems + [f'{t} lacks {k}' for t in sorted(tasks, key=id_key) for k in KEYS if not tasks[t].get(k)]
+    gaps += [p for t in sorted(tasks, key=id_key) if 'kinds' in tasks[t] for p in [kinds_problem(t, tasks[t]['kinds'])] if p]
     check1 = bool(tasks) and not gaps
     out.append((1, check1, '; '.join(gaps) or ('no task found in tasks.md' if not tasks else 'ok')))
     known = scenarios(folder)
@@ -193,6 +251,8 @@ def main(argv):
         print(f'plan-check: wrote {folder / P.APPROVAL}')
         return 0
     results = run_checks(folder, stamped=a.stamped)
+    for warning in size_warnings(parse_tasks((folder / P.TASKS).read_text(encoding='utf-8'))):
+        print(warning)
     for n, ok, detail in results:
         print(f"{'PENDING' if ok is None else 'PASS' if ok else 'FAIL'} {n} {detail}")
     passed = sum(ok is True for _, ok, _ in results)

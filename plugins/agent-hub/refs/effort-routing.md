@@ -4,7 +4,7 @@
 
 ---
 
-Seven agent files exist, one per role, and no variant of any. Main thread passes `effort` (and `model` where § Per-spawn override says so) on the `Agent` call; the effort reaches the request as `output_config.effort`, the model comes from the agent's frontmatter unless the call overrides it (probe P-EFF, 2026-11-16).
+Ten agent files exist, one per role, and no variant of any. Main thread passes `effort` (and `model` where § Per-spawn override says so) on the `Agent` call; the effort reaches the request as `output_config.effort`, the model comes from the agent's frontmatter unless the call overrides it (probe P-EFF, 2026-11-16).
 
 ## Model per agent
 
@@ -13,12 +13,15 @@ The one table of the ruleset that states a model; each agent file's frontmatter 
 | Agent | Model |
 |---|---|
 | brainstorm | opus |
-| scout | sonnet |
+| scout | haiku |
+| research | haiku |
 | designer | sonnet |
 | implement | sonnet |
 | reviewer | opus |
 | test | sonnet |
 | devops | opus |
+| astra-run | haiku |
+| astra-write | haiku |
 
 `devops` is opus and is never lowered, except the closed allowlist of § Simple devops.
 
@@ -55,7 +58,8 @@ Tier = the work tier L0-L4 of the request. The default is the effort a spawn car
 | Agent | Default effort | Raised to, when |
 |---|---|---|
 | brainstorm | high | max at tier L4, or on `effort_rise_requested` |
-| scout | low | never |
+| scout | medium | never |
+| research | low | never |
 | designer | medium | never |
 | implement | medium | high at tier L3 or above, or in a fix round |
 | reviewer | high | never |
@@ -64,9 +68,8 @@ Tier = the work tier L0-L4 of the request. The default is the effort a spawn car
 
 ## Per-spawn override
 
-- `implement` at tier L4: `model: opus`; every other tier runs the frontmatter model.
 - `devops` on a simple step: `model: sonnet`, `effort: low` (§ Simple devops).
-- No other spawn overrides `model`.
+- No other spawn overrides `model`. `research` has none either: the astra proxy routes only `claude-haiku-*` by effort, so `research` stays haiku at effort `low` (the effort that selects the external research route; the proxy route `gemini-low` is disabled, `enabled:false` with the model TBD, in the astra-proxy `routes.json` until someone enables it, so today `research` at low runs as plain Claude haiku), and a spawn of any other haiku agent at effort `low` is a routing error. Where the session is not proxied (a plain Claude session), `research` and `astra-write` mode `explain` run as Claude haiku: the same work, a different model.
 
 ## Simple devops
 

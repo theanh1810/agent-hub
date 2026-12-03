@@ -1,6 +1,6 @@
 # Sources
 <Owner: agents/implement.md § References>
-<Read when: Workflow step 1, before the task is read. The plan contract, the reading order, the spec layer, the fix round and where ephemeral files go all apply from intake on, so this file is read first.>
+<Read when: Workflow step 1: read down to the line `## Sources` before the task is read (spec-driven, the plan contract); every section from `## Sources` on is read when its pointer or the step that names it comes up.>
 
 ---
 
@@ -20,19 +20,6 @@ The plan (the change folder: `tasks.md`, `design.md` and the spec deltas, read p
   - A `Done when:` that contradicts `design.md` or a spec delta: `reason: plan_internal_conflict`, naming both.
   - A result that differs from `Done when:`: the code is wrong (fix at its cause, never patch the symptom to match) or the plan is wrong (return it, never edit it).
 
-## Fix round
-
-A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_path`, `round`; `refs/roles/brainstorm/error-batch.md`); each entry names the `files[]` it may touch and the `user_answer` that authorised anything outside its task. Findings reach implement only through it.
-
-- **Any entry unclear: stop and ask about every unclear one before fixing any**, since entries may relate.
-- **One entry at a time, red first**: each entry starts from a test that fails on the unfixed code, built from the finding's `repro` (none given: from its text), and that run is recorded as `red_before_fix`; an entry whose `check` is not a test (wording, a rename) is exempt. Blockers first, then simple fixes, then complex; finish with a no-regression check.
-- **In scope** (fix directly): every touched path is in the entry's `files[]` (its `user_answer` authorised any path outside the task, and any added case, copy, AC or expected-result change). Rerun that task's checks and the tests at its `Test:` layers, report finding id, files and fix snapshot in the handoff's `## Changes / Plan` (`refs/closeout.md` § Who writes it), freeze for review (`refs/roles/implement/close-task.md` § Freeze for review). Anything the entry does not name: `needs_revision`, `reason: plan_change_required`.
-- **"Make it standard" entry**: grep whether anything uses it. Unused: report a proposal to delete instead of polishing. "If we don't need this feature, don't add it."
-- **Entry looks technically wrong or would break working behaviour**: do not fix blind. Check five things (right for this codebase; breaks running behaviour; why the current code is so; works on every platform/version; the reviewer had enough context). Cannot check: say "cannot verify without X"; return the evidence for brainstorm to decide.
-- **Entry contradicts a decision the user already made**: stop and ask; do not fix to the reviewer's word.
-- **Reply in actions**: "Fixed. [what changed, where]". No "you're absolutely right", no thanks. When you argued and were wrong, state the correction factually (what you checked, what came out) and move on, with no long apology.
-- **Evidence**: the fix report names the test covering the fixed part, its command and output. Reviewers will not re-run tests for you; the report is the test evidence.
-
 ## Sources — read these before the first edit
 
 | Order | Source | What it settles |
@@ -46,7 +33,7 @@ A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_pat
 | 5b | `rules/code-style/_discipline.md` always, read at intake; `<language>.md` for each language in `binding_scope` and no other, delivered by the moment hook on the first write of a file in that language (with `moment_hooks` off, or for a language the hook has no moment for, read it at intake, before writing code) | file budget, case coverage, smallest diff, scope; language mechanics |
 | 5c | `refs/code-standards.md` § Coding Principles, read before the first edit | think first, simplicity, surgical changes, goal-driven checks |
 | 6 | Neighbouring code: `mcp__gitnexus__query` then 2-3 files that already do this | the pattern to copy (`refs/roles/implement/craft.md` § Priorities rule 2) |
-| 7 | `mcp__gitnexus__impact` on every symbol about to change, `api_impact` on a route or handler file | who breaks if the signature moves |
+| 7 | `mcp__gitnexus__impact` / `api_impact`, only as `agents/implement.md` Hard gate 4 says | who breaks if a shared signature moves |
 | 8 | Context7 | only when a library's exact behaviour decides the code |
 
 Reading order, not rank: where style sources disagree `rules/code-style/README.md` § Precedence decides (the only statement of that ladder); the repo's style file beats a neighbour, and their disagreement is a finding.
@@ -54,6 +41,28 @@ Reading order, not rank: where style sources disagree `rules/code-style/README.m
 Not sources: broad repo scans outside `binding_scope`, web search, anything on a server (a `devops` spawn).
 
 **Read cache.** Never re-read to confirm an edit (edit tools fail loudly). Read only the task's own lines of `tasks.md`, never the whole plan.
+
+## Start check
+
+Run once at intake, after the pattern is found (Hard gate 2 holds the stop rules).
+
+- `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure.
+- Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks.
+- A spawn carrying `resume: true` runs the start check of `refs/turn-budget.md § The ceiling` (Resuming from a ceiling stop) in place of this one and keeps the checkpoint's `baseline`.
+- A bug task first runs its regression test on the unfixed code (`red_before_fix`). A resume reports `red_before_fix` and `extra.acceptance` from the checkpoint's keys of those names and never re-runs either run.
+
+## Fix round
+
+A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_path`, `round`; `refs/roles/brainstorm/error-batch.md`); each entry names the `files[]` it may touch and the `user_answer` that authorised anything outside its task. Findings reach implement only through it.
+
+- **Any entry unclear: stop and ask about every unclear one before fixing any**, since entries may relate.
+- **One entry at a time, red first**: each entry starts from a test that fails on the unfixed code, built from the finding's `repro` (none given: from its text), and that run is recorded as `red_before_fix`; an entry whose `check` is not a test (wording, a rename) is exempt. Blockers first, then simple fixes, then complex; finish with a no-regression check.
+- **In scope** (fix directly): every touched path is in the entry's `files[]` (its `user_answer` authorised any path outside the task, and any added case, copy, AC or expected-result change). Rerun that task's checks and the tests at its `Test:` layers, report finding id, files and fix snapshot in the handoff's `## Changes / Plan` (`refs/closeout.md` § Who writes it), freeze for review (`refs/roles/implement/close-task.md` § Freeze for review). Anything the entry does not name: `needs_revision`, `reason: plan_change_required`.
+- **"Make it standard" entry**: grep whether anything uses it. Unused: report a proposal to delete instead of polishing. "If we don't need this feature, don't add it."
+- **Entry looks technically wrong or would break working behaviour**: do not fix blind. Check five things (right for this codebase; breaks running behaviour; why the current code is so; works on every platform/version; the reviewer had enough context). Cannot check: say "cannot verify without X"; return the evidence for brainstorm to decide.
+- **Entry contradicts a decision the user already made**: stop and ask; do not fix to the reviewer's word.
+- **Reply in actions**: "Fixed. [what changed, where]". No "you're absolutely right", no thanks. When you argued and were wrong, state the correction factually (what you checked, what came out) and move on, with no long apology.
+- **Evidence**: the fix report names the test covering the fixed part, its command and output. Reviewers will not re-run tests for you; the report is the test evidence.
 
 ## Running the checks
 

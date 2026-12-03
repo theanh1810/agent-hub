@@ -31,7 +31,7 @@ At bootstrap (recall), at closeout (save a durable outcome), and whenever a fact
 1. Useful in a different repo a month from now? claude-mem. Only here: the project memory file.
 2. Cannot finish "this is still true after the plan is archived"? It is not memory; it is a task outcome in the change folder.
 3. Task outcome: the change folder (`tasks.md`, `reviews/`). Test evidence: `{plan_dir}/evidence/` (only when images must outlive the run). Both die with the plan.
-4. A lesson that helps only one role do its job (a mistake it repeats, a check that caught an error, a search order that worked): that agent's memory. User and architecture decisions stay in claude-mem or the project memory file; one project's facts in the project memory file; tool and environment traps in skill `## Gotchas`; a lesson several roles need in claude-mem. The never-store list below applies to agent memory.
+4. A lesson that helps only one role do its job (a mistake it repeats, a check that caught an error, a search order that worked): claude-mem, titled with the role name (agents no longer carry a private memory directory). User and architecture decisions stay in claude-mem or the project memory file; one project's facts in the project memory file; tool and environment traps in skill `## Gotchas`. The never-store list below applies to it.
 5. What an outside source says (docs, a paper, a vendor page), with its URL and the day it was checked: the research cache (`refs/research-cache.md`), never claude-mem or a memory file; a memory may name the entry by its file.
 
 ## Project memory file
@@ -66,7 +66,7 @@ Copy the skeleton from `${CLAUDE_PLUGIN_ROOT}/templates/memory/PROJECT-MEM-templ
 
 Decision notes are a ledger: every claim carries a date, a claim about code carries commit and repo, and "currently" or "now" never appears without one. Operational notes describe the present and are updated in place.
 
-**Agent memory.** At most one agent-memory write per run, at closeout, from a verified lesson: read the agent's `MEMORY.md`, edit the line with the same meaning or append one short dated line, and merge entries near 200 lines or 25KB. Language: new project memory entries and agent memory are written in English, the user's words verbatim in quotes with the date; an old entry is translated when edited; the main session's auto memory follows the reply language.
+**Role lessons.** At most one per run, at closeout, from a verified lesson: search claude-mem for the same lesson first and update it instead of adding a duplicate. Language: new project memory entries and agent memory are written in English, the user's words verbatim in quotes with the date; an old entry is translated when edited; the main session's auto memory follows the reply language.
 
 ## Keeping notes alive
 

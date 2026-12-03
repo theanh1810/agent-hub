@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""return-check.py <file> [--agent <role>] [--cwd <dir>]: check a saved agent return against its shape (agent-hub return-check).
+"""return-check.py <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]: check a saved agent return against its shape (agent-hub return-check).
 
 The shape is `rules/core.md § Handoff contract`: line 1 the header, six `##` sections in order, then one fenced
 `json` block holding the agent's Output object; scout returns the header and the raw object. The status values
@@ -11,6 +11,10 @@ A check that needs a file never blocks on a path it cannot find: a relative path
 subagent's shell resets to the session cwd while its work may sit in another repo, so a relative path that is not
 there is unverifiable and passes; an absolute path is always checked.
 
+With `--tasks` and `--task`, the kinds the task's `kinds:` line marks n/a pass the by_kind check without a waiver and
+print as `by_kind_na`. An implement return with status in_progress and reason soft_ceiling or hard_ceiling is flagged
+when `extra.test_results` is non-null: a ceiling stop runs no gate, so it reports null.
+
 Exit codes: 0 no problem · 1 problems (one per line, then a count line) · 2 usage error, unreadable file or an internal error.
 """
 import json
@@ -19,13 +23,14 @@ import re
 import subprocess
 import sys
 
-ROLES = ("brainstorm", "designer", "devops", "implement", "reviewer", "scout", "test")
+ROLES = ("brainstorm", "designer", "devops", "implement", "research", "reviewer", "scout", "test")
 SECTIONS = ("## Understanding", "## Files", "## Changes / Plan", "## Validation", "## Risks", "## Next Step")
 HANDOFF_KEYS = ("understanding", "files_touched_or_referenced", "changes_or_findings", "validation_done", "risks", "next_step")
 HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
 JSON_OPEN = re.compile(r"(?i)```jsonc?[ \t]*\r?")   # the fence lines scripts/ledger-record.py reads
 FENCE_CLOSE = re.compile(r"```[ \t]*\r?")
 FAMILY = re.compile(r"haiku|sonnet|opus")
+KINDS = "happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency|migration"   # = cases.md § Kinds
 VERDICTS = ("pass", "needs_changes", "blocking")
 
 
@@ -127,7 +132,46 @@ def run_folder(task_id, cwd):
     return real if os.path.dirname(real) == parent and os.path.isdir(real) else None
 
 
-def role_problems(role, obj, cwd):
+def na_kinds(tasks_path, task_id):
+    """The kinds a task's `kinds: n/a <kind>[,<kind>...] — <reason>` line lists, [] when the file, the task or the line is missing."""
+    try:
+        with open(tasks_path, encoding="utf-8") as handle:
+            lines = handle.read().split("\n")
+    except OSError:
+        return []
+    start = next((i for i, ln in enumerate(lines) if re.match(r"- \[.\] %s(?:\s|$)" % re.escape(task_id), ln)), None)
+    if start is None:
+        return []
+    for ln in lines[start + 1:]:
+        if ln.strip() and not ln[0].isspace():
+            break
+        found = re.match(r"\s+kinds:[ \t]*n/a(.*)$", ln)
+        if found:
+            kinds, sep, _ = found.group(1).partition("—")
+            if not sep:
+                return []
+            return [k for k in re.split(r"[\s,]+", kinds) if k in KINDS.split("|")]
+    return []
+
+
+def by_kind_problems(by_kind, na=()):
+    """`by_kind` holds every kind with integer pass/fail/skip/waived; a kind with no case run needs waived > 0, or a `kinds: n/a` line (`na`)."""
+    if not isinstance(by_kind, dict):
+        return ["`by_kind` must list every kind of cases.md § Kinds with `pass`, `fail`, `skip`, `waived`"]
+    out = []
+    for k in KINDS.split("|"):
+        if k in na:
+            continue
+        v = by_kind.get(k)
+        n = [v.get(f) for f in ("pass", "fail", "skip", "waived")] if isinstance(v, dict) else None
+        if not n or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in n):
+            out.append("`by_kind.%s` must hold integer `pass`, `fail`, `skip`, `waived`" % k)
+        elif sum(n[:3]) == 0 and n[3] == 0:
+            out.append("`by_kind.%s` has no case and no waiver: write the case or the waiver with its reason" % k)
+    return out
+
+
+def role_problems(role, obj, cwd, na=()):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
@@ -154,6 +198,8 @@ def role_problems(role, obj, cwd):
     if role == "test":
         if obj.get("gate") not in ("GREEN", "RED"):
             out.append("`gate` must be `GREEN` or `RED`")
+        else:
+            out += by_kind_problems(obj.get("by_kind"), na)
         commands = obj.get("commands")
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) and c.get("evidence_path") for c in commands):
             out.append("`commands[]` must list each command with `cmd`, integer `exit` and `evidence_path`")
@@ -176,7 +222,7 @@ def role_problems(role, obj, cwd):
     return out
 
 
-def problems(text, role, cwd=None, model=None, root=None):
+def problems(text, role, cwd=None, model=None, root=None, na=()):
     """Every way `text` departs from the return shape of `role`; [] when it conforms."""
     file_model, statuses = agent_facts(role, root)
     lines = text.strip("\n").split("\n")
@@ -213,14 +259,25 @@ def problems(text, role, cwd=None, model=None, root=None):
     if statuses and obj.get("status") not in statuses:
         out.append("`status` must be one of: %s" % ", ".join(statuses))
     if obj.get("status") == "completed":
-        out += role_problems(role, obj, cwd)
+        plan_id, task_id = obj.get("plan_id"), obj.get("task_id")
+        if role == "test" and not na and cwd and isinstance(plan_id, str) and isinstance(task_id, str) \
+                and plan_id and not re.search(r"[/\\]|\.\.", plan_id):   # the hook passes no `na`: read the task's own `kinds: n/a` line
+            na = na_kinds(os.path.join(cwd, "openspec", "changes", plan_id, "tasks.md"), task_id)
+        out += role_problems(role, obj, cwd, na)
+    extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
+    if role == "implement" and obj.get("status") == "in_progress" and obj.get("reason") in ("soft_ceiling", "hard_ceiling") and extra.get("test_results") not in (None, {}):
+        out.append("ceiling stop runs no gate: set extra.test_results to null; main thread re-runs the gates")
     return out
 
 
 def run(argv):
-    args, role, cwd = [], None, None
+    args, role, cwd, flags = [], None, None, {}
     i = 0
     while i < len(argv):
+        if argv[i] in ("--tasks", "--task") and i + 1 < len(argv):
+            flags[argv[i]] = argv[i + 1]
+            i += 2
+            continue
         if argv[i] in ("--agent", "--cwd") and i + 1 < len(argv):
             role, cwd = (argv[i + 1], cwd) if argv[i] == "--agent" else (role, argv[i + 1])
             i += 2
@@ -228,7 +285,7 @@ def run(argv):
         args.append(argv[i])
         i += 1
     if len(args) != 1 or args[0] in ("-h", "--help"):
-        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>]", file=sys.stdout if args else sys.stderr)
+        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]", file=sys.stdout if args else sys.stderr)
         return 0 if args else 2
     try:
         with open(args[0], encoding="utf-8") as handle:
@@ -242,9 +299,12 @@ def run(argv):
     if role not in ROLES:
         print("agent-hub return-check: no agent named on line 1; pass --agent <%s>" % " | ".join(ROLES), file=sys.stderr)
         return 2
-    found = problems(text, role, cwd or os.getcwd())
+    na = na_kinds(flags["--tasks"], flags["--task"]) if "--tasks" in flags and "--task" in flags else []
+    found = problems(text, role, cwd or os.getcwd(), na=na)
     for line in found:
         print("- " + line)
+    if na:
+        print("by_kind_na: %s" % json.dumps(na))
     print("return-check: %s: %d problems" % (role, len(found)))
     return 1 if found else 0
 

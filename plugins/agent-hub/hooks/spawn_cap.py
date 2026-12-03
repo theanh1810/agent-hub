@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""spawn_cap.py (PreToolUse on Agent): cap on subagents in flight per session, so parallel agents cannot overflow RAM.
+
+In flight = subagent transcripts of the session written in the last ACTIVE_S seconds (`<session>/subagents/agent-*.jsonl`
+beside the main transcript), plus spawns this hook let through in the last PENDING_S seconds whose transcript does not
+exist yet (marker files in the hooks state directory). Nothing needs a stop event, so a missed stop never locks the session.
+The cap is AGENT_HUB_SPAWN_CAP (default 2, below 1 or unparsable = default). A spawn over the cap is denied with a message;
+any fault, and AGENT_HUB_BLOCKS=0, allow the call.
+"""
+import glob
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _state  # noqa: E402
+
+DEFAULT_CAP = 2
+ACTIVE_S = 120
+PENDING_S = 30
+PRUNE_S = 600
+
+
+def cap():
+    try:
+        value = int(os.environ.get("AGENT_HUB_SPAWN_CAP", ""))
+    except ValueError:
+        return DEFAULT_CAP
+    return value if value >= 1 else DEFAULT_CAP
+
+
+def birth(info):
+    return getattr(info, "st_birthtime", info.st_mtime)
+
+
+def active_transcripts(payload, now):
+    """(count written to within ACTIVE_S, count also created within PENDING_S) of this session's subagent transcripts."""
+    path = payload.get("transcript_path")
+    if not isinstance(path, str) or not path.endswith(".jsonl"):
+        return 0, 0
+    active = fresh = 0
+    for name in glob.glob(glob.escape(path[:-len(".jsonl")]) + "/subagents/agent-*.jsonl"):
+        try:
+            info = os.stat(name)
+        except OSError:
+            continue
+        if now - info.st_mtime <= ACTIVE_S:
+            active += 1
+            if now - birth(info) <= PENDING_S:
+                fresh += 1
+    return active, fresh
+
+
+def main():
+    try:
+        payload = json.loads(sys.stdin.read() or "null")
+        if not isinstance(payload, dict) or payload.get("tool_name") != "Agent" or _state.blocks_off():
+            return
+        session = payload.get("session_id")
+        if not isinstance(session, str) or not _state.SAFE_ID.fullmatch(session):
+            return
+        directory, now, limit = _state.state_dir(), time.time(), cap()
+        mine = os.path.join(directory, "spawncap-%s-%d-%d" % (session, time.time_ns(), os.getpid()))
+        os.close(os.open(mine, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600))
+        pending = 0
+        for name in os.listdir(directory):
+            if not name.startswith("spawncap-"):
+                continue
+            path = os.path.join(directory, name)
+            try:
+                age = now - os.stat(path).st_mtime
+                if age > PRUNE_S:
+                    os.unlink(path)
+                elif name.startswith("spawncap-%s-" % session) and path != mine and age <= PENDING_S:
+                    pending += 1
+            except OSError:
+                continue
+        active, fresh = active_transcripts(payload, now)
+        if active + max(0, pending - fresh) + 1 > limit:
+            os.unlink(mine)
+            reason = ("agent-hub: %d subagents are already running in this session (cap %d, set by AGENT_HUB_SPAWN_CAP) to keep "
+                      "RAM in check. Wait for one to finish before spawning the next; the user can raise the cap in words." % (limit, limit))
+            sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                                 "permissionDecisionReason": reason}}, ensure_ascii=False) + "\n")
+    except Exception:  # a fault here must never block or change a tool call
+        return
+
+
+if __name__ == "__main__":
+    main()

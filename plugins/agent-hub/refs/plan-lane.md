@@ -14,7 +14,7 @@ Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpe
 |---|---|---|---|
 | `proposal.md` | English | brainstorm | `## Why`, `## What Changes`, `## Impact` (`templates/analysis/proposal-template.md`) |
 | `design.md` | English | brainstorm | `## Context`, `## Goals / Non-Goals`, `## Decisions`, `## Risks / Trade-offs` (`templates/analysis/design-template.md`) |
-| `tasks.md` | English | brainstorm; implement ticks boxes | the tasks (§ tasks.md shape) |
+| `tasks.md` | English | brainstorm; main thread ticks boxes | the tasks (§ tasks.md shape) |
 | `specs/<capability>/spec.md` | English | brainstorm | the spec delta (`templates/spec/spec-delta-template.md`) |
 | `plan.vi.md` | Vietnamese | brainstorm | the plan the user reads (§ plan.vi.md) |
 | `approval.md` | English | main thread, by `agent-hub stamp plan` | stamp and the user's words |
@@ -28,23 +28,25 @@ Living files are edited in place. Never add a `.bak`, a version copy or an `amen
 
 ## tasks.md shape
 
-Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. Each task is one checkbox line followed by four indented lines:
+Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. Each task is one checkbox line followed by five indented lines:
 
 ```
 - [ ] 1.2 <title>
+  Exec: <sonnet | astra>
   Files: <comma-separated exact paths>
   Covers: <comma-separated scenario names, or none>
   Done when: <the observable acceptance>
   Test: <layer: unit | integration | contract | e2e | security | script>
 ```
 
+- `Exec:` is `sonnet` (the default) or `astra`. `astra` only when the task adds no new branch, condition or business rule and every changed line is given in the task (rename, move, config value, generated file, docs, a test from a given example); a task whose `Covers:` names scenarios is `sonnet` unless all its `Files:` are test files. `agent-hub check plan` fails a task with no `Exec:` and an `astra` task that covers business logic; the `route_guard` hook sends the spawn to the matching agent.
 - Task id = `<wave>.<n>`. Use `Covers: none` only for a task with no behaviour (config, docs).
 - `Test:` names one or more of those layers, comma-separated; which layers a task needs: `refs/roles/test/cases.md § Layers by what the task touches`.
 - `Files:` is the scope: implement edits no other file (`refs/roles/implement/sources.md`).
-- Put nothing else in `tasks.md`. Before/after code, step lists and test cases are not plan content: implement and test derive them from the task and the scenarios.
+- An optional `kinds:` line follows `Test:`: `kinds: n/a <kind>[,<kind>...] — <reason>` (`templates/plan/tasks-template.md`). Put nothing else in `tasks.md`. Before/after code, step lists and test cases are not plan content: implement and test derive them from the task and the scenarios.
 - The pass-2 `flows:` and a bug's `causal_chain[]` and `affected_surfaces[]` live in the machine record `design.yaml` (`refs/roles/brainstorm/modes.md § plan-write`), read by test and reviewer.
 - OpenSpec does not parse the four keys; `agent-hub check plan` does.
-- One concern per task; at most 5 files; two tasks naming one file go in different waves.
+- One concern per task; task size and language limits: `refs/roles/brainstorm/modes.md § plan-write`; two tasks naming one file go in different waves.
 - A task whose `Covers:` is not `none` names scenarios that exist in a delta under `specs/` or in the live specs.
 
 ## plan.vi.md
