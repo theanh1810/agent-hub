@@ -26,6 +26,7 @@ Each optional plugin installs the same way: `/plugin install <name>@agent-hub`.
 | `agent-hub-auditor` | `/audit`: scores what the agents did in a time window and writes a report under `docs/audits/` |
 | `agent-hub-integrations` | the `lark-task` skill and MCP launcher scripts |
 | `agent-hub-local-services` | the Docker preflight hook and the local-services reference |
+| `agent-hub-diagrams` | the `diagram-design` and `archify` skills the agents call for flow and architecture drawings, plus seven diagram slash commands |
 
 Optional tools, and what happens without them:
 

@@ -124,6 +124,22 @@ The SKILL.md text of four skills from these origins sits in the vetted store (`p
 
 - Pin (commit b972ad0e90f26d8f044828f004da22a4a585da12): MIT. `Copyright (c) 2026 zhaoxuya520`. Carried: apk-reverse (SKILL.md text only, copy held).
 
+## Skills shipped whole in a plugin
+
+The plugin `plugins/agent-hub-diagrams` carries two upstream skills file by file. Their licences stay inside each skill folder (the repository LICENSE does not apply to them and package.py does not copy it into this plugin); pinned reference copies are held under `tools/upstream/`.
+
+### cathrynlavery/diagram-design
+
+- Repository: https://github.com/cathrynlavery/diagram-design (commit bba73a8115d619bf7b48256b1bf81d5351f26463)
+- Licence: MIT. `Copyright (c) 2025 Cathryn Lavery`
+- Carried: `skills/diagram-design` (SKILL.md byte for byte, plus references, assets and scripts) and the seven files of `commands/`. Added beside them: `LICENSE.upstream` and `THIRD_PARTY_LICENSES.upstream.md` (copies of the repository LICENSE and THIRD_PARTY_LICENSES.md) and `references/agent-hub.md` (fleet notes). Not carried: the repository's `scripts/`, `prompts/` and `docs/`. Icon sets named in `THIRD_PARTY_LICENSES.upstream.md` (Tabler Icons MIT, Simple Icons CC0, log-z/logos MIT) travel with the skill.
+
+### tt-a1i/archify
+
+- Repository: https://github.com/tt-a1i/archify (commit fb0725dfe2e5d9d43155c09e78d1cc6f4ab2ac0f)
+- Licence: Apache-2.0 (`LICENSE`, `NOTICE`), with an MIT part (`LICENSE-MIT`). `Copyright (c) 2026 tt-a1i (Archify)`, `Copyright (c) 2025 Cocoon AI`
+- Carried: the skill folder `archify/` trimmed to its core, SKILL.md byte for byte. Change statement (Apache-2.0 section 4(b)): the folders `modules/`, `pr/`, `delta/`, `migrations/`, `recipes/`, `brand-marks/`, the files `package-lock.json`, `scripts/generate-brand-marks.mjs`, `scripts/generate-validators.mjs`, `scripts/render-examples.mjs` and everything in `story/` except `story/vendor/` were removed; `references/agent-hub.md` was added. No other file was modified. Third-party texts in the skill (`THIRD_PARTY_NOTICES.md`, JetBrains Mono OFL, parse5 and entities licences, the pele licence) travel with it.
+
 ## Pinned, not carried
 
 No text of this one is in the package.
