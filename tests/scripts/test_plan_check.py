@@ -32,16 +32,20 @@ TASKS = """# Tasks: demo
 - [ ] 1.1 Add login
   Files: src/a.py, src/b.py
   Covers: Valid login
+  Exec: sonnet
   Done when: login works
   Test: unit, pytest tests/test_a.py
 
 - [ ] 1.2 Add docs
   Files: docs/x.md
   Covers: none
+  Exec: astra
   Done when: docs exist
   Test: none
 """
 PLAN_VI = """# Kế hoạch: demo
+
+## Đợt 1 — Mở đầu
 
 ### 1.1 Thêm đăng nhập
 
@@ -96,6 +100,43 @@ class CheckTests(Case):
     def test_missing_key_fails_check_1(self):
         put(self.change / 'tasks.md', TASKS.replace('  Test: unit, pytest tests/test_a.py\n', ''))
         self.assertEqual(self.failed(), [1, 4])   # the stamp is not computed while check 1 fails
+
+    def test_missing_exec_fails_check_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('  Exec: sonnet\n', ''))
+        self.assertIn(1, self.failed())
+        self.assertIn('1.1 Exec is missing', PC.run_checks(self.change)[0][2])
+
+    def test_unknown_exec_fails_check_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('Exec: sonnet', 'Exec: gpt'))
+        self.assertIn('1.1 Exec is `gpt`', PC.run_checks(self.change)[0][2])
+
+    def test_astra_with_business_logic_fails_check_1(self):
+        put(self.change / 'tasks.md', TASKS.replace('Exec: sonnet', 'Exec: astra'))
+        self.assertIn('1.1 Exec: astra but Covers names business logic', PC.run_checks(self.change)[0][2])
+
+    def test_astra_on_test_files_or_covers_none_is_allowed(self):
+        put(self.change / 'tasks.md', TASKS.replace('Exec: sonnet', 'Exec: astra').replace(
+            'src/a.py, src/b.py', 'tests/test_a.py, src/test_b.py'))
+        self.assertNotIn(1, self.failed())   # 1.2 is astra with Covers: none
+
+    def test_exec_is_not_in_the_stamp(self):
+        put(self.change / 'tasks.md', TASKS.replace('Exec: astra', 'Exec: sonnet'))
+        self.assertEqual(self.failed(stamped=True), [])
+
+    def test_wave_without_vi_heading_warns_but_passes(self):
+        put(self.change / 'plan.vi.md', PLAN_VI.replace('## Đợt 1 — Mở đầu\n', ''))
+        self.assertEqual(PC.wave_warnings(TASKS, PLAN_VI.replace('## Đợt 1 — Mở đầu\n', '')),
+                         ['WARN wave 1 of tasks.md has no `## Đợt 1` heading in plan.vi.md'])
+        self.assertEqual(PC.wave_warnings(TASKS, PLAN_VI), [])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = PC.main([str(self.change)])
+        self.assertEqual(rc, 0)
+        self.assertIn('WARN wave 1 of tasks.md', out.getvalue())
+
+    def test_task_without_a_block_in_plan_vi_fails_check_3(self):   # G24 already: the `### n.m` block per task id
+        put(self.change / 'plan.vi.md', PLAN_VI.split('### 1.2')[0])
+        self.assertEqual([r[1] for r in PC.run_checks(self.change) if r[0] == 3], [False])
 
     def test_unknown_scenario_fails_check_2(self):
         put(self.change / 'tasks.md', TASKS.replace('Covers: Valid login', 'Covers: Valid login, Ghost scenario'))

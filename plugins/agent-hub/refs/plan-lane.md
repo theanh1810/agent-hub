@@ -55,6 +55,8 @@ This file is Vietnamese and richer than `tasks.md`; it is not a mirror of it. Th
 
 One block per task, headed `### <n>.<m> <tiêu đề>`, in the task-id order of `tasks.md`. Each block holds: what will be done and why, before and after in words, the files touched, how it is tested (each `acceptance[]` example of the task in words: given, when, then), the risks, what stays out of scope. Each block ends with the heading `#### Dữ liệu và màn hình bị ảnh hưởng`, listing tables, columns, stored files, API fields and screens the task changes; write `Không có` when none.
 
+The app reads the Vietnamese titles from `plan.vi.md`: a task block `### <n>.<m> <title>` and a wave heading `## <wave word> <n> — <title>` per `## Wave <n>` of `tasks.md` (`plan-check` WARNs on a missing wave heading; the template shows the form).
+
 Use the project glossary's terms. Keep field names, endpoints, statuses and file names in English.
 
 Above the first task block, one line `Bản vẽ: <path>`, `Bản vẽ: không có luồng thay đổi — <lý do>` or `Bản vẽ: bỏ qua — <lý do>` (`refs/diagram.md`).

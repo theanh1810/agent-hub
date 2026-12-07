@@ -25,6 +25,7 @@ TASKS = """# Tasks: demo
 - [ ] 1.1 Add login
   Files: src/a.py
   Covers: none
+  Exec: sonnet
   Done when: login works
   Test: none
 """
