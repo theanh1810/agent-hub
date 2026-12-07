@@ -22,6 +22,15 @@ SLICE = PLUGIN / "scripts" / "rule-slice.py"
 CONFIG = json.loads((HOOKS / "moments.json").read_text(encoding="utf-8")) if (HOOKS / "moments.json").exists() else {"moments": []}
 
 
+def clean_env(**extra):
+    """The ambient environment minus everything the hooks read (CLAUDE_*, AGENT_HUB_*), pinned to the repo's plugin tree,
+    so the result never depends on the caller (a plain shell, an agent sandbox, an installed plugin's CLAUDE_PLUGIN_ROOT)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE_", "AGENT_HUB_"))}
+    env["CLAUDE_PLUGIN_ROOT"] = str(PLUGIN)
+    env.update(extra)
+    return env
+
+
 def load(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -35,13 +44,12 @@ class MomentCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
         self.races = 0
+        patcher = unittest.mock.patch.dict(os.environ, clean_env(AGENT_HUB_STATE_DIR=str(self.tmp)), clear=True)   # in-process loads see it too
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def env(self, **env_extra):
-        env = {**os.environ, "AGENT_HUB_STATE_DIR": str(self.tmp), "CLAUDE_PLUGIN_ROOT": str(PLUGIN)}
-        for key in ("AGENT_HUB_MOMENTS", "AGENT_HUB_BLOCKS", "CLAUDE_PLUGIN_OPTION_MOMENT_HOOKS", "CLAUDE_PLUGIN_OPTION_HOOK_BLOCKS"):
-            env.pop(key, None)
-        env.update(env_extra)
-        return env
+        return clean_env(AGENT_HUB_STATE_DIR=str(self.tmp), **env_extra)
 
     def hook(self, event, payload, **env_extra):
         data = payload if isinstance(payload, str) else json.dumps(payload)
@@ -53,14 +61,17 @@ class MomentCase(unittest.TestCase):
         """One hook process per payload, all released at once by a go file; their parsed outputs."""
         self.races += 1
         go = self.tmp / ("go%d" % self.races)
-        wrapper = ("import os, runpy, sys, time\ngo = sys.argv[1]\nwhile not os.path.exists(go): time.sleep(0.0005)\n"
+        wrapper = ("import os, runpy, sys, time\ngo = sys.argv[1]\nopen(go + '.ready.%%d' %% os.getpid(), 'w').close()\n"
+                   "while not os.path.exists(go): time.sleep(0.0005)\n"
                    "sys.argv = [%r, %r]\nrunpy.run_path(%r, run_name='__main__')" % (str(SCRIPT), event, str(SCRIPT)))
         procs = [subprocess.Popen([sys.executable, "-c", wrapper, str(go)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   text=True, env=self.env()) for _ in payloads]
         for proc, payload in zip(procs, payloads):
             proc.stdin.write(json.dumps(payload))
             proc.stdin.close()
-        time.sleep(0.3)
+        deadline = time.monotonic() + 30   # every process is up and waiting before the release: no fixed sleep
+        while len(list(self.tmp.glob(go.name + ".ready.*"))) < len(procs) and time.monotonic() < deadline:
+            time.sleep(0.01)
         go.write_text("go")
         outs = [proc.stdout.read() for proc in procs]
         for proc in procs:
@@ -531,6 +542,11 @@ class Output(MomentCase):
 
 
 class Config(unittest.TestCase):
+    def setUp(self):
+        patcher = unittest.mock.patch.dict(os.environ, clean_env(), clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_every_slice_resolves_and_every_moment_fits_the_context_cap(self):
         slicer, mod = load(SLICE, "rule_slice"), load(SCRIPT, "moment")
         ids = [m["id"] for m in CONFIG["moments"]]
