@@ -1199,3 +1199,11 @@ tools/upstream/tt-a1i-archify/SKILL.md	NEW	diagrams-plugin-2026-12-07	OFF
 tools/upstream/cathrynlavery-diagram-design/LICENSE	NEW	diagrams-plugin-2026-12-07	OFF
 tools/upstream/cathrynlavery-diagram-design/skills/diagram-design/SKILL.md	NEW	diagrams-plugin-2026-12-07	OFF
 tools/build_diagrams_plugin.py	NEW	diagrams-plugin-2026-12-07	OFF
+plugins/agent-hub-ba/.claude-plugin/plugin.json	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/agents/ba-user.md	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/commands/ba.md	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/refs/document.md	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/scripts/build_ba.py	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/templates/ba/ba-ky-thuat.html	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/templates/ba/sample-data.json	NEW	ba-user-agent-2026-12-07	OFF
+plugins/agent-hub-ba/templates/ba/tai-lieu-nghiep-vu.html	NEW	ba-user-agent-2026-12-07	OFF
