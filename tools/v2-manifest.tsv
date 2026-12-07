@@ -562,3 +562,6 @@ plugins/agent-hub/refs/layers/astra-proxy-restart.md	NEW	agent-hub-cleanup-2026-
 plugins/agent-hub/agents/research.md	NEW	offload-9router	OFF
 plugins/agent-hub/refs/roles/research/documents.md	NEW	offload-9router	OFF
 plugins/agent-hub/refs/roles/research/output.md	NEW	offload-9router	OFF
+plugins/agent-hub/hooks/stop_note.py	NEW	hygiene-pack-2026-12-07	OFF
+tests/hooks/test_stop_note.py	NEW	hygiene-pack-2026-12-07	OFF
+plugins/agent-hub/refs/architecture-export.md	NEW	hygiene-pack-2026-12-07	OFF

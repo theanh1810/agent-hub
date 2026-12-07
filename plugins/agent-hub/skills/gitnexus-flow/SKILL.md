@@ -26,7 +26,7 @@ Use before changing a shared or exported symbol or a route or handler contract, 
 
 ## Steps
 
-1. `list_repos`: confirm the repo is indexed.
+1. `list_repos`: confirm the repo is indexed. Then compare the `Commit:` of the repo's `gitnexus list` entry with `git rev-parse HEAD` in its git root; behind or not indexed: an agent with `Bash` runs `gitnexus analyze --force --skip-skills --index-only` first (§ Stale index); without `Bash`: grep or Glob, report the conclusion as stale.
 2. `query`: intent-driven search; capture top entry points.
 3. `context`: callers, callees, refs, module of a candidate symbol.
 4. `impact` (`target` + `direction`): blast radius and affected symbols by depth (`d=1` breaks). Required when the answer decides wave order, a consumer list, or a change to a shared symbol.
@@ -48,7 +48,7 @@ Bug fix: grep every caller of the function about to be touched, then fix the roo
 
 ## Stale index
 
-A graph missing recent files: an agent with `Bash` runs `gitnexus analyze --force --skip-skills --index-only` in each sub-repo's own git root (not `{workspace_root}`; closeout step 1, `refs/closeout.md`); cross-repo: `group_sync`. Without `analyze`: grep or Glob, record the limitation in `Risks`, report the conclusion as stale.
+A graph missing recent files: an agent with `Bash` runs `gitnexus analyze --force --skip-skills --index-only` in each sub-repo's own git root (not `{workspace_root}`; closeout step 1, `refs/closeout.md`); cross-repo: `group_sync`. Without `analyze`: grep or Glob, record the limitation in `Risks`, report the conclusion as stale. The index holds analyzed files only: a file with uncommitted edits, or an untracked one, is invisible to `impact` and `api_impact` unless `--force` ran after the edit; for those files use `Grep` and `LSP`, and say so in `Risks`.
 
 ## Who calls it
 
