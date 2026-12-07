@@ -28,6 +28,11 @@
       "name": "agent-hub-diagrams",
       "source": "./plugins/agent-hub-diagrams",
       "description": "Optional: diagram-design and archify skills for architecture and flow drawings, with the diagram-design slash commands."
+    },
+    {
+      "name": "agent-hub-ba",
+      "source": "./plugins/agent-hub-ba",
+      "description": "Optional: /ba writes a business document of a feature (screens redrawn from source, flows, requirements, timeline, acceptance) and a technical BA PDF."
     }
   ]
 }

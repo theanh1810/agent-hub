@@ -2,7 +2,7 @@
 
 Tài liệu này viết cho người duyệt, bằng tiếng Việt. Mỗi task một khối `### <mã> <tiêu đề>`, mã trùng với `tasks.md`. Khối nào cũng kết thúc bằng mục `#### Dữ liệu và màn hình bị ảnh hưởng` ("Không có" khi không có gì).
 
-Bản vẽ: {{diagrams/1-<slug>.html — luồng trước và sau thay đổi, mở bằng trình duyệt; hoặc "không có luồng thay đổi — <lý do>" / "bỏ qua — <lý do>"}}
+Bản vẽ: {{diagrams/1-<slug>.html, diagrams/2-<slug>.html … — mỗi bản một phần luồng sau thay đổi, mở bằng trình duyệt; hoặc "không có luồng thay đổi — <lý do>" / "bỏ qua — <lý do>"}}
 
 ## Đợt 1 — {{tên đợt}}
 

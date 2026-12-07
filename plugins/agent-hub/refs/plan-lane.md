@@ -20,7 +20,7 @@ Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpe
 | `approval.md` | English | main thread, by `agent-hub stamp plan` | stamp and the user's words |
 | `errors.yaml`, `questions.md`, `review.md`, `reviews/annex-<n>.md` | English | per `refs/roles/brainstorm/error-batch.md`, `refs/roles/brainstorm/intake.md`, the reviewer and test, main thread | rounds, open questions, review rounds, second-opinion annexes |
 | `design.yaml` | English | brainstorm | machine record |
-| `diagrams/<n>-<slug>.html` | Vietnamese labels | brainstorm; implement at closeout | the flow drawing (`refs/diagram.md`) |
+| `diagrams/<n>-<slug>.html` | Vietnamese labels | brainstorm; implement at closeout | the flow drawings (`refs/diagram.md`) |
 
 Outside the change folder: live specs `openspec/specs/<capability>/spec.md`; glossary `openspec/glossary.md`; spec debt `openspec/_debt.md`; the scope list `openspec/scope.md` (§ Spec debt names its use). A workspace without `openspec/` keeps `docs/glossary.md` and `docs/spec-debt.md`.
 
@@ -59,7 +59,7 @@ The app reads the Vietnamese titles from `plan.vi.md`: a task block `### <n>.<m>
 
 Use the project glossary's terms. Keep field names, endpoints, statuses and file names in English.
 
-Above the first task block, one line `Bản vẽ: <path>`, `Bản vẽ: không có luồng thay đổi — <lý do>` or `Bản vẽ: bỏ qua — <lý do>` (`refs/diagram.md`).
+Above the first task block, one line `Bản vẽ: <path>[, <path>…]`, `Bản vẽ: không có luồng thay đổi — <lý do>` or `Bản vẽ: bỏ qua — <lý do>` (`refs/diagram.md`).
 
 ## Checks before the gate
 
