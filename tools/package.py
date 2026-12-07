@@ -20,7 +20,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IGNORE = shutil.ignore_patterns('__pycache__', '*.pyc', '.DS_Store', '.pytest_cache')
 TOP_FILES = ('README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md')
 PLUGIN_FILES = ('LICENSE', 'THIRD_PARTY_NOTICES.md')   # each plugin is installed alone, so each carries both
-NO_COPY ={'agent-hub-diagrams': ('LICENSE',)}   # plugin -> files not copied in: its skills are MIT and Apache-2.0, not the repo licence
+NO_COPY ={'agent-hub-diagrams': ('LICENSE',), 'agent-hub-ui': ('LICENSE',)}   # plugin -> files not copied in: their skills carry their own licences (MIT, Apache-2.0), not the repo licence
 MARKER = '.agent-hub-package'   # written into every tree this tool builds; its presence lets a later run replace the tree
 
 

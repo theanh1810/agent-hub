@@ -999,3 +999,18 @@ sources:
     sha256: "dde0f36f05c0c1d9c3b46dce462086ac11d0790a18b6fa0162ae05d2f216357e"
     quoted_in: ["plugins/agent-hub-diagrams/skills/diagram-design/SKILL.md"]
     status: "pinned"
+  - origin: "nextlevelbuilder/ui-ux-pro-max-skill"
+    pin: "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5"
+    licence: "MIT"
+    upstream_path: "LICENSE"
+    local: "tools/upstream/nextlevelbuilder-ui-ux-pro-max-skill/LICENSE"
+    sha256: "738f69dfa83db5c347c678fb9d90e560877059f0de93a327c39001bff92dc014"
+    status: "pinned"
+  - origin: "nextlevelbuilder/ui-ux-pro-max-skill"
+    pin: "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5"
+    licence: "MIT"
+    upstream_path: ".claude/skills/ui-ux-pro-max/SKILL.md"
+    local: "tools/upstream/nextlevelbuilder-ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max/SKILL.md"
+    sha256: "ea087c341bfb5b23195c7302027268ede86da802554c18a5c4896a6017b439f9"
+    quoted_in: ["plugins/agent-hub-ui/skills/ui-ux-pro-max/SKILL.md"]
+    status: "pinned"

@@ -6,7 +6,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 PLUGINS = REPO / "plugins"
 DIAGRAMS = PLUGINS / "agent-hub-diagrams"
-NAMES = ("agent-hub", "agent-hub-auditor", "agent-hub-integrations", "agent-hub-local-services", "agent-hub-diagrams", "agent-hub-ba")
+NAMES = ("agent-hub", "agent-hub-auditor", "agent-hub-integrations", "agent-hub-local-services", "agent-hub-diagrams", "agent-hub-ba", "agent-hub-ui")
 COMMANDS = ("doctor", "export-diagram", "import-drawio", "import-excalidraw", "import-mermaid", "import-plantuml", "profile")
 REFS = ("diagram.md", "architecture-export.md", "toolset.md")
 
@@ -26,10 +26,10 @@ class DiagramsPluginTest(unittest.TestCase):
         self.assertEqual(m["dependencies"], ["agent-hub"])
         self.assertEqual(m["version"], manifest("agent-hub")["version"])
 
-    def test_all_six_plugins_share_one_version(self):
+    def test_all_seven_plugins_share_one_version(self):
         self.assertEqual({manifest(n)["version"] for n in NAMES}, {manifest("agent-hub")["version"]})
 
-    def test_marketplace_lists_the_six_plugins(self):
+    def test_marketplace_lists_the_seven_plugins(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
         self.assertEqual([p["name"] for p in market["plugins"]], list(NAMES))
         for p in market["plugins"]:

@@ -27,6 +27,8 @@ allow_paths:
   # the diagrams plugin carries two upstream skills and the slash commands of one, byte for byte.
   - plugins/agent-hub-diagrams/skills/*
   - plugins/agent-hub-diagrams/commands/*
+  # the ui plugin carries one upstream skill (data CSVs, scripts, references) byte for byte; only SKILL.md has the header line.
+  - plugins/agent-hub-ui/skills/*
   # v2 requires Vietnamese text: the plan.vi.md template, its heading rules and test, the dropped-rule ledger.
   - plugins/agent-hub/templates/plan/plan.vi-template.md
   - plugins/agent-hub/refs/plan-lane.md

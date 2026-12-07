@@ -55,7 +55,7 @@ class PackageTest(unittest.TestCase):
         self.assertGreaterEqual(len(plugins), 1)
         for plugin in plugins:
             for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
-                if name == "LICENSE" and plugin.name == "agent-hub-diagrams":
+                if name == "LICENSE" and plugin.name in ("agent-hub-diagrams", "agent-hub-ui"):
                     continue
                 self.assertEqual((plugin / name).read_bytes(), (REPO / name).read_bytes(), f"{plugin.name}/{name}")
 
