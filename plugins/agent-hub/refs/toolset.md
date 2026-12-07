@@ -35,8 +35,8 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | skill-creator | agent-hub repo config work | plugin, project scope | development tool; no role is told to load it |
 | pyright-lsp | implement, reviewer in the agent-hub repo | LSP plugin, project scope | none |
 | OpenSpec CLI 2.0.0 | brainstorm (writes, validates); main (checks) | CLI, Node 22.12 or newer | `OPENSPEC_TELEMETRY=0` on every call; `init --tools none` |
-| diagram-design | brainstorm, implement | user skill, by path | `refs/diagram.md` |
-| archify | implement draws; brainstorm describes only | user skill, by path `~/.claude/skills/archify`; not packaged as a plugin | `refs/architecture-export.md`; on the user's request only; `ARCHIFY_UPDATE_CHECK_DISABLED=1` | <!-- scrub-allow: user skill path -->
+| diagram-design | designer, implement, test, devops draw; brainstorm describes only | plugin `agent-hub-diagrams`, Skill tool `agent-hub-diagrams:diagram-design`; absent plugin: `skipped` | `refs/diagram.md` |
+| archify | designer, implement, test, devops draw; brainstorm describes only | plugin `agent-hub-diagrams`, Skill tool `agent-hub-diagrams:archify`; absent plugin: `skipped` | `refs/architecture-export.md`; on the user's request only; `ARCHIFY_UPDATE_CHECK_DISABLED=1` |
 | Obsidian skills | the user's own sessions | user scope, outside agent-hub | no role uses them |
 | bundled `code-review`, `security-review` | none | Skill tool | not used by the flow |
 

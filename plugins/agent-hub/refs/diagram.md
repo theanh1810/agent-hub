@@ -4,7 +4,7 @@
 
 ---
 
-A change the user reads gets one simple drawing of how its flow changes, made with the user skill `diagram-design`. The drawing never blocks a gate, and the approval stamp does not cover it.
+A change the user reads gets one simple drawing of how its flow changes, made with the skill `agent-hub-diagrams:diagram-design` of the optional plugin `agent-hub-diagrams`. The drawing never blocks a gate, and the approval stamp does not cover it.
 
 ## When
 
@@ -20,11 +20,11 @@ Each node's `<g>` carries `data-files="<path>,…"`: the non-test, non-doc files
 
 ## Style
 
-Check `~/.claude/skills/diagram-design/SKILL.md` exists; when it does not, write `skipped: skill not installed` and go on. Read it by path, plus `assets/template.html` and the one type reference. Pick the skin by the skill's own lookup in `references/profiles.md`, read-only: a valid project `.diagram-design` marker, else the working copy's profile header, else the only non-`default` profile in `~/.diagram-design/profiles/`. No such profile: the shipped default skin, and the line `Chưa có hồ sơ thương hiệu cho bản vẽ — dùng kiểu mặc định`. Never run onboarding or the `save`, `update`, `load`, `switch` or `reset` verbs; never write the marker, `~/.diagram-design/`, or anything in the skill folder; never pause at the skill's confirm step. Fonts follow the profile's `Font source`: `web` keeps the profile's `fonts.googleapis.com/css2` link, `system` and the default skin delete the template's font link. No PNG or SVG export unless the user asked.
+Invoke the Skill tool with `agent-hub-diagrams:diagram-design`; when it reports the skill not found, write `skipped: plugin agent-hub-diagrams not installed` and go on. Only designer, implement, test and devops hold the Skill tool: brainstorm never invokes it and, where § When says brainstorm draws, only describes the drawing (nodes, arrows, accented steps per § What) for an agent with the Skill tool to render. After SKILL.md read the skill's `references/agent-hub.md` (fleet notes), `assets/template.html` and the one type reference. Pick the skin by the skill's own lookup in `references/profiles.md`, read-only: a valid project `.diagram-design` marker, else the working copy's profile header, else the only non-`default` profile in `~/.diagram-design/profiles/`. No such profile: the shipped default skin, and the line `Chưa có hồ sơ thương hiệu cho bản vẽ — dùng kiểu mặc định`. Never run onboarding or the `save`, `update`, `load`, `switch` or `reset` verbs; never write the marker, `~/.diagram-design/`, or anything in the skill folder; never pause at the skill's confirm step. Fonts follow the profile's `Font source`: `web` keeps the profile's `fonts.googleapis.com/css2` link, `system` and the default skin delete the template's font link. No PNG or SVG export unless the user asked.
 
 ## Checks
 
-From the skill folder: `python3 -B -I scripts/verify_geometry.py <file>` and `python3 -B -I scripts/self_check.py <file>`, adding `--offline` when the font link was deleted. Running them is not a test of source. Every `data-files` path is in the plan's `Files:` (L3) or the run's changed paths (L2), and every non-test, non-doc `Files:` path sits on some node. Record the counts and exit codes as `diagram_check`. Only these two scripts exist; a reference naming another check script is not run and not claimed. One fix attempt; still failing, keep the file and add `chưa qua kiểm tra: <script>`.
+Run the geometry check and the self check exactly as the skill's `references/agent-hub.md` lists them, adding `--offline` when the font link was deleted. Running them is not a test of source. Every `data-files` path is in the plan's `Files:` (L3) or the run's changed paths (L2), and every non-test, non-doc `Files:` path sits on some node. Record the counts and exit codes as `diagram_check`. Only these two scripts exist; a reference naming another check script is not run and not claimed. One fix attempt; still failing, keep the file and add `chưa qua kiểm tra: <script>`.
 
 ## End check
 
