@@ -51,7 +51,7 @@ Three sources can speak on one UI question; the higher tier wins on conflict.
 
 1. This skill with `UI_RULES.md` (rule).
 2. `frontend-design` (reference).
-3. `ui-ux-pro-max` (reference, lowest).
+3. `agent-hub-ui:ui-ux-pro-max` (reference, lowest).
 
 Which agent reads which: `refs/toolset.md` § Stack skills.
 

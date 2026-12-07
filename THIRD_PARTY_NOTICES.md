@@ -126,7 +126,7 @@ The SKILL.md text of four skills from these origins sits in the vetted store (`p
 
 ## Skills shipped whole in a plugin
 
-The plugin `plugins/agent-hub-diagrams` carries two upstream skills file by file. Their licences stay inside each skill folder (the repository LICENSE does not apply to them and package.py does not copy it into this plugin); pinned reference copies are held under `tools/upstream/`.
+The plugins `plugins/agent-hub-diagrams` and `plugins/agent-hub-ui` carry three upstream skills file by file. Their licences stay inside each skill folder (the repository LICENSE does not apply to them and package.py does not copy it into these plugins); pinned reference copies are held under `tools/upstream/`.
 
 ### cathrynlavery/diagram-design
 
@@ -139,6 +139,12 @@ The plugin `plugins/agent-hub-diagrams` carries two upstream skills file by file
 - Repository: https://github.com/tt-a1i/archify (commit fb0725dfe2e5d9d43155c09e78d1cc6f4ab2ac0f)
 - Licence: Apache-2.0 (`LICENSE`, `NOTICE`), with an MIT part (`LICENSE-MIT`). `Copyright (c) 2026 tt-a1i (Archify)`, `Copyright (c) 2025 Cocoon AI`
 - Carried: the skill folder `archify/` trimmed to its core, SKILL.md byte for byte. Change statement (Apache-2.0 section 4(b)): the folders `modules/`, `pr/`, `delta/`, `migrations/`, `recipes/`, `brand-marks/`, the files `package-lock.json`, `scripts/generate-brand-marks.mjs`, `scripts/generate-validators.mjs`, `scripts/render-examples.mjs` and everything in `story/` except `story/vendor/` were removed; `references/agent-hub.md` was added. No other file was modified. Third-party texts in the skill (`THIRD_PARTY_NOTICES.md`, JetBrains Mono OFL, parse5 and entities licences, the pele licence) travel with it.
+
+### nextlevelbuilder/ui-ux-pro-max-skill
+
+- Repository: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill (tag v2.15.0, commit a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5)
+- Licence: MIT. `Copyright (c) 2024 Next Level Builder`
+- Carried: the skill folder `.claude/skills/ui-ux-pro-max/` byte for byte (data, scripts, references), plus the repository `LICENSE` copied into it. Change statement: `scripts/tests/` is not carried; `SKILL.md` has one line inserted after its frontmatter (the agent-hub header); `references/agent-hub.md` was added. No other file was modified. Not carried: the other six skills of the upstream plugin. The upstream README quotes 80 styles, 194 palettes and 141 UX guidelines; the v2.15.0 skill folder carried here says 79, 192 and 119, the same data as the copy previously installed at user scope.
 
 ## Pinned, not carried
 
@@ -157,7 +163,6 @@ No text of this one is in the package.
 
 No text, code or assets of the projects below are carried; their licences do not apply to this package. Each idea was rewritten in this package's own words.
 
-- https://github.com/nextlevelbuilder/ui-ux-pro-max-skill: UI checklist rows and the python launcher fallback order
 - https://github.com/anthropics/skills: the skill format and one marketplace listing several plugins
 - https://github.com/shanraisshan/claude-code-best-practice: size limits for rules and skill descriptions, and Python hooks with a platform switch (MIT, `Copyright (c) 2025-2026 Shayan Rais`)
 - https://github.com/mksglu/context-mode: the large-read guard and the post-compaction resume lines (Elastic License 2.0; ideas only, no code or text copied)

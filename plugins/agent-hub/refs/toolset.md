@@ -25,7 +25,7 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | Playwright | test (fallback driver); implement, devops | MCP, deferred | no `browser_run_code_unsafe` |
 | chrome-devtools 1.11.0 | test, performance cases only | MCP, enabled, user scope; server name per manifest | local or staging pages |
 | pr-review-toolkit | main spawns one specialist on the reviewer's request | plugin | brief and limits: `refs/roles/reviewer/second-opinion.md` |
-| ui-ux-pro-max | designer, tier 3 | installed skill | after the Figma file and frontend-design |
+| ui-ux-pro-max | designer, tier 3 | plugin skill `agent-hub-ui:ui-ux-pro-max` (optional plugin `agent-hub-ui`) | after the Figma file and frontend-design; absent: `skipped: plugin agent-hub-ui not installed` |
 | frontend-design | designer, tier 2 | plugin skill | after the Figma file |
 | bundled `run` | test | Skill tool | only when the project has no launch skill; stop processes at the end |
 | bundled `simplify` | implement lane pass | Skill tool | the run's diff only, inside `files_allowed[]`; tests re-run after; not in the fast lane or a hotfix |
@@ -69,4 +69,4 @@ Pin 2.1.10, installed at the npm global package root; the hook manifest is `hook
 
 ## Stack skills
 
-Stack skills a project needs are catalogued under `store/` and load by path on the project's signal; the installed `ui-ux-pro-max` is tier 3 and `frontend-design` tier 2 of `skills/design-ui/SKILL.md` § Precedence tiers.
+Stack skills a project needs are catalogued under `store/` and load by path on the project's signal; the plugin skill `agent-hub-ui:ui-ux-pro-max` is tier 3 (the designer, with no Bash, reads its `SKILL.md` and `data/*.csv`; an agent with Bash runs `python3 -B <skill dir>/scripts/search.py`, never with `-I`) and `frontend-design` tier 2 of `skills/design-ui/SKILL.md` § Precedence tiers.

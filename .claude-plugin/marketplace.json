@@ -33,6 +33,11 @@
       "name": "agent-hub-ba",
       "source": "./plugins/agent-hub-ba",
       "description": "Optional: /ba writes a business document of a feature (screens redrawn from source, flows, requirements, timeline, acceptance) and a technical BA PDF."
+    },
+    {
+      "name": "agent-hub-ui",
+      "source": "./plugins/agent-hub-ui",
+      "description": "Optional: ui-ux-pro-max design-intelligence skill (styles, palettes, fonts, UX guidelines) for designer tier 3."
     }
   ]
 }

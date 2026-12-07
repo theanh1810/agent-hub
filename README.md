@@ -28,6 +28,7 @@ Each optional plugin installs the same way: `/plugin install <name>@agent-hub`.
 | `agent-hub-local-services` | the Docker preflight hook and the local-services reference |
 | `agent-hub-diagrams` | the `diagram-design` and `archify` skills the agents call for flow and architecture drawings, plus seven diagram slash commands |
 | `agent-hub-ba` | `/ba`: a business document of a feature (screens redrawn from source, flows, requirements, timeline, acceptance) and a technical BA PDF under `docs/ba/` |
+| `agent-hub-ui` | the `ui-ux-pro-max` skill (styles, palettes, font pairings, UX guidelines, stack guidance) the designer reads as its tier 3 source |
 
 Optional tools, and what happens without them:
 
