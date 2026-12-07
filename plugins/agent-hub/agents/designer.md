@@ -68,4 +68,4 @@ Status values: `"status": "completed|needs_user_input|needs_more_context|needs_d
 | step 7, writing any file | `refs/roles/designer/brief-schema.md` |
 | each screen's UX rules; layout primitive, z-index ladder, mobile rules | `skills/design-ui/references/ux-rules-core.md`, `skills/design-ui/references/ux-rules-flow.md`, `rules/UI_RULES.md` |
 | `spec_required: true` | `refs/roles/designer/sources.md` Spec hook, then `rules/SDD.md` |
-| a stack-specific UI search | `refs/toolset.md` § Stack skills; script `~/.claude/skills/ui-ux-pro-max/scripts/search.py` <!-- scrub-allow: user-scope skill path, not a fleet file --> |
+| a stack-specific UI search | `refs/toolset.md` § Stack skills; call `agent-hub-ui:ui-ux-pro-max` through the Skill tool, then Read or Grep its `data/*.csv` (no Bash here: the script search runs from implement or test); plugin absent: report `skipped: plugin agent-hub-ui not installed`, carry on |
