@@ -12,6 +12,7 @@ A person, not an agent, runs `/doctor prompt-audit plugins/agent-hub` in an inte
 
 1. Run `python3 tools/check.py ruleset` (or `bash tools/check-ruleset.sh`). It checks the tree under `plugins/agent-hub`. Windows maintainers need bash for this mode (Git Bash or WSL).
 2. Run the unit tests, one directory at a time: `python3 -B -I -m unittest discover -s tests/<dir> -p 'test_*.py'` for `auditor`, `hooks`, `local-services`, `scripts` and `tools`.
+   Before a release also run `python3 tools/check.py installed` (read-only: prints `DRIFT` for each file of the installed cache copy that differs from the repo).
 3. Run `python3 tools/scrub_check.py --require-private`. It must report 0 findings: no personal paths, no decision citations, no non-English text left in shipped files. Never commit the private pattern file it reads.
 4. Package with `python3 tools/package.py`. It validates the tree first; `--no-validate` is for debugging only, never for a release.
 
