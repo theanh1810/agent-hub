@@ -24,6 +24,9 @@ allow_paths:
   - plugins/agent-hub/store/*
   - plugins/agent-hub/refs/vendored/*
   - plugins/agent-hub-auditor/refs/vendored/*
+  # the diagrams plugin carries two upstream skills and the slash commands of one, byte for byte.
+  - plugins/agent-hub-diagrams/skills/*
+  - plugins/agent-hub-diagrams/commands/*
   # v2 requires Vietnamese text: the plan.vi.md template, its heading rules and test, the dropped-rule ledger.
   - plugins/agent-hub/templates/plan/plan.vi-template.md
   - plugins/agent-hub/refs/plan-lane.md

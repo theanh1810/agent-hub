@@ -55,7 +55,18 @@ class PackageTest(unittest.TestCase):
         self.assertGreaterEqual(len(plugins), 1)
         for plugin in plugins:
             for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+                if name == "LICENSE" and plugin.name == "agent-hub-diagrams":
+                    continue
                 self.assertEqual((plugin / name).read_bytes(), (REPO / name).read_bytes(), f"{plugin.name}/{name}")
+
+    def test_diagrams_plugin_gets_notices_but_not_the_repo_licence(self):
+        code, msg = package.build(out=str(self.out), validate=False)
+        self.assertEqual(code, 0, msg)
+        plugin = self.out / "plugins" / "agent-hub-diagrams"
+        self.assertEqual((plugin / "THIRD_PARTY_NOTICES.md").read_bytes(), (REPO / "THIRD_PARTY_NOTICES.md").read_bytes())
+        self.assertFalse((plugin / "LICENSE").exists())
+        self.assertTrue((plugin / "skills" / "archify" / "LICENSE").is_file())
+        self.assertTrue((plugin / "skills" / "diagram-design" / "LICENSE.upstream").is_file())
         self.assertNotIn("no text, code or assets were copied", (REPO / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"))
 
     def test_second_build_replaces_cleanly(self):

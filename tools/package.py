@@ -6,7 +6,7 @@ Usage: package.py [--out DIR] [--no-validate]
                   reused, any other existing folder is refused; the repo, its ancestors and the home folder are always refused
   --no-validate   skip `claude plugin validate` even when claude is on PATH
 Steps: copy .claude-plugin/ and plugins/ (no caches), copy LICENSE and THIRD_PARTY_NOTICES.md into every
-plugin of the copy, write VERSION (the agent-hub plugin version), run `claude plugin validate` if claude exists.
+plugin of the copy (plugin agent-hub-diagrams gets THIRD_PARTY_NOTICES.md only: its skills carry their own licences), write VERSION (the agent-hub plugin version), run `claude plugin validate` if claude exists.
 Exit 0 built, 1 validate failed, 2 a required file is missing (the message names it), an --out that is refused, or bad arguments.
 The agents directory is copied as is: one file per role, no effort variant (effort is passed per spawn).
 Publishing the tree is not done here."""
@@ -20,6 +20,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IGNORE = shutil.ignore_patterns('__pycache__', '*.pyc', '.DS_Store', '.pytest_cache')
 TOP_FILES = ('README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md')
 PLUGIN_FILES = ('LICENSE', 'THIRD_PARTY_NOTICES.md')   # each plugin is installed alone, so each carries both
+NO_COPY ={'agent-hub-diagrams': ('LICENSE',)}   # plugin -> files not copied in: its skills are MIT and Apache-2.0, not the repo licence
 MARKER = '.agent-hub-package'   # written into every tree this tool builds; its presence lets a later run replace the tree
 
 
@@ -61,7 +62,7 @@ def build(repo=REPO, out=None, validate=True):
         plugins_out = os.path.join(out, 'plugins')
         for name in PLUGIN_FILES:
             for plugin in sorted(os.listdir(plugins_out)):
-                if os.path.isdir(os.path.join(plugins_out, plugin)):
+                if os.path.isdir(os.path.join(plugins_out, plugin)) and name not in NO_COPY.get(plugin, ()):
                     shutil.copy2(os.path.join(repo, name), os.path.join(plugins_out, plugin, name))
         with open(os.path.join(plugin_src, '.claude-plugin', 'plugin.json'), encoding='utf-8') as f:
             version = json.load(f)['version']
