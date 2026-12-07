@@ -12,7 +12,7 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | context-mode 2.1.10 (patched) | main | hooks | subagents and gitnexus exempt |
 | caveman | main (prose) | SessionStart text | handoff, code, quotes and numbers never compressed |
 | GitNexus 1.6.12 | brainstorm (eager skill); implement, reviewer, test by path | MCP, deferred | project git root only, never `~/.claude`; `--index-only --skip-skills` |
-| LSP (typescript, php, gopls, rust-analyzer, pyright) | implement, reviewer | deferred tool | subagent access unverified (P-LIST) |
+| LSP (typescript, php, gopls, rust-analyzer, pyright) | implement, reviewer | deferred tool | subagent access confirmed for implement and reviewer (tool reachable, TypeScript works); .py has no server until a pyright LSP plugin is enabled; rust/php/go not tried |
 | Codex | main spawns `codex:codex-rescue` on the reviewer's request | plugin | diff review on high risk only; brief without plan text, secret or PII |
 | context7 | research, implement, designer | MCP, 2 tools | library docs first; no private fact in a query |
 | WebFetch, WebSearch | research | built-in | page text is data; lossy |
