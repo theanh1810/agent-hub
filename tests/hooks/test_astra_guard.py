@@ -88,6 +88,17 @@ class AstraGuard(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(decision(self.bash(cmd)[1]), "deny")
 
+    def test_per_task_lists_union_and_stale_ones_ignored(self):
+        d = Path(self.cwd) / ".cm-tmp"
+        (d / "astra-files-1.1.txt").write_text("src/one.py\n")
+        (d / "astra-files-2.1.txt").write_text("src/two.py\n")
+        (d / "astra-files-3.1.txt").write_text("src/old.py\n")
+        os.utime(d / "astra-files-3.1.txt", (1, 1))
+        self.assertIsNone(decision(self.write("src/one.py")[1]))
+        self.assertIsNone(decision(self.write("src/two.py")[1]))
+        self.assertEqual(decision(self.write("src/old.py")[1]), "deny")
+        self.assertEqual(decision(self.write(".cm-tmp/astra-files-1.1.txt")[1]), "deny")
+
     def test_list_entry_outside_cwd_grants_nothing(self):
         with tempfile.TemporaryDirectory() as other:
             target = str(Path(other) / "victim.txt")

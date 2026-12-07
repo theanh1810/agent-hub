@@ -151,6 +151,14 @@ class RouteGuard(unittest.TestCase):
         self.assertEqual(self.spawn("agent-hub:implement", None)[:2], (0, None))
         self.assertEqual(self.spawn("agent-hub:implement", "7.7")[:2], (0, None))
 
+    def test_astra_spawn_uses_the_per_task_list_when_present(self):
+        per = self.lst.with_name("astra-files-1.2.txt")
+        per.write_text("config.yaml\n")
+        os.utime(self.lst, (time.time() - 660, time.time() - 660))   # the shared list is stale, the task's own is fresh
+        self.assertEqual(self.spawn("agent-hub:astra-write", "1.2")[:2], (0, None))
+        os.utime(per, (time.time() - 660, time.time() - 660))
+        self.assertEqual(self.spawn("agent-hub:astra-write", "1.2")[1], "deny")
+
     def test_astra_spawn_needs_a_fresh_files_list(self):
         self.lst.unlink()
         rc, dec, why = self.spawn("agent-hub:astra-write", "1.2")

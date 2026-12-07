@@ -51,6 +51,23 @@ class AstraFiles(unittest.TestCase):
         want = {os.path.realpath(self.cwd / p) for p in ("src/a.py", "tests/test_a.py")}
         self.assertEqual(load_guard().task_files(str(self.cwd)), want)
 
+    def test_writes_a_per_task_file_so_parallel_tasks_do_not_overwrite(self):
+        (self.cwd / "tasks.md").write_text(TASKS.replace("  Files:\n", "  Files: src/b.py\n"), encoding="utf-8")
+        self.assertEqual(self.run_script("1.1").returncode, 0)
+        self.assertEqual(self.run_script("1.2").returncode, 0)
+        d = self.cwd / ".cm-tmp"
+        self.assertEqual((d / "astra-files-1.1.txt").read_text(encoding="utf-8").splitlines(), ["src/a.py", "tests/test_a.py"])
+        self.assertEqual((d / "astra-files-1.2.txt").read_text(encoding="utf-8").splitlines(), ["src/b.py"])
+        self.assertEqual((d / "astra-files.txt").read_text(encoding="utf-8").splitlines(), ["src/b.py"])   # legacy: last writer
+        want = {os.path.realpath(self.cwd / p) for p in ("src/a.py", "tests/test_a.py", "src/b.py")}
+        self.assertEqual(load_guard().task_files(str(self.cwd)), want)
+
+    def test_failed_run_removes_that_tasks_file(self):
+        self.assertEqual(self.run_script("1.1").returncode, 0)
+        (self.cwd / "tasks.md").write_text(TASKS.replace("src/a.py,", "../x,"), encoding="utf-8")
+        self.assertEqual(self.run_script("1.1").returncode, 2)
+        self.assertFalse((self.cwd / ".cm-tmp" / "astra-files-1.1.txt").exists())
+
     def test_unknown_task_exits_2(self):
         r = self.run_script("9.9")
         self.assertEqual(r.returncode, 2)
