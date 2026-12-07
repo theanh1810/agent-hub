@@ -32,6 +32,9 @@ allow_paths:
   - plugins/agent-hub/refs/plan-lane.md
   - plugins/agent-hub/refs/closeout.md
   - plugins/agent-hub/refs/diagram.md
+  # the BA plugin's Vietnamese labels, fixed captions and sample data; its agent, command and script stay scanned.
+  - plugins/agent-hub-ba/refs/*
+  - plugins/agent-hub-ba/templates/*
   - tests/scripts/test_plan_check.py
   - tools/v2-dropped.tsv
 # Binary files that may stay unscanned (glob on the repo-relative path).

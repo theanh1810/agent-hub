@@ -28,7 +28,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; main thread ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
 | `{plan_dir}/approval.md` | main thread (`agent-hub stamp plan`) | with the change; the scope stamp and the user's words |
 | `{plan_dir}/design.yaml` | brainstorm | machine record (`agents/brainstorm.md` § Artifact layout), moved here from `docs/brainstorm/{slug}.yaml` when `plan-write` assigns the id. Living |
-| `{plan_dir}/diagrams/<n>-<slug>.html` | brainstorm; implement at closeout | one flow drawing (`refs/diagram.md`), rewritten in place, never copied; `openspec archive` moves it with the folder |
+| `{plan_dir}/diagrams/<n>-<slug>.html` | brainstorm; implement at closeout | a flow drawing, one file each (`refs/diagram.md`), rewritten in place, never copied; `openspec archive` moves it with the folder |
 | `{plan_dir}/errors.yaml` | any | with the change; byte-exact, never compressed |
 | `{plan_dir}/questions.md` | brainstorm | each clarify round's questions and the user's answers, written before brainstorm returns |
 | `{plan_dir}/review.md` | reviewer · test | one file, one section per review round, earlier rounds kept (`refs/review-trail.md § Trigger and location`) |
@@ -44,7 +44,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/record.md` | implement (L1 and L2-direct: main thread) · reviewer · test | the record of a run with no plan; `{slug}` starts with the repo name. Implement writes; reviewer appends `mode=task`, test its exploratory cases (`refs/roles/test/explore.md` § Results). Template: `templates/adhoc/adhoc-record-template.md` |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/independent.md` | reviewer | own file: the adhoc record holds implement's six answers the independent layer never reads |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/assets/` | reviewer · test | **at most 3 files**, only what a finding cites |
-| `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/diagrams/<n>-<slug>.html` | implement | the flow drawing of an L2 run (`refs/diagram.md`), or an architecture export the user asked for (`refs/architecture-export.md`, folder `{YYYY-MM-DD}-{repo}-architecture`); outside `binding_scope`, as `record.md` |
+| `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/diagrams/<n>-<slug>.html` | implement | the flow drawings of an L2 run (`refs/diagram.md`), or an architecture export the user asked for (`refs/architecture-export.md`, folder `{YYYY-MM-DD}-{repo}-architecture`); outside `binding_scope`, as `record.md` |
 | `docs/adr/` <!-- scrub-allow: product path --> | devops | with the workspace; only where there is no OpenSpec, otherwise a decision goes in the change's `design.md` |
 | `docs/devops/` | devops | whole folder (`SERVER-INFO.md` and what it references) |
 | `docs/brainstorm/{slug}.yaml` | brainstorm (L2-direct: main thread) | the inbox, work with no change id: the record, `docs/brainstorm/{slug}/` for its extra files, rejected requests in `docs/brainstorm/rejected-requests.md`. Living files |
@@ -52,6 +52,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/design/{slug}/assets/` | designer | only the images `DESIGN.md` cites |
 | `~/.claude/docs/design-library/{lib}/` | designer · implement | **global**; never copied per product or repo |
 | `docs/audits/{YYYY-MM-DD}.md` | auditor | one per day |
+| `docs/ba/{YYYY-MM-DD}-{slug}/` | ba-user (optional plugin `agent-hub-ba`, its `agents/ba-user.md`) | `tai-lieu-nghiep-vu.html` and `ba-ky-thuat.pdf`, rewritten in place by a re-run the same day |
 | `docs/errors/{session_id}.yaml` | any | only when there is no change folder |
 | `docs/deferred-backlog.md` | implement | written only by the `after_approve` spawn; with the workspace; one line appended per `deferred_errors[]` entry of a run on `Approve`, never rewritten; the user picks items into a new plan later |
 | `{sub_repo}/docs/CODE-STYLE.md` | `/codestyle` · brainstorm · implement | with the sub-repo; style precedence #1 (`refs/code-standards.md`). Implement writes only its `Test layout:` line (+ heading and note if it creates the file, `code-style/README.md` § Test layout) |

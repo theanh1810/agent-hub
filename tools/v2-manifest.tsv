@@ -1207,3 +1207,4 @@ plugins/agent-hub-ba/scripts/build_ba.py	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ba/templates/ba/ba-ky-thuat.html	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ba/templates/ba/sample-data.json	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ba/templates/ba/tai-lieu-nghiep-vu.html	NEW	ba-user-agent-2026-12-07	OFF
+tests/tools/test_ba_plugin.py	NEW	ba-user-agent-2026-12-07	OFF
