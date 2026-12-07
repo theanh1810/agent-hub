@@ -8,12 +8,13 @@ usage: plan-check.py CHANGE_DIR [--stamped]             run the five checks; las
        plan-check.py stamp CHANGE_DIR --words FILE      write approval.md with the stamp and the user's words verbatim;
                                                         a re-stamp keeps the earlier stamps and words under ## Earlier approvals
 
-Checks: (1) every task has Files, Covers, Done when, Test, no task id appears twice and every task line sits under a `## Wave <n>` heading; (2) every Covers names a scenario in the change's spec deltas or the live
+Checks: (1) every task has Files, Covers, Done when, Test and `Exec: sonnet|astra` (an astra task covers no business logic: Covers none, or Files all test files), no task id appears twice and every task line sits under a `## Wave <n>` heading; (2) every Covers names a scenario in the change's spec deltas or the live
 specs; (3) task ids of tasks.md and plan.vi.md are the same set, each once in plan.vi.md; (4) approval.md holds a stamp that matches the folder now (absent or stale: pending before the gate, a failure with --stamped);
 (5) every task block of plan.vi.md holds the data-and-screens section heading (DATA_HEADING) on a line of its own.
 The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it.
 It is computed only when check 1 passes: a duplicated id would otherwise hide a task's Files from it.
 Beyond the checks: a `WARN` line (exit code unchanged) for a task whose Files holds more than 2 paths or more than one language;
+a WARN for a `## Wave <n>` of tasks.md with no matching wave heading in plan.vi.md (the app reads it for the Vietnamese title; task blocks are check 3);
 an optional `kinds: n/a <kind>[,<kind>...] — <reason>` line is validated under check 1 and stays out of the stamp."""
 import argparse
 import hashlib
@@ -32,7 +33,10 @@ WAVE_HEADING = re.compile(r'^## Wave \d+\b')
 ANY_WAVE_WORD = re.compile(r'^#{1,6}\s*Wave\b', re.I)
 H2 = re.compile(r'^## \S')
 TASK_LINE = re.compile(r'^- \[[ xX]\] (\d+\.\d+) (.+?)\s*$')
-KEY_LINE = re.compile(r'^\s+(Files|Covers|Done when|Test):[ \t]*(.*?)\s*$')
+KEY_LINE = re.compile(r'^\s+(Files|Covers|Done when|Test|Exec):[ \t]*(.*?)\s*$')   # Exec is checked in check 1 but is not in KEYS or the stamp
+TEST_PATH = re.compile(r'(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]*$|\.(test|spec)\.[A-Za-z]+$|_test\.[A-Za-z]+$')
+WAVE_NUM = re.compile(r'^## Wave (\d+)\b', re.M)
+VI_WAVE = re.compile(r'^## Đợt (\d+)\b', re.M)  # scrub-allow: the Vietnamese wave heading the WARN matches
 SCENARIO = re.compile(r'^#### Scenario:\s*(.+?)\s*$', re.M)
 BLOCK = re.compile(r'^### (\d+\.\d+)\b.*$', re.M)
 STAMP_LINE = re.compile(r'^stamp:\s*([0-9a-f]{12})\s*$', re.M)
@@ -87,6 +91,30 @@ def kinds_problem(tid, value):
     if not names or not sep or not reason.strip():
         return f'{tid} kinds: expected `n/a <kind>[,<kind>...] — <reason>`'
     return ''
+
+WAVE_WARN = 'WARN wave {n} of tasks.md has no `## Đợt {n}` heading in plan.vi.md'  # scrub-allow: the Vietnamese wave heading
+
+
+def exec_problems(tasks):
+    """-> the Exec-rule problems (same rule as tools/check.py): a task with no or an unknown Exec, or `Exec: astra` whose Covers
+    names scenarios (business logic) while some Files path is not a test file. `Covers: none` or an all-test Files list is allowed."""
+    out = []
+    for tid in sorted(tasks, key=id_key):
+        t = tasks[tid]
+        ex = t.get('Exec', '').strip()
+        if ex not in ('sonnet', 'astra'):
+            out.append(f'{tid} Exec is {"missing" if not ex else f"`{ex}`"} (need `Exec: sonnet` or `Exec: astra`)')
+        elif ex == 'astra':
+            covers, files = csv(t.get('Covers', '')), csv(t.get('Files', ''))
+            if covers and covers != ['none'] and not (files and all(TEST_PATH.search(f) for f in files)):
+                out.append(f'{tid} Exec: astra but Covers names business logic ({", ".join(covers)}); use Exec: sonnet')
+    return out
+
+
+def wave_warnings(tasks_text, vi_text):
+    """-> a WARN text for each `## Wave <n>` of tasks.md that plan.vi.md has no matching wave heading for (the app reads those titles)"""
+    have = set(VI_WAVE.findall(vi_text))
+    return [WAVE_WARN.format(n=n) for n in sorted(set(WAVE_NUM.findall(tasks_text)), key=int) if n not in have]
 
 
 def shebang_language(path):
@@ -176,6 +204,7 @@ def run_checks(folder, stamped=False):
     vi, vi_dups = scan_blocks((folder / P.PLAN_VI).read_text(encoding='utf-8')) if (folder / P.PLAN_VI).is_file() else ({}, [])
     out = []
     gaps = problems + [f'{t} lacks {k}' for t in sorted(tasks, key=id_key) for k in KEYS if not tasks[t].get(k)]
+    gaps += [f'{p}' for p in exec_problems(tasks)]
     gaps += [p for t in sorted(tasks, key=id_key) if 'kinds' in tasks[t] for p in [kinds_problem(t, tasks[t]['kinds'])] if p]
     check1 = bool(tasks) and not gaps
     out.append((1, check1, '; '.join(gaps) or ('no task found in tasks.md' if not tasks else 'ok')))
@@ -253,6 +282,10 @@ def main(argv):
     results = run_checks(folder, stamped=a.stamped)
     for warning in size_warnings(parse_tasks((folder / P.TASKS).read_text(encoding='utf-8'))):
         print(warning)
+    tasks_md, vi_md = folder / P.TASKS, folder / P.PLAN_VI
+    if vi_md.is_file():
+        for warning in wave_warnings(tasks_md.read_text(encoding='utf-8'), vi_md.read_text(encoding='utf-8')):
+            print(warning)
     for n, ok, detail in results:
         print(f"{'PENDING' if ok is None else 'PASS' if ok else 'FAIL'} {n} {detail}")
     passed = sum(ok is True for _, ok, _ in results)

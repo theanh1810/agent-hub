@@ -44,7 +44,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/record.md` | implement (L1 and L2-direct: main thread) · reviewer · test | the record of a run with no plan; `{slug}` starts with the repo name. Implement writes; reviewer appends `mode=task`, test its exploratory cases (`refs/roles/test/explore.md` § Results). Template: `templates/adhoc/adhoc-record-template.md` |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/independent.md` | reviewer | own file: the adhoc record holds implement's six answers the independent layer never reads |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/assets/` | reviewer · test | **at most 3 files**, only what a finding cites |
-| `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/diagrams/<n>-<slug>.html` | implement | the flow drawing of an L2 run (`refs/diagram.md`); outside `binding_scope`, as `record.md` |
+| `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/diagrams/<n>-<slug>.html` | implement | the flow drawing of an L2 run (`refs/diagram.md`), or an architecture export the user asked for (`refs/architecture-export.md`, folder `{YYYY-MM-DD}-{repo}-architecture`); outside `binding_scope`, as `record.md` |
 | `docs/adr/` <!-- scrub-allow: product path --> | devops | with the workspace; only where there is no OpenSpec, otherwise a decision goes in the change's `design.md` |
 | `docs/devops/` | devops | whole folder (`SERVER-INFO.md` and what it references) |
 | `docs/brainstorm/{slug}.yaml` | brainstorm (L2-direct: main thread) | the inbox, work with no change id: the record, `docs/brainstorm/{slug}/` for its extra files, rejected requests in `docs/brainstorm/rejected-requests.md`. Living files |

@@ -107,8 +107,11 @@ def main(argv):
         if rest[0] == "ruleset":
             print(RULESET_MESSAGE, file=sys.stderr)
             return 2
+        if rest[0] == "installed":
+            print("installed mode runs only in the agent-hub package repo: python3 tools/check.py installed", file=sys.stderr)
+            return 2
         if rest[0] != "plan":
-            print("agent-hub check: unknown target '%s' (plan | ruleset)" % rest[0], file=sys.stderr)
+            print("agent-hub check: unknown target '%s' (plan | ruleset | installed)" % rest[0], file=sys.stderr)
             return 2
         return check_plan(root, rest[1:])
     if sub == "stamp":

@@ -101,8 +101,11 @@ def decide(ti, cwd):
         if not proxy_up():
             alt = FALLBACK.get(sub, "agent-hub:implement")
             return "the astra proxy is down (no ANTHROPIC_BASE_URL or health not 200); spawn %s instead, the same work on Claude" % alt
+        tm = TASK_ID.search(prompt)
+        per_task = os.path.join(cwd, ".cm-tmp", "astra-files-%s.txt" % tm.group(1)) if tm else ""
         try:
-            age = time.time() - os.path.getmtime(os.path.join(cwd, ".cm-tmp", "astra-files.txt"))
+            age = time.time() - os.path.getmtime(per_task if per_task and os.path.exists(per_task)
+                                                 else os.path.join(cwd, ".cm-tmp", "astra-files.txt"))
         except OSError:
             return "`.cm-tmp/astra-files.txt` is missing; the main thread writes the task Files there (one path per line) before an astra spawn"
         if age > 600:

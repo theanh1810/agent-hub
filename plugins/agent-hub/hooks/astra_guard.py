@@ -7,13 +7,15 @@ thread (no agent_type), is ignored with no output. For an astra agent it denies:
         cp, mv, rm, touch, mkdir) whose target is outside .cm-tmp/ and the task Files.
   Edit/Write/MultiEdit/NotebookEdit: file_path outside .cm-tmp/ and the task Files.
 The task Files are the lines of `.cm-tmp/astra-files.txt` (written by the main thread from the task's Files before the
-spawn); a missing file means only `.cm-tmp/` is writable. Unparsable input or a shell the tokenizer rejects exits 0 silently.
+spawn) plus the fresh per-task lists `.cm-tmp/astra-files-<id>.txt`; a missing file means only `.cm-tmp/` is writable. Unparsable input or a shell the tokenizer rejects exits 0 silently.
 """
+import glob
 import json
 import os
 import re
 import shlex
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import read_stdin_json, utf8_stdio  # noqa: E402
@@ -28,19 +30,33 @@ def is_astra(agent_type):
     return isinstance(agent_type, str) and agent_type.split(":")[-1].startswith("astra-")
 
 
+def list_files(cwd):
+    """The shared list plus every per-task list (`.cm-tmp/astra-files-<id>.txt`) younger than 10 minutes."""
+    out = [os.path.join(cwd, LIST_FILE)]
+    for f in glob.glob(os.path.join(cwd, ".cm-tmp", "astra-files-*.txt")):
+        try:
+            if time.time() - os.path.getmtime(f) <= 600:
+                out.append(f)
+        except OSError:
+            pass
+    return out
+
+
 def task_files(cwd):
     base = os.path.realpath(cwd)
-    try:
-        with open(os.path.join(cwd, LIST_FILE), encoding="utf-8") as fh:
-            found = {os.path.realpath(os.path.join(cwd, ln.strip())) for ln in fh if ln.strip()}
-    except OSError:
-        return set()
+    found = set()
+    for lst in list_files(cwd):
+        try:
+            with open(lst, encoding="utf-8") as fh:
+                found |= {os.path.realpath(os.path.join(cwd, ln.strip())) for ln in fh if ln.strip()}
+        except OSError:
+            continue
     return {p for p in found if p == base or p.startswith(base + os.sep)}
 
 
 def writable(path, cwd, files):
     full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
-    if full == os.path.realpath(os.path.join(cwd, LIST_FILE)):
+    if full in {os.path.realpath(f) for f in list_files(cwd)} or os.path.basename(full).startswith("astra-files"):
         return False
     root = os.path.join(os.path.realpath(cwd), ".cm-tmp") + os.sep
     return full.startswith(root) or full in files
