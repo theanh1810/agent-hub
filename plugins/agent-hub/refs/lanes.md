@@ -6,7 +6,7 @@
 
 The lane table is in `rules/core.md § Routing`; this file holds the detail it cannot. Main thread takes the first lane that fits and never weighs two. A blocking status preempts any spawn order (`refs/gates.md`). An approved plan runs straight through: only the gates and a blocking status stop it.
 
-Spawn cap (RAM): at most 2 subagents or `claude -p` runs at once, 3 only for light reading; wait for one to finish before spawning the next. The user may raise the cap in words; `hooks/spawn_cap.py` enforces it (`AGENT_HUB_SPAWN_CAP`, default 2).
+Spawn cap (RAM): at most 3 subagents or `claude -p` runs at once; wait for one to finish before spawning the next. The user may raise the cap in words; `hooks/spawn_cap.py` enforces it (`AGENT_HUB_SPAWN_CAP`, default 3).
 
 ## L0 answer
 

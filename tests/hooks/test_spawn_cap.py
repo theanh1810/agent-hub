@@ -45,14 +45,14 @@ class SpawnCap(unittest.TestCase):
         self.assertEqual(spec["permissionDecision"], "deny")
         return spec["permissionDecisionReason"]
 
-    def test_two_running_third_denied(self):
-        self.running(2)
+    def test_three_running_fourth_denied(self):
+        self.running(3)
         reason = self.denied(self.spawn())
         self.assertTrue(reason)
         self.assertIn("AGENT_HUB_SPAWN_CAP", reason)
 
-    def test_one_running_second_allowed(self):
-        self.running(1)
+    def test_two_running_third_allowed(self):
+        self.running(2)
         self.assertFalse(self.denied(self.spawn()))
 
     def test_finished_transcripts_do_not_count(self):
@@ -62,17 +62,18 @@ class SpawnCap(unittest.TestCase):
     def test_back_to_back_spawns_before_transcripts_exist(self):
         self.assertFalse(self.denied(self.spawn()))
         self.assertFalse(self.denied(self.spawn()))
+        self.assertFalse(self.denied(self.spawn()))
         self.assertTrue(self.denied(self.spawn()))
 
     def test_cap_env_honoured(self):
-        self.running(2)
-        self.assertFalse(self.denied(self.spawn(AGENT_HUB_SPAWN_CAP="3")))
+        self.running(3)
+        self.assertFalse(self.denied(self.spawn(AGENT_HUB_SPAWN_CAP="4")))
         self.running(1, age=1)
-        self.assertTrue(self.denied(self.spawn(AGENT_HUB_SPAWN_CAP="3")))
+        self.assertTrue(self.denied(self.spawn(AGENT_HUB_SPAWN_CAP="4")))
         self.assertTrue(self.denied(self.spawn(AGENT_HUB_SPAWN_CAP="1")))
 
-    def test_bad_cap_env_falls_back_to_two(self):
-        self.running(2)
+    def test_bad_cap_env_falls_back_to_three(self):
+        self.running(3)
         self.assertTrue(self.denied(self.spawn(AGENT_HUB_SPAWN_CAP="lots")))
 
     def test_other_tools_ignored(self):
