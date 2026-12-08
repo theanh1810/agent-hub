@@ -33,7 +33,7 @@ DIAGRAM_LICENCES = (('LICENSE', 'LICENSE.upstream'), ('THIRD_PARTY_LICENSES.md',
 PLUGIN_JSON = {
     'name': 'agent-hub-diagrams',
     'displayName': 'agentHub Diagrams',
-    'version': '0.2.15',
+    'version': '0.2.16',
     'description': 'Optional diagram skills for agentHub: diagram-design (branded SVG and HTML diagrams, 7 slash commands) '
                    'and archify (validated architecture and flow diagrams with repository evidence).',
     'license': 'Per skill: see skills/archify/LICENSE, skills/archify/LICENSE-MIT and skills/diagram-design/LICENSE.upstream',

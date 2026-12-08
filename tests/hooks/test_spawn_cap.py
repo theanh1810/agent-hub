@@ -59,6 +59,26 @@ class SpawnCap(unittest.TestCase):
         self.running(3, age=600)
         self.assertFalse(self.denied(self.spawn()))
 
+    def test_handed_back_transcripts_do_not_count(self):
+        self.running(3)
+        for path in (self.tmp / "proj" / "s1" / "subagents").glob("agent-*.jsonl"):
+            path.write_text('{"message":{"content":[{"type":"tool_use","name":"SubagentHandback"}]}}\n{"type":"user"}\n')
+        self.assertFalse(self.denied(self.spawn()))
+
+    def test_resumed_after_handback_counts_again(self):
+        self.running(3)
+        for path in (self.tmp / "proj" / "s1" / "subagents").glob("agent-*.jsonl"):
+            path.write_text('{"message":{"content":[{"type":"tool_use","name":"SubagentHandback"}]}}\n{"type":"user"}\n{"type":"assistant"}\n')
+        self.assertTrue(self.denied(self.spawn()))
+
+    def test_finished_fresh_transcript_does_not_leave_a_phantom_marker(self):
+        self.assertFalse(self.denied(self.spawn()))
+        self.assertFalse(self.denied(self.spawn()))
+        self.running(2)
+        for path in (self.tmp / "proj" / "s1" / "subagents").glob("agent-*.jsonl"):
+            path.write_text('{"message":{"content":[{"type":"tool_use","name":"SubagentHandback"}]}}\n')
+        self.assertFalse(self.denied(self.spawn()))
+
     def test_back_to_back_spawns_before_transcripts_exist(self):
         self.assertFalse(self.denied(self.spawn()))
         self.assertFalse(self.denied(self.spawn()))
