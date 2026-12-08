@@ -4,7 +4,7 @@
 In flight = subagent transcripts of the session written in the last ACTIVE_S seconds (`<session>/subagents/agent-*.jsonl`
 beside the main transcript), plus spawns this hook let through in the last PENDING_S seconds whose transcript does not
 exist yet (marker files in the hooks state directory). Nothing needs a stop event, so a missed stop never locks the session.
-The cap is AGENT_HUB_SPAWN_CAP (default 2, below 1 or unparsable = default). A spawn over the cap is denied with a message;
+The cap is AGENT_HUB_SPAWN_CAP (default 3, below 1 or unparsable = default). A spawn over the cap is denied with a message;
 any fault, and AGENT_HUB_BLOCKS=0, allow the call.
 """
 import glob
@@ -16,7 +16,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _state  # noqa: E402
 
-DEFAULT_CAP = 2
+DEFAULT_CAP = 3
 ACTIVE_S = 120
 PENDING_S = 30
 PRUNE_S = 600
