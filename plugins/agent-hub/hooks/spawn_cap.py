@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """spawn_cap.py (PreToolUse on Agent): cap on subagents in flight per session, so parallel agents cannot overflow RAM.
 
-In flight = subagent transcripts of the session written in the last ACTIVE_S seconds (`<session>/subagents/agent-*.jsonl`
-beside the main transcript), plus spawns this hook let through in the last PENDING_S seconds whose transcript does not
+In flight = subagent transcripts of the session written in the last ACTIVE_S seconds and not ended by a SubagentHandback
+call (`<session>/subagents/agent-*.jsonl` beside the main transcript), plus spawns this hook let through in the last PENDING_S seconds whose transcript does not
 exist yet (marker files in the hooks state directory). Nothing needs a stop event, so a missed stop never locks the session.
 The cap is AGENT_HUB_SPAWN_CAP (default 3, below 1 or unparsable = default). A spawn over the cap is denied with a message;
 any fault, and AGENT_HUB_BLOCKS=0, allow the call.
@@ -20,6 +20,7 @@ DEFAULT_CAP = 3
 ACTIVE_S = 120
 PENDING_S = 30
 PRUNE_S = 600
+TAIL_B = 262144
 
 
 def cap():
@@ -34,8 +35,33 @@ def birth(info):
     return getattr(info, "st_birthtime", info.st_mtime)
 
 
+def handed_back(line):
+    """True when this transcript record is the agent's SubagentHandback call, or the tool_result answering it."""
+    try:
+        record = json.loads(line)
+        content = record["message"]["content"]
+    except (ValueError, KeyError, TypeError):
+        return False
+    return isinstance(content, list) and any(
+        isinstance(part, dict) and part.get("type") == "tool_use" and part.get("name") == "SubagentHandback" for part in content)
+
+
+def finished(name, size):
+    """True when the transcript ends with the SubagentHandback call (the last record, or the one before its result).
+    A resumed agent appends newer records, so it counts again. An unparsable tail (a record over TAIL_B) counts as running."""
+    try:
+        with open(name, "rb") as handle:
+            handle.seek(max(0, size - TAIL_B))
+            lines = [line for line in handle.read().split(b"\n") if line.strip()]
+    except OSError:
+        return False
+    return any(handed_back(line) for line in lines[-2:])
+
+
 def active_transcripts(payload, now):
-    """(count written to within ACTIVE_S, count also created within PENDING_S) of this session's subagent transcripts."""
+    """(count in flight, count created within PENDING_S) of this session's subagent transcripts. A transcript created
+    within PENDING_S matches a spawn marker whether or not the agent has already finished; in flight = written to within
+    ACTIVE_S and not handed back."""
     path = payload.get("transcript_path")
     if not isinstance(path, str) or not path.endswith(".jsonl"):
         return 0, 0
@@ -45,10 +71,10 @@ def active_transcripts(payload, now):
             info = os.stat(name)
         except OSError:
             continue
-        if now - info.st_mtime <= ACTIVE_S:
+        if now - birth(info) <= PENDING_S:
+            fresh += 1
+        if now - info.st_mtime <= ACTIVE_S and not finished(name, info.st_size):
             active += 1
-            if now - birth(info) <= PENDING_S:
-                fresh += 1
     return active, fresh
 
 
