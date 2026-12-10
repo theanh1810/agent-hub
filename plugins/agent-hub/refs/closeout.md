@@ -63,7 +63,7 @@ L3:
 7. **main thread**: the final gate (conditions and options: `refs/gates.md § Final gate`). `Stop` sweeps nothing.
 8. **main thread**, after `Approve`: `openspec archive <change> --yes`, only when every task box is ticked (`refs/plan-lane.md § Close`).
 9. **implement**, one spawn `after_approve: true`: the `docs/reviews/INDEX.md` rows and `docs/deferred-backlog.md` lines, then the closeout sweep, the backup sweep and the worktree sweep (`refs/artifact-layout.md § The cleanup gate`).
-10. **main thread**: the finish menu.
+10. **main thread**: the finish menu; when the brief carried `requirements_doc`, it offers `/ba end` (`agent-hub-ba/refs/document.md § 3`), main thread building `delivered` from the final reply and the records.
 
 L2 and L-cfg (L-cfg once per batch): brainstorm; one implement spawn that ends with simplify, the gate and the closeout (inline, no plan); then steps 5-7, 9 and 10, with no archive. L2-direct (`refs/lanes.md § L2-direct`): main thread stands in for brainstorm and implement and runs the gate and the closeout inline, the L2 drawing of `refs/diagram.md § When` included; the record's `gate:` stands for `extra.gate` in step 5; then steps 5-7, 9 and 10, main thread applying the first red round's `fix_list[]` in step 6. L1 has no review and no final gate: main thread runs the closeout inline and writes the `closeout` block under a last heading `## Closeout` of the adhoc record; its step 5 runs every sweep.
 

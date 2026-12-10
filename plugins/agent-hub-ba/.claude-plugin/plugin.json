@@ -1,8 +1,8 @@
 {
   "name": "agent-hub-ba",
   "displayName": "agentHub BA",
-  "version": "0.2.16",
-  "description": "Optional: /ba writes a business document (screens redrawn from source, flows, requirements, timeline, acceptance) and a technical BA PDF for a feature, for the user, PM and customers.",
+  "version": "0.2.17",
+  "description": "Optional: /ba writes the requirements document at the start (input for brainstorm) and the hand-over document at the end, as the channel between customer and dev. No analysis.",
   "license": "MIT + Commons Clause 1.0",
-  "dependencies": ["agent-hub", "agent-hub-diagrams"]
+  "dependencies": ["agent-hub"]
 }

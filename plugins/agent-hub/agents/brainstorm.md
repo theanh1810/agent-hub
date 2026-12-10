@@ -33,7 +33,7 @@ BRAINSTORM is the only thinker before implement and the only plan writer: intake
 { "plan_id": "string|null", "problem": "string", "constraints": [], "context_hints": [], "complexity_hint": "simple|medium|complex|null",
   "thinking_mode": "quick|standard|extended|null", "tier": "L0-L4|null", "effort_rises": 0, "chosen_candidate_id": "string|null", "scope": "string|null",
   "mode": "fresh|clarify-followup|design-followup|plan-write|error-batch|spec-convert|reverse-engineer|spec-debt|spec-init|spec-scope",
-  "user_answers": [{ "question_id": "<id>", "answer": "string" }], "scout_results_refs": [], "design_brief_path": "string|null", "prototype_result": "string|null", "cache_refs": ["research-cache/<file>"], "spec_only": "bool, `spec-layer.md § spec-only draft`" }
+  "user_answers": [{ "question_id": "<id>", "answer": "string" }], "scout_results_refs": [], "design_brief_path": "string|null", "prototype_result": "string|null", "cache_refs": ["research-cache/<file>"], "spec_only": "bool, `spec-layer.md § spec-only draft`", "requirements_doc": "path|null, a `yeu-cau.md` of the `agent-hub-ba` plugin" }
 ```
 
 `error-batch` also takes `errors_path`, `round`, `review_paths[]` and more (`refs/roles/brainstorm/error-batch.md § Inputs`).

@@ -52,7 +52,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/design/{slug}/assets/` | designer | only the images `DESIGN.md` cites |
 | `~/.claude/docs/design-library/{lib}/` | designer · implement | **global**; never copied per product or repo |
 | `docs/audits/{YYYY-MM-DD}.md` | auditor | one per day |
-| `docs/ba/{YYYY-MM-DD}-{slug}/` | ba-user (optional plugin `agent-hub-ba`, its `agents/ba-user.md`) | `tai-lieu-nghiep-vu.html` and `ba-ky-thuat.pdf`, rewritten in place by a re-run the same day |
+| `docs/ba/{YYYY-MM-DD}-{slug}/` | ba-user (optional plugin `agent-hub-ba`, its `agents/ba-user.md`) | `yeu-cau.md` (start) and `ban-giao.md` (end), rewritten in place by a re-run the same day |
 | `docs/errors/{session_id}.yaml` | any | only when there is no change folder |
 | `docs/deferred-backlog.md` | implement | written only by the `after_approve` spawn; with the workspace; one line appended per `deferred_errors[]` entry of a run on `Approve`, never rewritten; the user picks items into a new plan later |
 | `{sub_repo}/docs/CODE-STYLE.md` | `/codestyle` · brainstorm · implement | with the sub-repo; style precedence #1 (`refs/code-standards.md`). Implement writes only its `Test layout:` line (+ heading and note if it creates the file, `code-style/README.md` § Test layout) |

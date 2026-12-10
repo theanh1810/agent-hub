@@ -36,7 +36,7 @@ HEADER = ('Tier 3 reference under agent-hub. rules/UI_RULES.md and skills/design
 PLUGIN_JSON = {
     'name': 'agent-hub-ui',
     'displayName': 'agentHub UI',
-    'version': '0.2.16',
+    'version': '0.2.17',
     'description': 'Optional UI/UX design-intelligence skill for agentHub: ui-ux-pro-max (searchable styles, palettes, font pairings, '
                    'UX guidelines, icons, GSAP presets, chart types and stack guidance), read by the designer as tier 3.',
     'license': 'MIT, see skills/ui-ux-pro-max/LICENSE',
