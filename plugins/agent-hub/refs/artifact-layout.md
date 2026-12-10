@@ -26,6 +26,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | Path | Who | Lifetime |
 |---|---|---|
 | `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; main thread ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
+| `{plan_dir}/cases.md` | brainstorm | the planned test cases (`refs/plan-lane.md § cases.md`); living, test reads it and never edits it |
 | `{plan_dir}/approval.md` | main thread (`agent-hub stamp plan`) | with the change; the scope stamp and the user's words |
 | `{plan_dir}/design.yaml` | brainstorm | machine record (`agents/brainstorm.md` § Artifact layout), moved here from `docs/brainstorm/{slug}.yaml` when `plan-write` assigns the id. Living |
 | `{plan_dir}/diagrams/<n>-<slug>.html` | brainstorm; implement at closeout | a flow drawing, one file each (`refs/diagram.md`), rewritten in place, never copied; `openspec archive` moves it with the folder |
@@ -52,7 +53,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/design/{slug}/assets/` | designer | only the images `DESIGN.md` cites |
 | `~/.claude/docs/design-library/{lib}/` | designer · implement | **global**; never copied per product or repo |
 | `docs/audits/{YYYY-MM-DD}.md` | auditor | one per day |
-| `docs/ba/{YYYY-MM-DD}-{slug}/` | ba-user (optional plugin `agent-hub-ba`, its `agents/ba-user.md`) | `tai-lieu-nghiep-vu.html` and `ba-ky-thuat.pdf`, rewritten in place by a re-run the same day |
+| `docs/ba/{YYYY-MM-DD}-{slug}/` | ba-user (optional plugin `agent-hub-ba`, its `agents/ba-user.md`) | `yeu-cau.md` (start) and `ban-giao.md` (end), rewritten in place by a re-run the same day |
 | `docs/errors/{session_id}.yaml` | any | only when there is no change folder |
 | `docs/deferred-backlog.md` | implement | written only by the `after_approve` spawn; with the workspace; one line appended per `deferred_errors[]` entry of a run on `Approve`, never rewritten; the user picks items into a new plan later |
 | `{sub_repo}/docs/CODE-STYLE.md` | `/codestyle` · brainstorm · implement | with the sub-repo; style precedence #1 (`refs/code-standards.md`). Implement writes only its `Test layout:` line (+ heading and note if it creates the file, `code-style/README.md` § Test layout) |

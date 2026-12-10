@@ -4,6 +4,7 @@
 
 ## Rules
 
+- Lean mode (`refs/effort-routing.md § Lean mode`): no second opinion unless the user asks.
 - One review per run: the agent-hub reviewer, blind to the plan. It stays the single final review.
 - A second opinion is never a second review. It answers one question about named hunks.
 - The reviewer may request one at the end of its review, first pass only.

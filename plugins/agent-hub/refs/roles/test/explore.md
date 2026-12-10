@@ -5,7 +5,7 @@
 
 ---
 
-Two parts — the plan/spec cases, then 5-10 special cases test predicts; a red exploratory case becomes a bug to fix when it is a crash, data loss, security hole or access block; any other failed one goes to the plan's ledger.
+Two parts — the plan/spec cases, then 5-10 special cases test predicts (at most 3 in lean mode, `refs/effort-routing.md § Lean mode`); a red exploratory case becomes a bug to fix when it is a crash, data loss, security hole or access block; any other failed one goes to the plan's ledger.
 
 ## When
 

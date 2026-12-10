@@ -8,7 +8,7 @@ The plan of an L3 change is an OpenSpec change folder plus one Vietnamese docume
 
 ## Where the files live
 
-Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpec ignores the extra files (`plan.vi.md`, `approval.md`, `errors.yaml`, `questions.md`, `review.md`, `reviews/`, `design.yaml`, `diagrams/`). `openspec new change <change>` creates `.openspec.yaml` (and at times a `README.md`); a change with no behaviour delta sets `skip_specs: true` in `.openspec.yaml`, every other change holds at least one delta. Every `openspec` command runs with `OPENSPEC_TELEMETRY=0` in its environment. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
+Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpec ignores the extra files (`plan.vi.md`, `approval.md`, `errors.yaml`, `questions.md`, `cases.md`, `review.md`, `reviews/`, `design.yaml`, `diagrams/`). `openspec new change <change>` creates `.openspec.yaml` (and at times a `README.md`); a change with no behaviour delta sets `skip_specs: true` in `.openspec.yaml`, every other change holds at least one delta. Every `openspec` command runs with `OPENSPEC_TELEMETRY=0` in its environment. Code keeps each location in one named constant in `scripts/plan_paths.py`; this section is the only place text states them, and every other file points here.
 
 | File | Language | Writer | Holds |
 |---|---|---|---|
@@ -17,6 +17,7 @@ Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpe
 | `tasks.md` | English | brainstorm; main thread ticks boxes | the tasks (§ tasks.md shape) |
 | `specs/<capability>/spec.md` | English | brainstorm | the spec delta (`templates/spec/spec-delta-template.md`) |
 | `plan.vi.md` | Vietnamese | brainstorm | the plan the user reads (§ plan.vi.md) |
+| `cases.md` | English | brainstorm | the planned test cases, one table in the shape of `templates/test/CASE-LIST-template.md` (§ cases.md) |
 | `approval.md` | English | main thread, by `agent-hub stamp plan` | stamp and the user's words |
 | `errors.yaml`, `questions.md`, `review.md`, `reviews/annex-<n>.md` | English | per `refs/roles/brainstorm/error-batch.md`, `refs/roles/brainstorm/intake.md`, the reviewer and test, main thread | rounds, open questions, review rounds, second-opinion annexes |
 | `design.yaml` | English | brainstorm | machine record |
@@ -49,11 +50,15 @@ Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. 
 - One concern per task; task size and language limits: `refs/roles/brainstorm/modes.md § plan-write`; two tasks naming one file go in different waves.
 - A task whose `Covers:` is not `none` names scenarios that exist in a delta under `specs/` or in the live specs.
 
+## cases.md
+
+Brainstorm writes it with the plan, from the scenarios of the deltas and the acceptance list (`A<n>` of a `requirements_doc` when there is one). One row per planned case in `templates/test/CASE-LIST-template.md` shape: `id` is `TC-<task id>-<n>`, `covers` a scenario name, `layer` and `kind` from `refs/roles/test/cases.md § Kinds`, `status` is `planned`, and the added last column `req` holds the `R<n>`/`A<n>` it checks (empty when none). A kind the task's rows in `cases.md § Kinds by task type` name and no case holds is a `WAIVE` row. Brainstorm runs `python3 scripts/case-lint.py <change-dir>/cases.md` and fixes every line before it returns; `agent-hub check plan` prints a `WARN` for a missing file, a lint problem, or a task with `Covers:` and no `TC-<task id>-<n>` row. Test reads it, never edits it (`refs/roles/test/cases.md § Planned cases`).
+
 ## plan.vi.md
 
 This file is Vietnamese and richer than `tasks.md`; it is not a mirror of it. The user reads it at the plan gate, so write it to be understood without the other files. Start from `templates/plan/plan.vi-template.md`.
 
-One block per task, headed `### <n>.<m> <tiêu đề>`, in the task-id order of `tasks.md`. Each block holds: what will be done and why, before and after in words, the files touched, how it is tested (each `acceptance[]` example of the task in words: given, when, then), the risks, what stays out of scope. Each block ends with the heading `#### Dữ liệu và màn hình bị ảnh hưởng`, listing tables, columns, stored files, API fields and screens the task changes; write `Không có` when none.
+One block per task, headed `### <n>.<m> <tiêu đề>`, in the task-id order of `tasks.md`. Each block holds: what will be done and why, before and after in words, the files touched, how it is tested (each `acceptance[]` example of the task in words: given, when, then), the risks, what stays out of scope. Each block with a case in `cases.md` holds, before that last heading, the planned-cases section of `templates/plan/plan.vi-template.md`: that task's rows as a Vietnamese table, the ids equal to `cases.md`. Each block ends with the heading `#### Dữ liệu và màn hình bị ảnh hưởng`, listing tables, columns, stored files, API fields and screens the task changes; write `Không có` when none.
 
 The app reads the Vietnamese titles from `plan.vi.md`: a task block `### <n>.<m> <title>` and a wave heading `## <wave word> <n> — <title>` per `## Wave <n>` of `tasks.md` (`plan-check` WARNs on a missing wave heading; the template shows the form).
 

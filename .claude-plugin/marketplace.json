@@ -32,7 +32,7 @@
     {
       "name": "agent-hub-ba",
       "source": "./plugins/agent-hub-ba",
-      "description": "Optional: /ba writes a business document of a feature (screens redrawn from source, flows, requirements, timeline, acceptance) and a technical BA PDF."
+      "description": "Optional: /ba writes the requirements document at the start (input for brainstorm) and the hand-over document at the end. No analysis."
     },
     {
       "name": "agent-hub-ui",

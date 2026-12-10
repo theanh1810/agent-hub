@@ -28,6 +28,7 @@ PLAN_VI = 'plan.vi.md'
 APPROVAL = 'approval.md'
 ERRORS = 'errors.yaml'
 QUESTIONS = 'questions.md'
+CASES = 'cases.md'
 REVIEWS_DIR = 'reviews'
 
 EPHEMERAL_DIR = '.cm-tmp'   # throwaway output (review packets) lives in <root>/.cm-tmp/<change>/

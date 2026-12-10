@@ -27,7 +27,7 @@ Each optional plugin installs the same way: `/plugin install <name>@agent-hub`.
 | `agent-hub-integrations` | the `lark-task` skill and MCP launcher scripts |
 | `agent-hub-local-services` | the Docker preflight hook and the local-services reference |
 | `agent-hub-diagrams` | the `diagram-design` and `archify` skills the agents call for flow and architecture drawings, plus seven diagram slash commands |
-| `agent-hub-ba` | `/ba`: a business document of a feature (screens redrawn from source, flows, requirements, timeline, acceptance) and a technical BA PDF under `docs/ba/` |
+| `agent-hub-ba` | `/ba`: the requirements document at the start (input for brainstorm) and the hand-over document at the end, under `docs/ba/`; records only, no analysis |
 | `agent-hub-ui` | the `ui-ux-pro-max` skill (styles, palettes, font pairings, UX guidelines, stack guidance) the designer reads as its tier 3 source |
 
 Optional tools, and what happens without them:
@@ -51,6 +51,10 @@ The guard is off by default. Set the plugin option `read_guard` to `on` and read
 ## Research cache
 
 What the agents learn from outside sources (docs, papers, vendor pages) is kept in `research-cache` inside your Claude config folder, one file per question with the source and the day each claim was checked, so the same research is not paid for twice. An agent reads the index before it searches the web. A new entry waits in `pending/` until the main thread has checked it with `agent-hub cache promote`; each promotion is listed for you at the end of the run, and `agent-hub cache promote --archive <slug>` retires one. Set the plugin option `research_cache_dir`, or the environment variable `AGENT_HUB_RESEARCH_CACHE`, to keep the cache elsewhere. The plugin option `moment_hooks` set to `off` stops the plugin from handing the index to agents.
+
+## Lean mode
+
+For an account with less usage, start the session with `AGENT_HUB_LEAN=1` (for example in the `env` block of your Claude settings). The routing, the gates and the safety rules stay the same; brainstorm and the reviewer run on sonnet at medium effort until a plan of tier L3 or above, security work or a fix round brings the normal model back; designer and test run at low effort; there is no second opinion, no `Workflow` tool, and test writes at most 3 exploratory cases. Details: `plugins/agent-hub/refs/effort-routing.md`, section Lean mode.
 
 ## Rules at the moment of use
 

@@ -69,7 +69,7 @@ Tier = the work tier L0-L4 of the request. The default is the effort a spawn car
 ## Per-spawn override
 
 - `devops` on a simple step: `model: sonnet`, `effort: low` (§ Simple devops).
-- No other spawn overrides `model`. `research` has none either: the astra proxy routes only `claude-haiku-*` by effort, so `research` stays haiku at effort `low` (the effort that selects the external research route; the proxy route `gemini-low` is disabled, `enabled:false` with the model TBD, in the astra-proxy `routes.json` until someone enables it, so today `research` at low runs as plain Claude haiku), and a spawn of any other haiku agent at effort `low` is a routing error. Where the session is not proxied (a plain Claude session), `research` and `astra-write` mode `explain` run as Claude haiku: the same work, a different model.
+- No other spawn overrides `model`, except the two Lean-mode rows of § Lean mode. `research` has none either: the astra proxy routes only `claude-haiku-*` by effort, so `research` stays haiku at effort `low` (the effort that selects the external research route; the proxy route `gemini-low` is disabled, `enabled:false` with the model TBD, in the astra-proxy `routes.json` until someone enables it, so today `research` at low runs as plain Claude haiku), and a spawn of any other haiku agent at effort `low` is a routing error. Where the session is not proxied (a plain Claude session), `research` and `astra-write` mode `explain` run as Claude haiku: the same work, a different model.
 
 ## Simple devops
 
@@ -80,6 +80,20 @@ User 2026-10-10. A `devops` spawn runs with `model: sonnet`, `effort: low` only 
 3. a read-only fetch of logs, health, process or disk state;
 
 and none of the `needs_approval` rows of `agents/devops.md` § Gates holds, and no step changes a firewall, SSH, network, user or permission setting or restarts sshd or a firewall service. Any doubt: the frontmatter model, opus. Main thread decides it; devops never lowers itself, and returns `needs_revision` with `reason: devops_op_not_simple`, naming the step and running nothing, when a step is outside this list.
+
+## Lean mode
+
+For an account with less usage: the session starts with `AGENT_HUB_LEAN=1` and `hooks/rules_inject.py` says so at session start. Lanes, gates, approvals and safety rules do not change; only the cost of each spawn and the optional spawns do.
+
+| Spawn | Lean model and effort | Back to normal when |
+|---|---|---|
+| brainstorm | `model: sonnet`, `effort: medium` | the tier is L3 or above (the `plan-write` spawn and later), or `effort_rise_requested` |
+| reviewer | `model: sonnet`, `effort: medium` | tier L3 or above, `security_override: true`, or `mode=security` |
+| designer, test | `effort: low`; test `medium` on a retest after red | - |
+| implement | `effort: medium` | a fix round: `high` |
+| scout, research, devops | unchanged (`devops` is never lowered, a haiku agent is never set to `low` but `research`) | - |
+
+Also in lean mode: no `Workflow` tool; no second opinion (`refs/roles/reviewer/second-opinion.md`) unless the user asks; test writes at most 3 exploratory cases (`refs/roles/test/explore.md`, instead of 5-10); a `recommend_scan[]` entry of kind `research` runs only when it blocks the plan. The final reply's Summary says `Lean mode`.
 
 ## Fallback
 

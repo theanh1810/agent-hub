@@ -14,10 +14,12 @@ specs; (3) task ids of tasks.md and plan.vi.md are the same set, each once in pl
 The stamp is sha256 over the sorted (task id, Files) pairs and the bytes of specs/** under the change; prose files do not enter it.
 It is computed only when check 1 passes: a duplicated id would otherwise hide a task's Files from it.
 Beyond the checks: a `WARN` line (exit code unchanged) for a task whose Files holds more than 2 paths or more than one language;
+a WARN for cases.md absent, failing case-lint, or a task with Covers and no `TC-<task id>-<n>` row (advisory, not counted);
 a WARN for a `## Wave <n>` of tasks.md with no matching wave heading in plan.vi.md (the app reads it for the Vietnamese title; task blocks are check 3);
 an optional `kinds: n/a <kind>[,<kind>...] — <reason>` line is validated under check 1 and stays out of the stamp."""
 import argparse
 import hashlib
+import importlib.util
 import re
 import sys
 import unicodedata
@@ -151,6 +153,24 @@ def size_warnings(tasks):
     return out
 
 
+def cases_warnings(folder, tasks):
+    """-> WARN texts for cases.md (the planned test cases, `templates/test/CASE-LIST-template.md`): absent, a case-lint problem,
+    or a task with `Covers:` other than none and no `TC-<task id>-<n>` row. Advisory: never counted in the N/5."""
+    path = folder / P.CASES
+    if not path.is_file():
+        return [f'WARN {P.CASES} is missing: the planned test cases are not written']
+    spec = importlib.util.spec_from_file_location('case_lint', Path(__file__).resolve().parent / 'case-lint.py')
+    lint = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lint)
+    text = path.read_text(encoding='utf-8')
+    out = [f'WARN {P.CASES}: {problem}' for problem in lint.lint(text)]
+    ids = {lint.cells(line)[0] for line in text.splitlines() if line.lstrip().startswith('|')}
+    for tid in sorted(tasks, key=id_key):
+        if tasks[tid].get('Covers', 'none').strip().lower() not in ('', 'none') and not any(i.startswith(f'TC-{tid}-') for i in ids):
+            out.append(f'WARN {tid} has Covers but no `TC-{tid}-<n>` row in {P.CASES}')
+    return out
+
+
 def parse_tasks(text):
     return scan_tasks(text)[0]
 
@@ -281,6 +301,8 @@ def main(argv):
         return 0
     results = run_checks(folder, stamped=a.stamped)
     for warning in size_warnings(parse_tasks((folder / P.TASKS).read_text(encoding='utf-8'))):
+        print(warning)
+    for warning in cases_warnings(folder, parse_tasks((folder / P.TASKS).read_text(encoding='utf-8'))):
         print(warning)
     tasks_md, vi_md = folder / P.TASKS, folder / P.PLAN_VI
     if vi_md.is_file():

@@ -33,7 +33,7 @@ BRAINSTORM is the only thinker before implement and the only plan writer: intake
 { "plan_id": "string|null", "problem": "string", "constraints": [], "context_hints": [], "complexity_hint": "simple|medium|complex|null",
   "thinking_mode": "quick|standard|extended|null", "tier": "L0-L4|null", "effort_rises": 0, "chosen_candidate_id": "string|null", "scope": "string|null",
   "mode": "fresh|clarify-followup|design-followup|plan-write|error-batch|spec-convert|reverse-engineer|spec-debt|spec-init|spec-scope",
-  "user_answers": [{ "question_id": "<id>", "answer": "string" }], "scout_results_refs": [], "design_brief_path": "string|null", "prototype_result": "string|null", "cache_refs": ["research-cache/<file>"], "spec_only": "bool, `spec-layer.md § spec-only draft`" }
+  "user_answers": [{ "question_id": "<id>", "answer": "string" }], "scout_results_refs": [], "design_brief_path": "string|null", "prototype_result": "string|null", "cache_refs": ["research-cache/<file>"], "spec_only": "bool, `spec-layer.md § spec-only draft`", "requirements_doc": "path|null, a `yeu-cau.md` of the `agent-hub-ba` plugin" }
 ```
 
 `error-batch` also takes `errors_path`, `round`, `review_paths[]` and more (`refs/roles/brainstorm/error-batch.md § Inputs`).
@@ -62,7 +62,7 @@ Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · me
 
 ## Artifact layout
 
-Write the OpenSpec change folder and the Vietnamese `plan.vi.md` per `refs/plan-lane.md`; main thread runs the checks. Machine record: `design.yaml` in the change folder, or `docs/brainstorm/{slug}.yaml` before an id exists. Other writes: `refs/artifact-layout.md § Where writing is allowed`. Scratch lives in `{workspace_root}/.cm-tmp/{task_id}/`, deleted before you return. Read `docs/brainstorm/rejected-requests.md` first.
+Write the OpenSpec change folder, the planned test cases `cases.md` and the Vietnamese `plan.vi.md` per `refs/plan-lane.md`; main thread runs the checks. Machine record: `design.yaml` in the change folder, or `docs/brainstorm/{slug}.yaml` before an id exists. Other writes: `refs/artifact-layout.md § Where writing is allowed`. Scratch lives in `{workspace_root}/.cm-tmp/{task_id}/`, deleted before you return. Read `docs/brainstorm/rejected-requests.md` first.
 
 # Gates
 
