@@ -26,7 +26,7 @@ You are the channel between the customer and the dev team, nothing more. At the 
 { "mode": "start | end", "slug": "string", "date": "YYYY-MM-DD",
   "customer_words": "string, the request as the customer or user said it (verbatim)",
   "source_paths": ["files the user gave: meeting notes, a brief, a chat export; for `end`, the run's final report or change folder summary"],
-  "delivered": "object|null, `end` only: `requirements[]`, `acceptance[]`, `changes[]`, `open[]` as `refs/document.md § 3`" }
+  "delivered": "object|null, `end` only: `requirements[]`, `acceptance[]`, `tests`, `changes[]`, `open[]` as `refs/document.md § 3`" }
 ```
 
 # Workflow

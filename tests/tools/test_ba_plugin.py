@@ -78,7 +78,7 @@ class DocumentRefTest(unittest.TestCase):
         end = (BA / "templates" / "ban-giao-template.md").read_text()
         for needle in ("R1", "A1", "Việc đang mở", "Khách chưa nói", "chưa phân tích, chưa ước lượng"):
             self.assertIn(needle, start)
-        for needle in ("R1", "A1", "Chưa có thông tin", "không kiểm tra lại"):
+        for needle in ("R1", "A1", "Chưa có thông tin", "không kiểm tra lại", "Kết quả kiểm thử"):
             self.assertIn(needle, end)
 
     def test_brainstorm_reads_the_requirements_doc(self):

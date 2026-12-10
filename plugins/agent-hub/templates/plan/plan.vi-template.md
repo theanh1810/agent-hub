@@ -28,6 +28,12 @@ Test: {{loại test, cách nhau dấu phẩy: unit, integration, contract, e2e, 
 
 {{Kiểm thử ở tầng nào, chạy lệnh gì, kỳ vọng gì.}}
 
+#### Testcase dự kiến
+
+| Mã | Tiêu đề | Loại | Tầng | Kết quả mong đợi | Yêu cầu |
+|---|---|---|---|---|---|
+| TC-{{mã task}}-1 | {{tiêu đề case}} | {{happy / edge / error / ...}} | {{unit / integration / ...}} | {{kết quả quan sát được}} | {{R1 hoặc A1, để trống nếu không có}} |
+
 #### Rủi ro
 
 {{Điều có thể hỏng và cách phát hiện.}}

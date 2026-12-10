@@ -45,6 +45,8 @@ The brief's `requirements_doc` is the path of `yeu-cau.md`. Brainstorm reads it 
 
 `none_stated` is an unknown, never a fact. The document is the customer's; brainstorm never edits it. A change goes back through `/ba start` (a re-run the same day rewrites in place, ids kept). Brainstorm records which task covers which id as `requirements_map` in its machine record (`R1: [1.1, 1.2]`, `A1: [1.2]`).
 
+Kind names in the hand-over: happy Luồng chính · edge Dữ liệu biên · error Lỗi · fallback Dự phòng · timeout Quá thời gian · retry Thử lại · security Bảo mật · partial_failure Lỗi giữa chừng · concurrency Chạy đồng thời · migration Chuyển dữ liệu cũ.
+
 ## 3. What ba-user writes at the end: `ban-giao.md`
 
 Compiled from the finished run's report, never from the code. Main thread builds `delivered` and passes it:
@@ -53,6 +55,8 @@ Compiled from the finished run's report, never from the code. Main thread builds
 { "requirements": [{ "id": "R1", "outcome": "done|partial|not_done|unknown", "seen": "what the customer will see", "source": "final-reply section or record" }],
   "acceptance":   [{ "id": "A1", "result": "pass|fail|unknown", "source": "validation line or test report section" }],
   "changes":      [{ "item": "string", "reason": "as the report states it" }],
+  "tests":        { "by_kind": [{ "kind": "happy", "pass": 0, "fail": 0, "skip": 0, "waived": 0 }],
+                    "cases": [{ "id": "TC-1.1-1", "title": "string", "kind": "happy", "result": "pass|fail|skip", "req": "R1|A1|null" }] },
   "open":         [{ "item": "string", "who": "string" }] }
 ```
 
@@ -60,9 +64,10 @@ Compiled from the finished run's report, never from the code. Main thread builds
 |---|---|
 | `requirements[].outcome`, `seen` | the final reply's Summary, the ticked tasks of `requirements_map`, the user's final-gate answer |
 | `acceptance[].result` | the final reply's Validation, test's `by_kind` and cases of the `A<n>` scenarios, copied not recomputed |
+| `tests` | the report's `## Test cases by type` (`by_kind`) and `## Test case list` (`cases`), copied, never recounted; the titles come from `cases.md`, `req` from its last column |
 | `changes[]` | rulings ledger, `accepted_partial` tasks, dropped scope, the reason each states |
 | `open[]` | the final reply's Risk and Blocker, deferred errors, `none_stated` items still open |
 
 No outcome in these sources: `unknown` (printed as `no_outcome`). A requirement is `done` only when its tasks are ticked and the final gate was `Approve`.
 
-Headings in this order: Title line (name, date, link to `yeu-cau.md`, `note_end`) · Tóm tắt (three lines: asked, delivered, left) · Kết quả theo yêu cầu (`R<n>`, requirement, outcome as Đã xong / Xong một phần / Chưa làm / `no_outcome`, one line of what the customer sees) · Kết quả nghiệm thu (`A<n>`, "Khi ... thì ...", Đạt / Không đạt / `no_outcome`, source) · Chưa làm hoặc đổi so với yêu cầu · Việc đang mở · Nguồn.
+Headings in this order: Title line (name, date, link to `yeu-cau.md`, `note_end`) · Tóm tắt (three lines: asked, delivered, left) · Kết quả theo yêu cầu (`R<n>`, requirement, outcome as Đã xong / Xong một phần / Chưa làm / `no_outcome`, one line of what the customer sees) · Kết quả nghiệm thu (`A<n>`, "Khi ... thì ...", Đạt / Không đạt / `no_outcome`, source) · Kết quả kiểm thử (two tables: by kind with Đạt / Lỗi / Bỏ qua / Miễn, then one row per case; kind names below) · Chưa làm hoặc đổi so với yêu cầu · Việc đang mở · Nguồn.

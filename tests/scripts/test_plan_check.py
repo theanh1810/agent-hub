@@ -43,6 +43,13 @@ TASKS = """# Tasks: demo
   Done when: docs exist
   Test: none
 """
+CASES = """# Cases: demo
+
+| id | covers | layer | kind | nfr | tags | given / when / then | expected | status | req |
+|---|---|---|---|---|---|---|---|---|---|
+| TC-1.1-1 | Valid login | unit | happy |  |  | given a user / when right password / then session | session starts | planned | A1 |
+| TC-1.1-2 | Valid login | unit | error |  |  | given a user / when wrong password / then refused | no session | planned | A1 |
+"""
 PLAN_VI = """# Kế hoạch: demo
 
 ## Đợt 1 — Mở đầu
@@ -80,6 +87,7 @@ class Case(unittest.TestCase):
         put(self.change / 'tasks.md', TASKS)
         put(self.change / 'plan.vi.md', PLAN_VI)
         put(self.change / 'design.md', 'Design prose.\n')
+        put(self.change / 'cases.md', CASES)
         words = self.root / 'words.txt'
         put(words, 'duyệt kế hoạch này\n')
         self.stamp()
@@ -352,6 +360,33 @@ class CheckTests(Case):
         text = (self.change / 'approval.md').read_text(encoding='utf-8')
         self.assertRegex(text, r'(?m)^stamp: [0-9a-f]{12}$')
         self.assertIn("## User's words\n\nduyệt kế hoạch này", text)
+
+
+class CasesWarningTests(Case):
+    def run_main(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = PC.main([str(self.change)])
+        return code, out.getvalue().splitlines()
+
+    def warns(self):
+        return [l for l in self.run_main()[1] if l.startswith('WARN')]
+
+    def test_clean_cases_file_has_no_warning(self):
+        self.assertEqual(self.warns(), [])
+
+    def test_missing_cases_file_warns_and_still_passes(self):
+        (self.change / 'cases.md').unlink()
+        self.assertEqual(self.warns(), ['WARN cases.md is missing: the planned test cases are not written'])
+        self.assertEqual(self.failed(), [])
+
+    def test_lint_problem_warns(self):
+        put(self.change / 'cases.md', CASES.replace('| error |', '| bogus |'))
+        self.assertTrue(any(l.startswith('WARN cases.md:') and 'bogus' in l for l in self.warns()), self.warns())
+
+    def test_task_with_covers_and_no_case_warns(self):
+        put(self.change / 'cases.md', CASES.replace('TC-1.1-', 'TC-9.9-'))
+        self.assertIn('WARN 1.1 has Covers but no `TC-1.1-<n>` row in cases.md', self.warns())
 
 
 class TemplateTests(unittest.TestCase):

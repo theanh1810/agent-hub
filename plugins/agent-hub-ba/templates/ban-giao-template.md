@@ -20,6 +20,16 @@ Ngày: <YYYY-MM-DD> · Theo tài liệu yêu cầu: yeu-cau.md · Tài liệu n�
 |---|---|---|---|
 | A1 | <từ yeu-cau.md> | Đạt / Không đạt / Chưa có thông tin | <mục của báo cáo cuối> |
 
+## Kết quả kiểm thử
+
+| Loại | Đạt | Lỗi | Bỏ qua | Miễn |
+|---|---|---|---|---|
+| Luồng chính | <số> | <số> | <số> | <số> |
+
+| Mã | Loại | Việc kiểm tra | Kết quả | Yêu cầu |
+|---|---|---|---|---|
+| TC-1.1-1 | Luồng chính | <tiêu đề case> | Đạt / Lỗi / Bỏ qua | R1 |
+
 ## Chưa làm hoặc đổi so với yêu cầu
 
 | Mục | Lý do theo báo cáo |

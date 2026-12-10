@@ -69,7 +69,7 @@ L2 and L-cfg (L-cfg once per batch): brainstorm; one implement spawn that ends w
 
 **Definition of Done**: (1) every task is ticked, or `accepted_partial` with a note; (2) every `Covers:` scenario has evidence in test's report and its `by_kind` shows each kind run or waived; (3) the planned tests are green; (4) no 🔴/🟠 finding is open; (5) every 🟡 finding is in the ledger (`deferred_errors[]` of `errors.yaml`); (6) the closeout steps are done; (7) the user approved at the final gate. The bar also asks: migrations, config and feature flags are accounted for; backward compatibility is kept or the break named; observability is in place where the change needs it; the rollback is stated. Closeout step 3 proves 1, 2 and 6; the final gate preview shows 3-5 from the last pass and `close_check` (`refs/gates.md`); 7 is the gate itself.
 
-**Test cases by type.** The report ends with `## Test cases by type`: one row per kind of `refs/roles/test/cases.md § Kinds`, columns `pass | fail | skip | waived`, then a row per `nfr` present, copied from test's `by_kind`, never recomputed.
+**Test cases by type.** The report ends with `## Test case list` (one row per `case_results[]` entry of test's return, copied: id, covers, layer, kind, result, planned yes or no, `req`; a `cases.md` id missing from it is a gap), then `## Test cases by type`: one row per kind of `refs/roles/test/cases.md § Kinds`, columns `pass | fail | skip | waived`, then a row per `nfr` present, copied from test's `by_kind`, never recomputed.
 
 ## What goes into claude-mem at closeout, and what does not
 

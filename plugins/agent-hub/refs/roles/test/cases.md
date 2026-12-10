@@ -44,6 +44,10 @@ Every non-exempt task has ≥1 case of each kind its rows in § Kinds by task ty
 
 A case may carry `nfr: [performance|load|stress|security|accessibility|compatibility|recovery|localization]` and `tags: [smoke|regression]`; neither replaces `layer` or `kind`. `nfr` only where the spec or design states a number or list; otherwise it is a `missing_test_cases[]` entry. `performance`, `load`, `stress` and `recovery` run as `script` cases; `compatibility` and `localization` as one `e2e` case per listed browser, viewport or locale. `smoke` is a § Minimum validation case, `regression` the case red before a fix.
 
+## Planned cases
+
+Brainstorm's `{plan_dir}/cases.md` lists the planned cases (`refs/plan-lane.md § cases.md`). Test reads it first and never edits it. Every planned id is run and reported with its result, or reported `skip` with the reason: none is dropped silently. A case test adds itself takes the next free `TC-<task id>-<n>` and is reported `planned: false`; a planned case the task's scenarios do not support goes to `missing_test_cases[]`. The list the report prints (`refs/closeout.md`, the Test cases by type paragraph) holds both.
+
 ## Layers by what the task touches
 
 Test reads which rows apply from the task's `Files:` and covered scenarios; the layers they require should be the task's `Test:` layers (one missing: § Writing a case).

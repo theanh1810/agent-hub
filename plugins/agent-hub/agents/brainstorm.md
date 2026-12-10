@@ -62,7 +62,7 @@ Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · me
 
 ## Artifact layout
 
-Write the OpenSpec change folder and the Vietnamese `plan.vi.md` per `refs/plan-lane.md`; main thread runs the checks. Machine record: `design.yaml` in the change folder, or `docs/brainstorm/{slug}.yaml` before an id exists. Other writes: `refs/artifact-layout.md § Where writing is allowed`. Scratch lives in `{workspace_root}/.cm-tmp/{task_id}/`, deleted before you return. Read `docs/brainstorm/rejected-requests.md` first.
+Write the OpenSpec change folder, the planned test cases `cases.md` and the Vietnamese `plan.vi.md` per `refs/plan-lane.md`; main thread runs the checks. Machine record: `design.yaml` in the change folder, or `docs/brainstorm/{slug}.yaml` before an id exists. Other writes: `refs/artifact-layout.md § Where writing is allowed`. Scratch lives in `{workspace_root}/.cm-tmp/{task_id}/`, deleted before you return. Read `docs/brainstorm/rejected-requests.md` first.
 
 # Gates
 
