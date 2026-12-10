@@ -18,6 +18,8 @@ VIEW_OF = {"SessionStart": "main", "SubagentStart": "subagent"}
 
 DIRECT_DIRECTIVE = """SESSION DIRECTIVE - DIRECT MODE: started with AGENT_HUB_DIRECT=1. Standing instruction: work directly, no agents (the routing override). Do not spawn fleet agents, do not use the Workflow tool. Safety, the reply language and validation rules still apply."""
 
+LEAN_DIRECTIVE = """SESSION DIRECTIVE - LEAN MODE: started with AGENT_HUB_LEAN=1 (an account with less usage). Same lanes, gates and safety rules; model and effort per spawn follow refs/effort-routing.md section Lean mode. Do not use the Workflow tool, no second opinion unless the user asks, no add-on spawn the lane does not require."""
+
 FENCE_LINE = re.compile(r"(?ms)^<!-- main-only:begin -->\n.*?^<!-- main-only:end -->\n")
 FENCE_INLINE = re.compile(r"(?s)<!-- main-only:begin -->.*?<!-- main-only:end -->")
 MARK_LINE = re.compile(r"(?m)^<!-- main-only:(?:begin|end) -->\n")
@@ -221,6 +223,8 @@ def main(argv):
     if view == "main" and n == 1:
         direct = os.environ.get("AGENT_HUB_DIRECT") == "1"
         body = (DIRECT_DIRECTIVE + "\n\n" + body) if direct else body
+        if os.environ.get("AGENT_HUB_LEAN") == "1":
+            body = LEAN_DIRECTIVE + "\n\n" + body
     limit = MAX_CHUNKS["SubagentStart" if view.startswith("subagent") else event]
     msg = "agent-hub: rules exceed %d hook chunks; some rules were not loaded" % limit if n == 1 and len(chunks) > limit else None
     _common.emit(event, body, msg)

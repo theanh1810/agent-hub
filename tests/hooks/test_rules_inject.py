@@ -19,7 +19,7 @@ SCRIPT = HOOKS / "rules_inject.py"
 
 
 def run(args, stdin="{}", env_extra=None, root=PLUGIN, unset=()):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k != "AGENT_HUB_DIRECT" and k not in unset}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k not in ("AGENT_HUB_DIRECT", "AGENT_HUB_LEAN") and k not in unset}
     env["CLAUDE_PLUGIN_ROOT"] = str(root)
     env.update(env_extra or {})
     return subprocess.run([sys.executable, str(SCRIPT)] + args, input=stdin, capture_output=True, text=True, env=env)
@@ -239,6 +239,14 @@ class Synthetic(unittest.TestCase):
             self.assertTrue(d.startswith(ri.DIRECT_DIRECTIVE))
             r = ctx(run(["SessionStart", "1"], root=root))
             self.assertEqual(r, "# A\nbody\n")
+
+    def test_lean_mode_directive_only_when_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = synthetic_root(["# A\nbody\n"], tmp)
+            on = ctx(run(["SessionStart", "1"], env_extra={"AGENT_HUB_LEAN": "1"}, root=root))
+            self.assertTrue(on.startswith(ri.LEAN_DIRECTIVE))
+            off = ctx(run(["SessionStart", "1"], env_extra={"AGENT_HUB_LEAN": "0"}, root=root))
+            self.assertEqual(off, "# A\nbody\n")
 
     def test_n_beyond_chunk_count_prints_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
