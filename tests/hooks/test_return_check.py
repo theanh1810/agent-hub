@@ -42,6 +42,9 @@ def load_checker():
 BK = {k: {"pass": 1, "fail": 0, "skip": 0, "waived": 0} for k in "happy edge error fallback timeout retry security partial_failure concurrency migration".split()}
 
 
+GREEN_OK = {"tested": {k: {"run": 1, "passed": 1, "failed": 0, "not_run": 0} for k in ("unit", "integration", "e2e_ui", "device")}, "not_tested": [], "mode": "script"}
+
+
 def write_transcript(path, brief, tools=(), model="claude-sonnet-4-6"):
     """A subagent transcript as Claude Code writes it: the brief first, then one assistant line per tool call."""
     lines = []
@@ -64,6 +67,17 @@ class Shape(unittest.TestCase):
         self.assertEqual(self.check(report("brainstorm", "opus", {"status": "needs_user_input", "user_questions": []}), "brainstorm", str(self.cwd)), [])
         self.assertEqual(self.check("[scout · model: haiku]\n" + json.dumps(SCOUT), "scout", str(self.cwd)), [])
         self.assertEqual(self.check(report("implement", "sonnet", IMPLEMENT).replace("```json", "```jsonc"), "implement", str(self.cwd)), [])
+
+    def test_proxied_route_word_passes_only_with_a_base_url_and_only_for_test(self):
+        text = "[test · model: gemini-3-pro]\n" + json.dumps(SCOUT)
+        saved = os.environ.pop("ANTHROPIC_BASE_URL", None)
+        self.addCleanup(lambda: os.environ.__setitem__("ANTHROPIC_BASE_URL", saved) if saved else os.environ.pop("ANTHROPIC_BASE_URL", None))
+        self.assertTrue(any("line 1" in p for p in self.check(text, "test", str(self.cwd))))
+        os.environ["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:8000"
+        self.assertFalse(any("line 1" in p for p in self.check(text, "test", str(self.cwd))))
+        for role in ("scout", "reviewer", "implement", "brainstorm"):
+            with self.subTest(role=role):
+                self.assertTrue(any("line 1" in p for p in self.check("[%s · model: gpt]\n" % role + json.dumps(SCOUT), role, str(self.cwd))))
 
     def test_each_missing_part_is_named(self):
         good = report("implement", "sonnet", IMPLEMENT)
@@ -103,7 +117,7 @@ class Shape(unittest.TestCase):
         kept = self.cwd / "evidence" / "login.txt"
         kept.parent.mkdir()
         kept.write_text("status 200\n", encoding="utf-8")
-        obj = {"status": "completed", "gate": "GREEN", "by_kind": BK, "cleanup_done": True,
+        obj = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "cleanup_done": True,
                "commands": [{"cmd": "npx playwright test", "exit": 0, "evidence_path": "evidence/login.txt"},
                             {"cmd": "curl -s localhost", "exit": 0, "evidence_path": str(self.cwd / ".cm-tmp" / "1.2" / "curl.txt")}]}
         self.assertEqual(self.check(report("test", "sonnet", obj), "test", str(self.cwd)), [])
@@ -139,7 +153,7 @@ class Shape(unittest.TestCase):
         (target / ".cm-tmp" / "T1").mkdir(parents=True)
         (target / ".cm-tmp" / "T1" / "run.log").write_text("ok\n", encoding="utf-8")
         (target / "review.md").write_text("# Review\n\nno round here\n", encoding="utf-8")
-        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "task_id": "T1", "cleanup_done": False,
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "task_id": "T1", "cleanup_done": False,
                   "commands": [{"cmd": "pytest", "exit": 0, "evidence_path": ".cm-tmp/T1/run.log"}]}
         reviewed = {"status": "completed", "verdict": "pass", "review_file": "review.md ## Round 1 · independent"}
         for cwd in (session, self.cwd / "absent"):
@@ -152,13 +166,13 @@ class Shape(unittest.TestCase):
         _, target = self.elsewhere()
         (target / "evidence").mkdir()
         (target / "evidence" / "net.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
-        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/net.txt"}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/net.txt"}]}
         self.assertTrue(any("secret-scan found a secret" in line for line in self.check(report("test", "sonnet", tested), "test", str(target))))
 
     def test_an_absolute_evidence_path_is_checked_wherever_the_cwd_is(self):
         session, _ = self.elsewhere()
         gone = str(self.cwd / "target" / "gone.txt")
-        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": gone}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": gone}]}
         self.assertIn("`evidence_path` %s does not exist" % gone, self.check(report("test", "sonnet", tested), "test", str(session)))
 
     def test_a_reviewer_that_wrote_no_file_returns_null_review_file(self):
@@ -181,7 +195,7 @@ class Shape(unittest.TestCase):
         locked.write_text("x\n", encoding="utf-8")
         locked.chmod(0)
         self.addCleanup(locked.chmod, 0o600)
-        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": str(locked)}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": str(locked)}]}
         self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
 
     def test_only_the_cited_evidence_files_are_scanned_not_their_folder(self):
@@ -189,7 +203,7 @@ class Shape(unittest.TestCase):
         folder.mkdir()
         (folder / "mine.txt").write_text("status 200\n", encoding="utf-8")
         (folder / "theirs.txt").write_text("token: ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8\n", encoding="utf-8")
-        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
+        tested = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "commands": [{"cmd": "x", "exit": 0, "evidence_path": "evidence/mine.txt"}]}
         self.assertEqual(self.check(report("test", "sonnet", tested), "test", str(self.cwd)), [])
 
     def reviewed(self, review_file, cwd=None):
@@ -227,7 +241,7 @@ class Shape(unittest.TestCase):
             leak.write_text(secret, encoding="utf-8")
 
         def tested(evidence, task_id="T1"):
-            obj = {"status": "completed", "gate": "GREEN", "by_kind": BK, "task_id": task_id, "commands": [{"cmd": "x", "exit": 0, "evidence_path": evidence}]}
+            obj = {"status": "completed", "gate": "GREEN", "by_kind": BK, **GREEN_OK, "task_id": task_id, "commands": [{"cmd": "x", "exit": 0, "evidence_path": evidence}]}
             return [line for line in self.check(report("test", "sonnet", obj), "test", str(work)) if "secret-scan" in line]
         for evidence in (".", ".cm-tmp"):
             self.assertEqual(tested(evidence), [], evidence)

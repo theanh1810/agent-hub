@@ -124,7 +124,7 @@ plugins/agent-hub/refs/roles/implement/close-task.md	REWRITE	plugins/agent-hub/r
 plugins/agent-hub/refs/roles/implement/craft.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/craft.md	A
 plugins/agent-hub/refs/roles/implement/modes.md	NEW	OLD skills/implementation-tdd/SKILL.md §§ Refactor, Mobile, Bug fix	J3
 plugins/agent-hub/refs/roles/implement/output.md	NEW	T25 output object moved out of the agent file	T25
-plugins/agent-hub/refs/roles/implement/perf-deps.md	PORT	plugins/agent-hub/refs/roles/implement/perf-deps.md	A
+plugins/agent-hub/refs/roles/implement/perf-deps.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/perf-deps.md	A
 plugins/agent-hub/refs/roles/implement/sources.md	PORT+EDIT	plugins/agent-hub/refs/roles/implement/sources.md	F2
 plugins/agent-hub/refs/roles/reviewer/finding-bar.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/finding-bar.md	F3
 plugins/agent-hub/refs/roles/reviewer/merge-policy.md	PORT+EDIT	plugins/agent-hub/refs/roles/reviewer/merge-policy.md	A
@@ -551,6 +551,7 @@ plugins/agent-hub/templates/test/CASE-LIST-template.md	NEW	offload-9router	OFF
 plugins/agent-hub/scripts/case-lint.py	NEW	offload-9router	OFF
 tests/scripts/test_case_lint.py	NEW	offload-9router	OFF
 tests/scripts/test_return_check_by_kind.py	NEW	offload-9router	OFF
+tests/scripts/test_return_check_header.py	NEW	env-guard-2026-12-11	OFF
 tests/tools/test_ruleset_enum_drift.py	NEW	offload-9router	OFF
 plugins/agent-hub/refs/roles/scout/search-rules.md	NEW	offload-9router	OFF
 tests/behaviour/run_probe.py	NEW	offload-9router	OFF
@@ -1260,3 +1261,7 @@ tests/tools/test_ui_plugin.py	NEW	ui-plugin-2026-12-07	OFF
 tools/upstream/nextlevelbuilder-ui-ux-pro-max-skill/LICENSE	NEW	ui-plugin-2026-12-07	OFF
 tools/upstream/nextlevelbuilder-ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max/SKILL.md	NEW	ui-plugin-2026-12-07	OFF
 tools/build_ui_plugin.py	NEW	ui-plugin-2026-12-07	OFF
+plugins/agent-hub/hooks/env_guard.py	NEW	env-guard-2026-12-11	OFF
+plugins/agent-hub/hooks/env_approve.py	NEW	env-guard-2026-12-11	OFF
+tests/hooks/test_env_guard.py	NEW	env-guard-2026-12-11	OFF
+tests/hooks/test_env_approve.py	NEW	env-guard-2026-12-11	OFF

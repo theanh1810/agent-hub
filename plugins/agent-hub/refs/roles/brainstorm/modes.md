@@ -31,7 +31,7 @@ Workflow step 5, in every mode that reaches it. Owe: the cited root cause; candi
 - every `Files:` traces to a user requirement; unrelated dead code is noted, never included;
 - a task touches one language and at most 2 files, else split at plan time; ceiling: see `refs/turn-budget.md § The ceiling`;
 - every scenario a task covers, and a business rule paired valid and violating (`refs/business-rule-testing.md`);
-- the decisions a user must make: copy, screen states, how far a check reaches, what is out of scope, anything irreversible, any dependency (`rules/core.md`, the must-ask list). A decision needing a user fact is a clarify question first, written to `user_decisions_verbatim[]` before it is relied on;
+- the decisions a user must make: copy, screen states, how far a check reaches, what is out of scope, anything irreversible, any environment change (`rules/core.md` G17; a registry library is no question). A decision needing a user fact is a clarify question first, written to `user_decisions_verbatim[]` before it is relied on;
 - the contract and migration decisions, the module boundaries, the test seams, each recorded in `design.md ## Decisions`;
 - the pass-2 flows, written as `flows:` in `design.yaml` and in `plan.vi.md`: one per business flow of each requirement a user-facing task covers, or one `script` flow when no task reaches a user (`refs/roles/test/two-pass.md`).
 

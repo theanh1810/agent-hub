@@ -26,7 +26,8 @@ import sys
 ROLES = ("brainstorm", "designer", "devops", "implement", "research", "reviewer", "scout", "test")
 SECTIONS = ("## Understanding", "## Files", "## Changes / Plan", "## Validation", "## Risks", "## Next Step")
 HANDOFF_KEYS = ("understanding", "files_touched_or_referenced", "changes_or_findings", "validation_done", "risks", "next_step")
-HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
+HEADER = re.compile(r"\[([a-z-]+) · model: ([\w./-]+)\]")
+PROXY_WORD = re.compile(r"(gemini|gpt|astra|cx/|ag/)[\w./-]*")   # model words an astra route can show; honoured only when ANTHROPIC_BASE_URL is set
 JSON_OPEN = re.compile(r"(?i)```jsonc?[ \t]*\r?")   # the fence lines scripts/ledger-record.py reads
 FENCE_CLOSE = re.compile(r"```[ \t]*\r?")
 FAMILY = re.compile(r"haiku|sonnet|opus")
@@ -96,10 +97,20 @@ def secret_hits(paths):
     return (lines[0] if lines else "exit 1") if res.returncode == 1 else ""
 
 
+PROXIED_ROLES = ("test",)   # the role that can run on an astra route
+
+
 def header_problems(line, role, model):
     found = HEADER.fullmatch(line.strip())
     want = "[%s · model: %s]" % (role, model or "<haiku|sonnet|opus>")
-    if not found or found.group(1) != role or (model and found.group(2) != model):
+    if not found or found.group(1) != role:
+        return ["line 1 must be exactly `%s`" % want]
+    word = found.group(2)
+    if role in PROXIED_ROLES and os.environ.get("ANTHROPIC_BASE_URL") and PROXY_WORD.fullmatch(word):
+        return []
+    if role == "test" and word == "haiku":   # a haiku spawn of test (`refs/effort-routing.md § Test model chain`): G29 gives the actual model word
+        return []
+    if word not in ("haiku", "sonnet", "opus") or (model and word != model):
         return ["line 1 must be exactly `%s`" % want]
     return []
 
@@ -171,6 +182,48 @@ def by_kind_problems(by_kind, na=()):
     return out
 
 
+TESTED_LAYERS = ("unit", "integration", "e2e_ui", "device")
+
+
+def norm(value):
+    return "_".join(str(value).lower().split()) if value is not None else ""
+
+
+def green_problems(obj):
+    """A `GREEN` test return must say what ran and what did not, and a UI change cannot be green with its e2e not run."""
+    tested, not_tested = obj.get("tested"), obj.get("not_tested")
+    if not isinstance(tested, dict) or not isinstance(not_tested, list):
+        return ["`GREEN` needs `tested` (layer -> run, passed, failed, not_run) and `not_tested` ([{what, why}])"]
+    out = []
+    ran = {}
+    for layer in TESTED_LAYERS:
+        v = tested.get(layer)
+        n = [v.get(f) for f in ("run", "passed", "failed", "not_run")] if isinstance(v, dict) else None
+        if not n or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in n):
+            out.append("`tested.%s` must hold integer `run`, `passed`, `failed`, `not_run`" % layer)
+        else:
+            ran[layer] = n[0]
+    cases = [c for c in obj.get("case_results") or [] if isinstance(c, dict)]
+    mode = norm(obj.get("mode"))
+    if mode not in ("browser", "mobile", "characterization", "script"):
+        out.append("`GREEN` needs `mode` of browser, mobile, characterization or script")
+    ui = mode in ("browser", "mobile", "web", "device") or any("e2e" in norm(c.get("layer")) for c in cases)
+    layer = "device" if mode in ("mobile", "device") else "e2e_ui"
+    v = tested.get(layer)
+    if ui and layer in ran:
+        if not (v["run"] > 0 and v["passed"] > 0 and v["failed"] == 0 and v["run"] == v["passed"] + v["failed"] + v["not_run"]):
+            out.append("`GREEN` on a UI change needs `tested.%s` with run > 0, passed > 0, failed 0 and run = passed + failed + not_run: the gate is RED or `needs_user_input`" % layer)
+    if any(isinstance(x, dict) and isinstance(x.get("failed"), int) and x["failed"] >= 1 for x in tested.values()) or any(norm(c.get("result")) in ("fail", "failed") for c in cases):
+        out.append("`GREEN` with a failed case")
+    by_kind = obj.get("by_kind") if isinstance(obj.get("by_kind"), dict) else {}
+    done = sum(v.get(f, 0) for v in by_kind.values() if isinstance(v, dict) for f in ("pass", "fail") if isinstance(v.get(f), int))
+    if any(isinstance(v, dict) and isinstance(v.get("fail"), int) and v["fail"] >= 1 for v in by_kind.values()):
+        out.append("`GREEN` with a failed case kind")
+    if by_kind and done == 0:
+        out.append("`GREEN` with every case kind skipped: no case ran")
+    return out
+
+
 def role_problems(role, obj, cwd, na=()):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
@@ -196,10 +249,13 @@ def role_problems(role, obj, cwd, na=()):
             if not has_round:
                 out.append("`review_file` must name the review file you wrote, and that file must hold a `## Round {n} · {kind}` section")
     if role == "test":
-        if obj.get("gate") not in ("GREEN", "RED"):
+        gate = obj.get("gate")
+        if gate not in ("GREEN", "RED"):
             out.append("`gate` must be `GREEN` or `RED`")
         else:
             out += by_kind_problems(obj.get("by_kind"), na)
+            if gate == "GREEN":
+                out += green_problems(obj)
         commands = obj.get("commands")
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) and c.get("evidence_path") for c in commands):
             out.append("`commands[]` must list each command with `cmd`, integer `exit` and `evidence_path`")

@@ -23,6 +23,14 @@ Open with the header line `rules/core.md` G29 gives: `[test · model: <word>]`, 
 5. **No `browser_run_code_unsafe`, no installer, one driver per case,** and no session left open.
 6. **Say which `thinking_mode` ran;** green without it is not green.
 
+## Core, always on
+
+1. A UI change (browser|mobile mode or e2e case) needs one real e2e case per main flow in a real browser or device, screenshot as evidence; unit or API cases never stand in. No browser or device: `not_run`, never green.
+2. Per scenario: happy, error, edge, rapid repeat (double tap or submit), slow or failed network where a screen calls one. Impossible group: one-line waiver.
+3. Every `cases.md` case runs or is `skip` with its reason.
+4. Never write passed or green without the command, its own exit code (not through a pipe) and counts, or a screenshot path.
+5. Fill `tested` and `not_tested` on every return (`refs/roles/test/output.md`).
+
 ## Who you are
 
 TESTER. Observe the change the way a user would and report what happened. Principle 4 of `rules/core.md § Four principles` is the job.
@@ -93,7 +101,7 @@ Hard gate 4.
 
 # Output (shape: `rules/core.md § Handoff contract`)
 
-Status values: `"status": "completed|failed|needs_revision|needs_user_input|in_progress"`. Before returning, read `refs/roles/test/output.md` for the object's keys (`gate` is `GREEN` or `RED`).
+Status values: `"status": "completed|failed|needs_revision|needs_user_input|in_progress"`. Before returning, read `refs/roles/test/output.md` for the object's keys (`gate` is `GREEN` or `RED`; `GREEN` needs `tested` and `not_tested`, and a UI change with no passing `e2e_ui` (`device` for mobile) case is not GREEN).
 
 `user_questions[]`: `refs/option-explanation.md § The user_questions block`.
 

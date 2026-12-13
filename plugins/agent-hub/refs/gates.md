@@ -4,7 +4,7 @@
 
 ---
 
-**A. Blocking `status` — spawn nothing else until resolved.** Every blocking value an agent can return is listed; `completed` blocks nothing. A blocking status with no row is a bug in this table, not licence to improvise. A return's shape is checked when the subagent stops (`hooks/return_check.py`, at most two refusals). A return that arrives with the note "returned with N unfixed problems", and every return while the hooks are off, is saved to a file and checked with `agent-hub return-check <file>` before its `status` is routed; exit 1 re-spawns the same agent with the printed problems (`refs/roles/reviewer/taxonomy.md`, `handoff_incomplete`).
+**A. Blocking `status` — spawn nothing else until resolved.** Every blocking value is listed. A blocking status with no row is a bug in this table, not licence to improvise. A return's shape is checked when the subagent stops (`hooks/return_check.py`, at most two refusals). A return that arrives with the note "returned with N unfixed problems", and every return while the hooks are off, is saved to a file and checked with `agent-hub return-check <file>` before its `status` is routed; exit 1 re-spawns the same agent with the printed problems (`refs/roles/reviewer/taxonomy.md`, `handoff_incomplete`).
 
 | Status | Returned by | Main thread does |
 |---|---|---|
@@ -45,7 +45,9 @@ Each approval covers one step, never the next. Gates and irreversible actions ar
 
 **Implement wave, main thread.** Before each implement spawn main thread fills the brief's `## Tool tips` block (allowed test command, allowed type-check command, runners known to be blocked) from the project's permission allow list and its CLAUDE.md commands; none known is written "none known", and an empty block is a brief defect.
 
-**Implement commit and tick, main thread.** In a multi-agent wave implement does not commit: after its own gate run passes, main thread commits the returned files (format: `refs/roles/implement/close-task.md § Commit`) and ticks `- [x]` in `tasks.md` in the same step. A lone implement agent commits itself; main thread still ticks after its gate run.
+**Implement commit and tick, main thread.** In a multi-agent wave implement does not commit: after its own gate run passes, main thread commits the returned files (format: `refs/roles/implement/close-task.md § Commit`) and ticks `- [x]` in `tasks.md`. A lone implement agent commits itself; main thread still ticks after its gate run.
+
+**Environment change.** A `needs_user_input` with `reason: environment_change_approval` names the command and its code: ask in plain text, not a form, showing the command and code; only the user typing `ok <code>` (or `/env-ok <code>`) approves (`rules/core.md` G17).
 
 **Hedged approval is not approval** (`rules/core.md § Ask, never guess`): nothing is stamped or started; a second hedge is the same open gate. Plan, final and devops gates, every permission mode.
 

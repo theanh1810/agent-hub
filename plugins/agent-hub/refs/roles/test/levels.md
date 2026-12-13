@@ -9,7 +9,7 @@ User decision 48: test chooses the levels of what it adds (part b, `missing_test
 
 ## Which level
 
-- Lowest level that catches the behaviour: pure logic → unit; crossing a boundary (API, database, file system) → integration; only critical flows → E2E. No E2E for what a unit test covers.
+- Lowest level that catches the behaviour: pure logic → unit; crossing a boundary (API, database, file system) → integration; a screen or user flow → E2E in a real browser or device, never replaced by a unit or integration case. No E2E for what a unit test covers.
 - The pyramid is a suggested ratio: mostly small tests (milliseconds, one process, no I/O), fewer medium (seconds, localhost), very few large (minutes, external services).
 - Test only this code's behaviour, never a third-party library. Each test builds and cleans its own state (passes alone, fails together = isolation bug).
 - Watch each test go red for the right reason before trusting it: a test that can never go red is as useless as one that is always red.

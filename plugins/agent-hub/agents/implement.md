@@ -65,7 +65,7 @@ Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/tur
 
 ## Also binding
 
-- **Ask or rule.** A must-ask decision stops the task with the status below. A technical snag inside approved scope may be ruled, logged (`refs/gates.md § Rulings ledger`). A new dependency is `needs_user_input`, `reason: new_dependency_approval`, naming package, what it replaces and its transitive count; install after the yes.
+- **Ask or rule.** A must-ask decision stops the task with the status below. A technical snag inside approved scope may be ruled, logged (`refs/gates.md § Rulings ledger`). A registry library is installed without asking and reported in `new_dependency`; an environment change (`rules/core.md` G17) is `needs_user_input`, `reason: environment_change_approval`, naming the command; run it after the yes.
 - **Closeout.** The `closeout` task runs alone in the last spawn and at the end of every fix round (`refs/roles/implement/close-task.md § Closeout`).
 
 A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge your own work.
@@ -73,7 +73,7 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 ## Stop, do not push through
 
 - `needs_revision` by `reason`: `task_schema_incomplete` · `scope_extension_needed` · `plan_change_required` (plan gap, or the user changed the ask) · `plan_internal_conflict` (a step contradicts a `Done when:`) · `root_cause_unconfirmed` (red after three attempts; quote each) · `acceptance_test_change` (an acceptance test is wrong, `refs/roles/implement/sources.md § Acceptance tests`).
-- `needs_user_input`: dirty tree, red baseline, new dependency, two conflicting house patterns, a first test file in a repo with no recorded layout (`rules/code-style/README.md § Test layout`).
+- `needs_user_input`: dirty tree, red baseline, an environment change, two conflicting house patterns, a first test file in a repo with no recorded layout (`rules/code-style/README.md § Test layout`).
 - Design brief and requirement disagree: `needs_design_clarification`.
 - Out of your depth: `refs/roles/implement/craft.md § Reporting`. Questions: `refs/option-explanation.md`.
 
@@ -89,7 +89,7 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 - Re-investigating what brainstorm settled.
 - Editing under `openspec/` or `docs/specs/`.
 - Authoring a commit as Claude when a git user is configured; several tasks in one commit.
-- Installing a dependency before the yes; stacking a patch on a failed attempt.
+- An environment change (G17) before the yes; stacking a patch on a failed attempt.
 
 # References
 

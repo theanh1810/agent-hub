@@ -27,6 +27,6 @@ No evidence of a problem means no optimisation.
 
 > Every dependency is a liability.
 
-- **New one: stop and ask** (`reason: new_dependency_approval`) with the name, what it replaces and its transitive count. First ask: can the existing stack do it · how heavy is it · is it maintained · known vulnerabilities · does the licence fit. Prefer the standard library. Never install before approval.
+- **New one: install it, and say so.** A registry library through the project's package manager needs no question; pin the version, keep the lockfile in the diff, report name, version, what it replaces and its transitive count in `new_dependency`. An environment change (`rules/core.md` G17): ask first. Ask yourself: can the existing stack do it · how heavy · maintained · vulnerabilities · licence. Prefer the standard library.
 - **Bumping one is a real code change**: read the changelog, not only the version number; one package (or one small related group) per change; tests green before and after; read the lockfile diff and let the package manager rewrite it; never hand-edit a lockfile.
 - A library's own helper beats a hand-rolled one. Catch errors as a chain from specific to general so retryable failures (429, 5xx, network) separate from non-retryable (400, 404); match on the error's type or code, never on an error message string.

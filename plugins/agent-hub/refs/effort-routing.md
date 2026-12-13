@@ -69,7 +69,14 @@ Tier = the work tier L0-L4 of the request. The default is the effort a spawn car
 ## Per-spawn override
 
 - `devops` on a simple step: `model: sonnet`, `effort: low` (§ Simple devops).
-- No other spawn overrides `model`, except the two Lean-mode rows of § Lean mode. `research` has none either: the astra proxy routes only `claude-haiku-*` by effort, so `research` stays haiku at effort `low` (the effort that selects the external research route; the proxy route `gemini-low` is disabled, `enabled:false` with the model TBD, in the astra-proxy `routes.json` until someone enables it, so today `research` at low runs as plain Claude haiku), and a spawn of any other haiku agent at effort `low` is a routing error. Where the session is not proxied (a plain Claude session), `research` and `astra-write` mode `explain` run as Claude haiku: the same work, a different model.
+- No other spawn overrides `model`, except the Lean-mode rows. `research` stays haiku at effort `low`: the astra proxy routes only `claude-haiku-*` by effort, and `low` selects the `gemini-low` route only while it has `enabled: true` in the astra-proxy `routes.json` (read it), else plain Claude haiku; any other haiku agent at `low` is a routing error. In a plain Claude session `research` and `astra-write` mode `explain` run as Claude haiku.
+
+## Test model chain
+
+Outside Lean mode (`test` stays sonnet there): Gemini haiku (`effort: max`), GPT haiku (`high`; `xhigh` on a retest), then `sonnet`; one step down per trigger, never back, noted in `Summary`. Main passes `model` and `effort` per spawn; `route_guard` does not block a haiku `test` spawn.
+
+- Triggers: proxy down, route disabled or no `ANTHROPIC_BASE_URL` (start at sonnet), spawn or quota error, no screenshot reading, structural `return-check` failure; never a red case.
+- A new route first runs one smoke case, recorded in `{plan_dir}/review.md` or the adhoc record, `## Route smoke`; a UI change starts at sonnet until it passes.
 
 ## Simple devops
 
@@ -93,7 +100,7 @@ For an account with less usage: the session starts with `AGENT_HUB_LEAN=1` and `
 | implement | `effort: medium` | a fix round: `high` |
 | scout, research, devops | unchanged (`devops` is never lowered, a haiku agent is never set to `low` but `research`) | - |
 
-Also in lean mode: no `Workflow` tool; no second opinion (`refs/roles/reviewer/second-opinion.md`) unless the user asks; test writes at most 3 exploratory cases (`refs/roles/test/explore.md`, instead of 5-10); a `recommend_scan[]` entry of kind `research` runs only when it blocks the plan. The final reply's Summary says `Lean mode`.
+Also in lean mode: no `Workflow` tool; no second opinion (`refs/roles/reviewer/second-opinion.md`) unless the user asks; test stays on sonnet and writes at most 3 exploratory cases (`refs/roles/test/explore.md`); a `recommend_scan[]` entry of kind `research` runs only when it blocks the plan. The final reply's Summary says `Lean mode`.
 
 ## Fallback
 

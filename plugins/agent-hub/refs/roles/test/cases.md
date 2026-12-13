@@ -77,7 +77,7 @@ The tool of each layer is fixed; a repo's existing runner does not override it.
 | `security` | OWASP ZAP baseline scan plus custom cases in the unit or integration runner; same for every language |
 | `script` | no tool: read-only SQL, a metric, a log line or a command |
 
-**Install first.** When the repo lacks the tool of a layer some task needs, brainstorm puts a task `install test toolset` in the plan's first wave; the plan gate approves that dependency, so implement does not ask again. Missing at test time: `missing_test_cases[]`.
+**Install first.** When the repo lacks the tool of a layer some task needs, brainstorm puts a task `install test toolset` in the plan's first wave; implement installs it from the registry and reports it in `new_dependency`. Missing at test time: `missing_test_cases[]`.
 
 **Docker.** The shared Postgres (`agent-hub-local-services: refs/local-postgres.md`) and ZAP need Docker. Absent, the layers needing it are `not_run`, which blocks GREEN (`refs/roles/test/two-pass.md` § Not run).
 
