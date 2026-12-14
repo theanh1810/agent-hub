@@ -8,7 +8,8 @@ to a listed path.
   list <id>                                 print the list
   check <id> [--restore]                    exit 1 when a file differs or is gone; --restore copies the frozen copies back
   release <id> --words FILE <paths...>      unfreeze with the user's words (kept in released-words.txt); the user's yes only
-`release` is the main thread's: --words proves nothing alone, main passes the file holding the user's own words
+`release` must be the first argument (`freeze release <id> ...`); anywhere else it is refused (exit 2), so the write
+guard can match the word. `release` is the main thread's: --words proves nothing alone, main passes the file holding the user's own words
 (G17); the write guard denies `freeze release` to implement and devops.
 Exit codes: 0 ok · 1 a frozen file differs, or a path is not frozen · 2 usage error.
 """
@@ -57,6 +58,9 @@ def main(argv):
         a = ap.parse_intermixed_args(argv)
     except SystemExit as exc:
         return 2 if exc.code else 0
+    if a.action == "release" and argv[:1] != ["release"]:
+        print("freeze: release must be the first argument", file=sys.stderr)
+        return 2
     if not a.id or "/" in a.id or ".." in a.id:
         print("freeze: bad id", file=sys.stderr)
         return 2

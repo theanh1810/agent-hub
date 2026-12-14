@@ -8,7 +8,7 @@ tree under --root. One line per problem, never file content:
   whose file differs or is gone).
 Languages: Python, JS/TS, Go, Dart, bats. A test file with only new tests passes. Code files under tests/, test/,
 __tests__/ or spec/ (helpers, fixtures) count as test files. A deleted file whose test names all reappear in another
-test file is `moved`, a notice, not a problem.
+new or changed test file, whose assertions total at least the deleted file's, is `moved`, a notice, not a problem.
 The caller passes the run baseline (`extra.baseline`) as --base; HEAD is the default only when none is given, and then
 it holds the run's own commits, which hides a test weakened and committed during the run.
 Exit codes: 0 clean · 1 problems · 2 usage error, or a baseline that cannot be read.
@@ -137,14 +137,19 @@ def compare(args):
     problems = []
     before = baseline(args)
     current = [r for r in walk(args.root) if is_test(r)]
-    seen = None
+    seen = asserts = None
     for rel, old in sorted(before.items()):
         new = read(os.path.join(args.root, rel))
         if new is None:
             wanted = test_names(rel, old)
             if seen is None:
-                seen = set().union(*(test_names(r, read(os.path.join(args.root, r)) or b"") for r in current)) if current else set()
-            if wanted and wanted <= seen:
+                seen, asserts = set(), 0
+                for r in current:
+                    data = read(os.path.join(args.root, r))
+                    if data is not None and data != before.get(r):
+                        seen |= test_names(r, data)
+                        asserts += (counts(r, data) or (0, 0))[1]
+            if wanted and wanted <= seen and asserts >= (counts(rel, old) or (0, 0))[1]:
                 print("moved: %s" % rel)
             else:
                 problems.append("deleted: %s" % rel)

@@ -226,7 +226,7 @@ def green_problems(obj):
     return out
 
 
-TEST_PATH = re.compile(r"(?:^|/)(?:tests?|__tests__|spec)/|(?:^|/)test_[^/]*$|_test\.\w+$|\.(?:test|spec)\.\w+$")
+TEST_PATH = re.compile(r"^(?=.*\.(?:py|js|jsx|ts|tsx|go|dart|rb|java|kt|swift|sh|bats)$).*?(?:(?:^|/)(?:tests?|__tests__|spec)/|(?:^|/)test_[^/]*$|_test\.\w+$|\.(?:test|spec)\.\w+$)")
 
 
 def named_paths(value):

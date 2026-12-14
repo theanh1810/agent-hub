@@ -200,6 +200,24 @@ class FrozenTests(unittest.TestCase):
                 self.assertIn("main thread", out["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertIsNone(self.call("Bash", {"command": "agent-hub freeze add plan-1 tests/test_b.py"}))
 
+    def test_freeze_release_anywhere_in_segment_denied(self):
+        for cmd in ("agent-hub freeze --root . release p1 --words w.txt x", "python3 scripts/freeze.py --root . release p1 --words w x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(decision(self.call("Bash", {"command": cmd})), "deny")
+        self.assertIsNone(self.call("Bash", {"command": "agent-hub freeze check p1 --restore && echo release"}))
+
+    def test_ancestor_of_frozen_path_denied(self):
+        Path(self.cwd, "tests").mkdir()
+        Path(self.cwd, "empty").mkdir()
+        for cmd in ("rm -r .cm-tmp/plan-1", "rm -rf .cm-tmp", "rm -r tests", "find tests -delete", "git rm -r tests",
+                    "git checkout HEAD -- tests", "mv tests /tmp/x", "cp -r /tmp/x tests", "rm -r ."):
+            for agent in ("agent-hub:implement", "agent-hub:devops"):
+                with self.subTest(cmd=cmd, agent=agent):
+                    self.assertEqual(decision(self.call("Bash", {"command": cmd}, agent=agent)), "deny")
+        for cmd in ("rm -r empty", "find empty -delete", "git rm -r empty", "rm -r .cm-tmp/other"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call("Bash", {"command": cmd}))
+
     def test_more_write_commands_denied(self):
         Path(self.cwd, "x.diff").write_text("--- a/tests/test_a.py\n+++ b/tests/test_a.py\n")
         for cmd in ("patch tests/test_a.py x.diff", "git apply x.diff", "perl -pi -e s/a/b/ tests/test_a.py", "perl -i.bak -pe 1 tests/test_a.py",
@@ -230,6 +248,15 @@ class ReviewerRow(unittest.TestCase):
                            env={**os.environ, **(env or {})})
         out = p.stdout.strip()
         return json.loads(out) if out else None
+
+    def test_reviewer_interpreter_naming_frozen_and_stash_denied(self):
+        folder = Path(self.cwd, ".cm-tmp", "plan-1")
+        folder.mkdir(parents=True)
+        (folder / "frozen-tests.txt").write_text("%s  tests/test_a.py\n" % ("0" * 64))
+        for cmd in ("python3 -c \"open('tests/test_a.py','w')\"", "node -e \"require('fs').rmSync('tests/test_a.py')\"", "git stash"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(decision(self.call("Bash", {"command": cmd})), "deny")
+        self.assertIsNone(self.call("Bash", {"command": "python3 -c \"print(1)\""}))
 
     def test_agent_type_forms_both_reach_the_row(self):
         for agent in ("reviewer", "agent-hub:reviewer"):

@@ -152,8 +152,11 @@ def diff_paths(path):
         return []
 
 
-def write_targets(cmd, cwd="."):
-    """Every path a Bash command writes, removes or restores, by the same tokeniser as check_bash."""
+def write_targets(cmd, cwd=".", tree=None):
+    """Every path a Bash command writes, removes or restores, by the same tokeniser as check_bash.
+
+    A list passed as `tree` also receives the paths whose whole subtree the command can remove or overwrite
+    (rm, mv, rmdir, cp, git rm, git restore, git checkout --, find -delete), for the ancestor check."""
     out = []
     for seg in SEP.split(cmd.replace("\n", ";")):
         try:
@@ -167,6 +170,7 @@ def write_targets(cmd, cwd="."):
                 if tgt and not tgt.startswith("&") and tgt != "/dev/null":
                     out.append(tgt)
         words = [w for w in words if not re.match(r"^\d?>", w)]
+        mark = len(out)
         out += targets(words)
         i = 0
         while i < len(words) and (words[i] in WRAP or re.match(r"^\w+=", words[i])):
@@ -175,13 +179,28 @@ def write_targets(cmd, cwd="."):
             continue
         cmd0, args = os.path.basename(words[i]), words[i + 1:]
         plain = [a for a in args if not a.startswith("-")]
+        if tree is not None and cmd0 in ("rm", "mv", "rmdir", "cp", "install"):
+            tree += out[mark:]
+        if cmd0 == "find" and ("-delete" in args or "-exec" in args):
+            roots = []
+            for a in args:
+                if a.startswith("-") or a in ("(", "!"):
+                    break
+                roots.append(a)
+            out += roots
+            if tree is not None:
+                tree += roots
         if cmd0 == "git":
+            mark = len(out)
             if plain[:1] in (["rm"], ["restore"], ["mv"]):
                 out += plain[1:]
             elif plain[:1] == ["checkout"] and "--" in words:
                 out += words[words.index("--") + 1:]
             elif plain[:1] == ["apply"]:
                 out += [q for a in plain[1:] for q in diff_paths(os.path.join(cwd, a))]
+                mark = len(out)
+            if tree is not None:
+                tree += out[mark:]
         elif cmd0 == "patch":
             out += plain + [q for a in plain for q in diff_paths(os.path.join(cwd, a))]
         elif cmd0 == "perl" and any(re.match(r"^-\w*i", a) for a in args):
@@ -191,6 +210,12 @@ def write_targets(cmd, cwd="."):
         elif cmd0 == "dd":
             out += [a[3:] for a in args if a.startswith("of=")]
     return out
+
+
+def frozen_dirs(cwd):
+    """The `.cm-tmp/<id>` folders that hold a frozen list, and `.cm-tmp` itself when there is one."""
+    lists = glob.glob(os.path.join(cwd, ".cm-tmp", "*", "frozen-tests.txt"))
+    return {os.path.realpath(os.path.dirname(f)) for f in lists} | ({os.path.realpath(os.path.join(cwd, ".cm-tmp"))} if lists else set())
 
 
 def frozen_paths(cwd):
@@ -237,34 +262,56 @@ def reviewer_ok(path, cwd):
     return any(full.startswith(t + os.sep) for t in temp) and not any(full.startswith(r + os.sep) for r in roots)
 
 
+# Known limits (heuristics): obfuscated or stdin forms pass, such as a heredoc interpreter, a path built by string
+# concatenation, `ln -sf` over a frozen file, `cat d | git apply`. `agent-hub freeze check --restore` and
+# test-integrity.py are the net that catches what the guard misses.
 FROZEN_DIR = re.compile(r"^\.cm-tmp/[^/]+/frozen[^/]*(?:/|$)")
+FREEZE_RELEASE = re.compile(r"\bfreeze(?:\.py)?\b[^;&|\n]*\brelease\b")
 INTERPRETER = re.compile(r"\b(?:python[\d.]*|node|ruby|perl)\b[^;|&\n]*\s-\w*[ce]\b")
 
 
 def fenced(role, tool, ti, cwd):
     """Deny reason for implement and devops (a frozen test) or the reviewer (a write outside .cm-tmp/ and its review files), else None."""
     cmd = ti.get("command") if tool == "Bash" and isinstance(ti.get("command"), str) else ""
-    if cmd and role != "reviewer" and re.search(r"\bfreeze(?:\.py)?\s+release\b", cmd):
+    if cmd and role != "reviewer" and FREEZE_RELEASE.search(cmd):
         return "agent-hub frozen test: `freeze release` is the main thread's, after the user's words (G17); return needs_user_input, reason frozen_test_change"
     if cmd:
-        paths = write_targets(cmd, cwd)
+        tree = []
+        paths = write_targets(cmd, cwd, tree)
     elif tool in FILE_TOOLS and isinstance(ti.get("file_path") or ti.get("notebook_path"), str):
         paths = [ti.get("file_path") or ti.get("notebook_path")]
+        tree = []
     else:
         return None
-    if role == "reviewer":
-        bad = next((p for p in paths if not reviewer_ok(p, cwd)), None)
-        return "agent-hub reviewer guard: a reviewer writes only under .cm-tmp/ and its review files, not %s" % bad if bad else None
-    frozen = frozen_paths(cwd)
     base = os.path.realpath(cwd)
 
+    def named_in(cmd):
+        return next((n for f in frozen_paths(cwd) for n in (f, os.path.basename(f)) if n in cmd or os.path.relpath(f, base) in cmd), None)
+
+    if role == "reviewer":
+        bad = next((p for p in paths if not reviewer_ok(p, cwd)), None)
+        if not bad and cmd and re.search(r"\bgit\s+stash\b", cmd):
+            bad = "git stash"
+        if not bad and cmd and INTERPRETER.search(cmd):
+            bad = named_in(cmd)
+        return "agent-hub reviewer guard: a reviewer writes only under .cm-tmp/ and its review files, not %s" % bad if bad else None
+    frozen = frozen_paths(cwd)
+    kept = frozen | frozen_dirs(cwd)
+
+    def real(p):
+        return os.path.realpath(p if os.path.isabs(p) else os.path.join(cwd, p))
+
     def hit(p):
-        full = os.path.realpath(p if os.path.isabs(p) else os.path.join(cwd, p))
+        full = real(p)
         return full in frozen or bool(FROZEN_DIR.match(os.path.relpath(full, base).replace(os.sep, "/")))
 
-    bad = next((p for p in paths if hit(p)), None)
+    def ancestor(p):
+        full = real(p)
+        return any(k == full or k.startswith(full + os.sep) for k in kept)
+
+    bad = next((p for p in paths if hit(p)), None) or next((p for p in tree if ancestor(p)), None)
     if not bad and cmd and INTERPRETER.search(cmd):
-        bad = next((n for f in frozen for n in (f, os.path.basename(f)) if n in cmd or os.path.relpath(f, base) in cmd), None)
+        bad = named_in(cmd)
     if bad:
         return ("agent-hub frozen test: %s is frozen. Return needs_user_input, reason frozen_test_change, naming the file and why; "
                 "only the user's yes (G17, skipping or adding a test case) lets main run `agent-hub freeze release`." % bad)

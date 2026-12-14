@@ -63,6 +63,13 @@ class IntegrityGate(unittest.TestCase):
         ok = {**touched, "closeout": {"test_integrity": {"cmd": "x", "exit": 0}}}
         self.assertEqual([p for p in RC.role_problems("implement", ok, None) if "test_integrity" in p], [])
 
+    def test_docs_named_tests_or_spec_are_not_test_paths(self):
+        base = {"status": "completed", "pattern_reference": "a.py:1", "extra": {"files_modified": 1, "test_results": {"commands": [{"cmd": "t", "exit": 0}]}},
+                "files_touched_or_referenced": ["docs/spec/readme.md", "docs/tests/index.md", "src/app.py"]}
+        self.assertEqual([p for p in RC.role_problems("implement", base, None) if "test_integrity" in p], [])
+        base["files_touched_or_referenced"].append("spec/app.rb")
+        self.assertTrue(any("test_integrity" in p for p in RC.role_problems("implement", base, None)))
+
     def test_green_test_return_needs_integrity_exit_zero(self):
         self.assertTrue(any("test_integrity" in p for p in RC.integrity_problems({"gate": "GREEN"}, "test")))
         self.assertEqual(RC.integrity_problems({"gate": "GREEN", "test_integrity": {"exit": 0}}, "test"), [])

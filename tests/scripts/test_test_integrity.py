@@ -136,6 +136,32 @@ class TestIntegrity(Base):
         self.put("tests/test_b.py", PY_OK.replace("test_b", "test_c"), base_only=True)
         self.assertEqual(self.check()[0], 1)
 
+    def test_emptied_replacement_is_deleted_not_moved(self):
+        self.put("tests/test_old.py", "def test_alpha():\n    assert 1\n\n\ndef test_beta():\n    assert 2\n    assert 3\n", base_only=True)
+        self.put("tests/test_x.py", "def test_alpha():\n    pass\n\n\ndef test_beta():\n    pass\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("deleted: tests/test_old.py", out)
+
+    def test_names_elsewhere_unchanged_do_not_count_as_moved(self):
+        self.put("tests/test_old.py", PY_OK, base_only=True)
+        self.put("tests/test_same.py", PY_OK)
+        rc, out = self.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("deleted: tests/test_old.py", out)
+
+    def test_freeze_release_must_be_first_argument(self):
+        words = self.tmp / "w.txt"
+        words.write_text("the user said yes\n")
+        self.put("tests/test_a.py", PY_OK, both=False)
+        self.assertEqual(run("freeze.py", "add", "p1", "tests/test_a.py", "--root", str(self.root))[0], 0)
+        rc, out = run("freeze.py", "--root", str(self.root), "release", "p1", "--words", str(words), "x")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("first argument", out)
+        rc, out = run("freeze.py", "release", "p1", "--root", str(self.root), "--words", str(words), "x")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("not frozen: x", out)
+
     def test_helper_files_under_test_dirs_are_test_files(self):
         for rel in ("tests/helpers.py", "web/__tests__/util.ts", "spec/support.rb.js"):
             with self.subTest(rel=rel):
@@ -151,7 +177,7 @@ class TestIntegrity(Base):
 
 class Freeze(Base):
     def fz(self, *args):
-        return run("freeze.py", "--root", str(self.root), *args)
+        return run("freeze.py", *args, "--root", str(self.root))
 
     def test_add_list_check_release(self):
         self.put("tests/test_a.py", PY_OK, both=False)
