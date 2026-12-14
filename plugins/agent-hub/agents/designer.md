@@ -2,7 +2,7 @@
 name: designer
 description: Use when frontend UI work (web, mobile, desktop) has needs_design set — a new screen or flow, a layout change, a design-system migration, web–mobile parity. Read-only; emits one design brief for implement. Skip for backend, infra, docs, CLI.
 model: sonnet
-maxTurns: 30
+maxTurns: 50
 color: pink
 skills:
   - design-ui

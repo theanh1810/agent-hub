@@ -154,23 +154,7 @@ plugins/agent-hub/refs/rule-authoring.md	PORT+EDIT	plugins/agent-hub/refs/rule-a
 plugins/agent-hub/refs/thresholds.md	PORT+EDIT	plugins/agent-hub/refs/thresholds.md	F5
 plugins/agent-hub/refs/toolset.md	REWRITE	plugins/agent-hub/refs/toolset.md	C
 plugins/agent-hub/refs/turn-budget.md	PORT+EDIT	plugins/agent-hub/refs/turn-budget.md	F1
-plugins/agent-hub/refs/vendored/codebase-design.md	NEW	R/src/H8,H9,H11	J
-plugins/agent-hub/refs/vendored/domain-modeling.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/glossary-format.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/grilling.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/improve-codebase-architecture.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/prototype-logic.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/prototype-ui.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/prototype.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/receiving-code-review.md	NEW	R/src/H8,H9,H11	J
-plugins/agent-hub/refs/vendored/research.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/systematic-debugging.md	NEW	R/src/H8,H9,H11	J
-plugins/agent-hub/refs/vendored/teach.md	NEW	R/src/H22a	J
-plugins/agent-hub/refs/vendored/test-design.md	NEW	blueprint 3.9 N3-N5	N
-plugins/agent-hub/refs/vendored/to-questionnaire.md	NEW	R/src/H22a	J
 plugins/agent-hub/refs/vendored/verification-before-completion.md	NEW	R/src/H8,H9,H11	J
-plugins/agent-hub/refs/vendored/writing-for-agents.md	NEW	R/src/H8,H9,H11	J
-plugins/agent-hub/refs/vendored/writing-good-tests.md	NEW	tools/upstream obra-superpowers	J
 plugins/agent-hub/rules/SDD.md	REWRITE	plugins/agent-hub/rules/SDD.md	I
 plugins/agent-hub/rules/UI_RULES.md	PORT+EDIT	plugins/agent-hub/rules/UI_RULES.md	A
 plugins/agent-hub/rules/code-style/README.md	PORT+EDIT	plugins/agent-hub/rules/code-style/README.md	F5
@@ -208,7 +192,7 @@ plugins/agent-hub/skills/devops-deploy/references/runbook.md	PORT+EDIT	plugins/a
 plugins/agent-hub/skills/devops-deploy/references/ship-checklist.md	PORT	plugins/agent-hub/skills/devops-deploy/references/ship-checklist.md	A
 plugins/agent-hub/skills/gitnexus-flow/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/gitnexus-flow/SKILL.md	F4
 plugins/agent-hub/skills/implementation-tdd/SKILL.md	REWRITE	plugins/agent-hub/skills/implementation-tdd/SKILL.md	J
-plugins/agent-hub/skills/implementation-tdd/references/testing.md	PORT	plugins/agent-hub/skills/implementation-tdd/references/testing.md	A
+plugins/agent-hub/skills/implementation-tdd/references/testing.md	PORT+EDIT	plugins/agent-hub/skills/implementation-tdd/references/testing.md	A
 plugins/agent-hub/skills/review-checklist/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/SKILL.md	F4
 plugins/agent-hub/skills/review-checklist/references/design.md	PORT	plugins/agent-hub/skills/review-checklist/references/design.md	A
 plugins/agent-hub/skills/review-checklist/references/independent.md	PORT+EDIT	plugins/agent-hub/skills/review-checklist/references/independent.md	F5
@@ -436,44 +420,18 @@ tools/upstream/mattnowdev-thinking-partner/skills/thinking-partner/SKILL.md	NEW	
 tools/upstream/mattnowdev-thinking-partner/skills/thinking-partner/references/model-catalog.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattnowdev-thinking-partner/skills/thinking-partner/references/thinking-diagnostics.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattpocock-skills/LICENSE	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/codebase-design/DEEPENING.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/codebase-design/DESIGN-IT-TWICE.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/codebase-design/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/domain-modeling/GLOSSARY-FORMAT.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/domain-modeling/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/improve-codebase-architecture/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/prototype/LOGIC.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/prototype/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/prototype/UI.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/engineering/research/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattpocock-skills/skills/engineering/retro/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/grilling/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattpocock-skills/skills/productivity/handoff/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/teach/GLOSSARY-FORMAT.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/teach/LEARNING-RECORD-FORMAT.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/teach/MISSION-FORMAT.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/teach/RESOURCES-FORMAT.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/teach/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/to-questionnaire/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/mattpocock-skills/skills/productivity/wait-what/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/writing-for-agents/SKILL-MECHANICS.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/mattpocock-skills/skills/productivity/writing-for-agents/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/multica-ai-andrej-karpathy-skills/README.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/LICENSE	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/receiving-code-review/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/requesting-code-review/code-reviewer.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/subagent-driven-development/implementer-prompt.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/subagent-driven-development/references/final-review.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/subagent-driven-development/references/fix-loop.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/subagent-driven-development/task-reviewer-prompt.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/systematic-debugging/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/systematic-debugging/condition-based-waiting.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/systematic-debugging/defense-in-depth.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/systematic-debugging/root-cause-tracing.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/test-driven-development/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/test-driven-development/writing-good-tests.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/obra-superpowers/skills/verification-before-completion/SKILL.md	NEW	WP-D pinned upstream / attribution	D
-tools/upstream/obra-superpowers/skills/writing-plans/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/revfactory-harness/LICENSE	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/revfactory-harness/skills/evolve/SKILL.md	NEW	WP-D pinned upstream / attribution	D
 tools/upstream/revfactory-harness/skills/harness/SKILL.md	NEW	WP-D pinned upstream / attribution	D
@@ -1265,3 +1223,13 @@ plugins/agent-hub/hooks/env_guard.py	NEW	env-guard-2026-12-11	OFF
 plugins/agent-hub/hooks/env_approve.py	NEW	env-guard-2026-12-11	OFF
 tests/hooks/test_env_guard.py	NEW	env-guard-2026-12-11	OFF
 tests/hooks/test_env_approve.py	NEW	env-guard-2026-12-11	OFF
+plugins/agent-hub/hooks/pipe_guard.py	NEW	batchB-2026-12-13	OFF
+tests/hooks/test_pipe_guard.py	NEW	batchB-2026-12-13	OFF
+plugins/agent-hub/hooks/main_guard.py	NEW	batchB-2026-12-13	OFF
+tests/hooks/test_main_guard.py	NEW	batchB-2026-12-13	OFF
+plugins/agent-hub/hooks/main_guard_rules.py	NEW	batchB-2026-12-13	OFF
+tests/hooks/test_main_guard_rules.py	NEW	batchB-2026-12-13	OFF
+tools/replay_main_guard.py	NEW	batchB-2026-12-13	OFF
+tests/scripts/test_return_check_background.py	NEW	agent-hub-cleanup-2026-11-29	CLN
+plugins/agent-hub/hooks/correction_nudge.py	NEW	batchB-2026-12-13	OFF
+tests/hooks/test_correction_nudge.py	NEW	batchB-2026-12-13	OFF

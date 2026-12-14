@@ -1,10 +1,10 @@
 # agent-hub maintainer rules
 
-This repo builds the `agent-hub` Claude Code plugin and its three optional plugins (`agent-hub-auditor`, `agent-hub-integrations`, `agent-hub-local-services`). These rules are for maintainers; the shipped plugins do not carry this file.
+This repo builds the `agent-hub` Claude Code plugin and its six optional plugins (`agent-hub-auditor`, `agent-hub-ba`, `agent-hub-diagrams`, `agent-hub-integrations`, `agent-hub-local-services`, `agent-hub-ui`). These rules are for maintainers; the shipped plugins do not carry this file.
 
 ## Design in one paragraph
 
-Seven agents: brainstorm, scout, designer, implement, reviewer, test, devops. The main thread routes by the lane table in `plugins/agent-hub/rules/core.md § Routing` (lanes in `plugins/agent-hub/refs/lanes.md`); no agent routes, plans or varies by effort; effort is set per spawn (`refs/effort-routing.md`). The first section of the core states the four principles. A plan is an OpenSpec change folder written by brainstorm plus a detailed Vietnamese plan document, checked by machine only (`agent-hub check plan`). A run ends with one reviewer pass; second opinions follow `refs/roles/reviewer/second-opinion.md`. A vetted text-only skill store lives in `plugins/agent-hub/store/` (`agent-hub store match`). The memory store is claude-mem. Third-party text is carried verbatim with attribution: `THIRD_PARTY_NOTICES.md`, `tools/upstream/manifest.yaml`, check `quoted_passages_attributed`.
+Ten agents: brainstorm, scout, designer, implement, reviewer, test, devops, and the haiku helpers research, astra-run, astra-write. The main thread routes by the lane table in `plugins/agent-hub/rules/core.md § Routing` (lanes in `plugins/agent-hub/refs/lanes.md`); no agent routes, plans or varies by effort; effort is set per spawn (`refs/effort-routing.md`). The first section of the core states the four principles. A plan is an OpenSpec change folder written by brainstorm plus a detailed Vietnamese plan document, checked by machine only (`agent-hub check plan`). A run ends with one reviewer pass; second opinions follow `refs/roles/reviewer/second-opinion.md`. A vetted text-only skill store lives in `plugins/agent-hub/store/` (`agent-hub store match`). The memory store is claude-mem. Third-party text is carried verbatim with attribution: `THIRD_PARTY_NOTICES.md`, `tools/upstream/manifest.yaml`, check `quoted_passages_attributed`.
 
 ## Before a release
 

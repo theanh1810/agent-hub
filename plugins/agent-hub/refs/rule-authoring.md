@@ -2,7 +2,7 @@
 <Owner: rules/core.md § No invented rule>
 <Read when: writing or editing any rule file, agent, ref, skill, template or ADR in ~/.claude, and when a reviewer reviews such a diff>
 
-This file is the only home of authoring rules: skill and agent files, wording, testing a rule. Writing a rule or a brief for an agent: read `refs/vendored/writing-for-agents.md` too.
+This file is the only home of authoring rules: skill and agent files, wording, testing a rule.
 
 ## Agent-file criteria
 

@@ -19,7 +19,7 @@ class GitAttributes(unittest.TestCase):
         self.assertEqual((got['text'], got['eol']), ('auto', 'lf'))
 
     def test_byte_pinned_trees_are_not_converted(self):
-        for path in ('plugins/agent-hub/store/x/text.md', 'plugins/agent-hub/refs/vendored/teach.md', 'tools/upstream/x.txt'):
+        for path in ('plugins/agent-hub/store/x/text.md', 'plugins/agent-hub/refs/vendored/verification-before-completion.md', 'tools/upstream/x.txt'):
             self.assertEqual(attrs(path)['text'], 'unset', path)
 
 

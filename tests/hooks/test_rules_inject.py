@@ -83,7 +83,7 @@ class RealCore(unittest.TestCase):
         for text in (main, sub):
             self.assertNotIn("main-only", text)
         self.assertLess(len(sub), len(main))
-        for marker in ("## Routing", "| L2 small |", "refs/lanes.md", "approval stamp, the rulings ledger", "thinking-partner", "refs/vendored/teach.md", "Main thread calls `AskUserQuestion`"):
+        for marker in ("## Routing", "| L2 small |", "refs/lanes.md", "approval stamp, the rulings ledger", "thinking-partner", "Main thread calls `AskUserQuestion`"):
             self.assertIn(marker, main, marker)
             self.assertNotIn(marker, sub, marker)
         self.assertIn("## Ask, never guess", sub)
@@ -178,7 +178,7 @@ class RealCore(unittest.TestCase):
             m = re.match(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/([a-z_]+)\.py"( .*)?$', c)
             self.assertIsNotNone(m, c)
             scripts.append(m.group(1))
-        self.assertEqual(set(scripts), {"rules_inject", "cache_index", "clear_handoff", "post_compact_pointer", "moment", "git_guard", "env_guard", "env_approve", "read_guard", "worktree_create", "return_check", "worktree_remove", "format_on_edit", "route_guard", "astra_guard", "research_egress_guard", "spawn_cap", "stop_note"})
+        self.assertEqual(set(scripts), {"rules_inject", "cache_index", "clear_handoff", "post_compact_pointer", "moment", "git_guard", "pipe_guard", "main_guard", "env_guard", "env_approve", "correction_nudge", "read_guard", "worktree_create", "return_check", "worktree_remove", "format_on_edit", "route_guard", "astra_guard", "research_egress_guard", "spawn_cap", "stop_note"})
         for ev in ("SessionStart", "SubagentStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SessionEnd", "WorktreeCreate", "WorktreeRemove"):
             self.assertIn(ev, data["hooks"])
         post = [h["command"] for g in data["hooks"]["PostToolUse"] for h in g["hooks"]]

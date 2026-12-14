@@ -16,7 +16,7 @@ The test-first procedure for implement. Rules and gates stay in `agents/implemen
 
 ## What this ruleset overrides
 
-- Test craft for this repo (names, mocks, fakes, layers): `skills/implementation-tdd/references/testing.md`; it wins over the vendored `writing-good-tests` link.
+- Test craft for this repo (names, mocks, fakes, layers): `skills/implementation-tdd/references/testing.md`.
 - Integration cases hit a real store, never a mock; the layer follows the task's `Test:` key.
 - Find how this repo tests first (wrapper, single-test command, CI command); the vendored `npm` lines are examples.
 - Gate 6 (`refs/gates.md`): every `Test:` case green before the task leaves implement; a bug task also records `red_before_fix`.

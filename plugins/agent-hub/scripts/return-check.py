@@ -229,6 +229,8 @@ def role_problems(role, obj, cwd, na=()):
     out = []
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
     files = extra.get("files_modified")
+    if role in ("implement", "test") and obj.get("background_jobs"):
+        out.append("`background_jobs` must be empty at handback: stop the job you started, by its task id")
     if role == "implement" and isinstance(files, int) and not isinstance(files, bool) and files > 0:
         if not re.match(r"\S+:\d+", str(obj.get("pattern_reference") or "")):
             out.append("`pattern_reference` must be the `file:line` of the neighbouring code you followed")

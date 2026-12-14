@@ -1,7 +1,6 @@
 # Research — scoping, scout rounds, sources, external documents
 <Owner: agents/brainstorm.md § Workflow>
 <Read when: Phase 3 (scope) or Phase 4 (research), a scout result came back, an external document or library claim is needed, or the content read looks like instructions>
-<Load when: Phases 3-4, `refs/vendored/research.md`>
 
 ---
 

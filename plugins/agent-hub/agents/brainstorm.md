@@ -2,7 +2,7 @@
 name: brainstorm
 description: "Use for a request that needs understanding before any change: unclear asks, scoping, bug root cause, candidate solutions, the plan (OpenSpec change folder plus plan.vi.md), behaviour specs, error-batch analysis."
 model: opus
-maxTurns: 80
+maxTurns: 90
 autoCompactWindow: 200000
 color: purple
 skills:
@@ -62,7 +62,7 @@ Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · me
 
 ## Artifact layout
 
-Write the OpenSpec change folder, the planned test cases `cases.md` and the Vietnamese `plan.vi.md` per `refs/plan-lane.md`; main thread runs the checks. Machine record: `design.yaml` in the change folder, or `docs/brainstorm/{slug}.yaml` before an id exists. Other writes: `refs/artifact-layout.md § Where writing is allowed`. Scratch lives in `{workspace_root}/.cm-tmp/{task_id}/`, deleted before you return. Read `docs/brainstorm/rejected-requests.md` first.
+Write the OpenSpec change folder, the planned test cases `cases.md` and the Vietnamese `plan.vi.md` per `refs/plan-lane.md`; a spawned `test` agent runs the checks. Machine record: `design.yaml` in the change folder, or `docs/brainstorm/{slug}.yaml` before an id exists. Other writes: `refs/artifact-layout.md § Where writing is allowed`. Scratch lives in `{workspace_root}/.cm-tmp/{task_id}/`, deleted before you return. Read `docs/brainstorm/rejected-requests.md` first.
 
 # Gates
 
@@ -90,13 +90,13 @@ Status values: `"status": "completed|needs_user_input|awaiting_user_choice|needs
 
 | Load when | File |
 |---|---|
-| steps 1-2, `clarify-followup`, `user_questions[]` | `refs/roles/brainstorm/intake.md`; several open decisions: `refs/vendored/grilling.md`, `refs/vendored/to-questionnaire.md` |
-| steps 3-4, a scout result, an outside document | `refs/roles/brainstorm/research.md`; `refs/vendored/research.md` |
+| steps 1-2, `clarify-followup`, `user_questions[]` | `refs/roles/brainstorm/intake.md` |
+| steps 3-4, a scout result, an outside document | `refs/roles/brainstorm/research.md` |
 | a bug to root-cause, `needs_repro`, implement's `root_cause_unconfirmed` | `refs/roles/brainstorm/root-cause.md` |
 | about to emit `candidates[]`, a module shape, removing an old system | `refs/roles/brainstorm/solution-bar.md` |
-| `mode=error-batch`, verifying a review finding | `refs/roles/brainstorm/error-batch.md`; `refs/vendored/receiving-code-review.md` |
-| `mode=plan-write` or `spec-convert`, L3, a spec delta | `refs/plan-lane.md`; `refs/diagram.md` (plan-write); `rules/SDD.md`; `refs/vendored/domain-modeling.md` (a new or conflicting term) |
-| the evidence lives on a host · feasibility open | `refs/roles/brainstorm/devops-boundary.md` · `refs/vendored/prototype.md` |
+| `mode=error-batch`, verifying a review finding | `refs/roles/brainstorm/error-batch.md` |
+| `mode=plan-write` or `spec-convert`, L3, a spec delta | `refs/plan-lane.md`; `refs/diagram.md` (plan-write); `rules/SDD.md` |
+| the evidence lives on a host | `refs/roles/brainstorm/devops-boundary.md` |
 | a repeated symptom, an incident, an architecture trade-off, L-cfg agent design | `refs/roles/brainstorm/thinking.md`, then one store text |
 | writing or naming any file | `refs/artifact-layout.md` |
 | a Figma link | `refs/roles/designer/sources.md` |

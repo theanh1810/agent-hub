@@ -250,15 +250,18 @@ class Advisory(MomentCase):
         self.hook("PostToolUse", self.call("Edit", "implement", file_path="src/app.py"))
         self.assertIn("red after three attempts", self.context(self.hook("PostToolUseFailure", red)))
 
-    def test_the_counter_speaks_at_the_soft_and_hard_stops(self):
-        said = {}
-        for n in range(1, 42):
-            text = self.context(self.hook("PostToolUseFailure" if n % 7 == 0 else "PostToolUse", self.call("Read", "reviewer", file_path="a.md")))
-            if text:
-                said[n] = text
-        self.assertEqual(sorted(said), [25, 40])
-        self.assertIn("soft stop", said[25])
-        self.assertIn("hard stop", said[40])
+    def test_the_counter_speaks_at_the_soft_and_hard_stops_of_each_role(self):
+        stops = {"implement": (40, 60), "devops": (40, 60), "reviewer": (40, 60), "test": (60, 80), "brainstorm": (60, 80), "designer": (25, 40)}
+        for role, (soft, hard) in stops.items():
+            said = {}
+            for n in range(1, hard + 2):
+                text = self.context(self.hook("PostToolUseFailure" if n % 7 == 0 else "PostToolUse", self.call("Read", role, agent="stops-" + role, file_path="a.md")))
+                if text:
+                    said[n] = text
+            self.assertEqual(sorted(said), ([10] if role == "test" else []) + [soft, hard], role)
+            self.assertIn("soft stop", said[soft])
+            self.assertIn("hard stop", said[hard])
+            self.assertIn("Tool call %d of this spawn" % soft, said[soft])
         for n in range(1, 30):
             self.assertEqual(self.context(self.hook("PostToolUse", self.call("Read", "scout", agent="s1", file_path="a.md"))), "")
 
@@ -275,10 +278,10 @@ class Concurrency(MomentCase):
     """Parallel tool calls run their hooks at once: no fact may be lost and no moment or call number given twice."""
 
     def test_concurrent_calls_of_one_spawn_number_each_call_once(self):
-        outs = self.race("PostToolUse", [self.call("Read", "reviewer", agent="r-race", file_path="a.md")] * 30)
+        outs = self.race("PostToolUse", [self.call("Read", "reviewer", agent="r-race", file_path="a.md")] * 50)
         self.assertEqual(sum("soft stop" in self.context(out) for out in outs), 1)
-        said = [self.context(self.hook("PostToolUse", self.call("Read", "reviewer", agent="r-race", file_path="a.md"))) for _ in range(10)]
-        self.assertEqual([n for n, text in enumerate(said, 31) if text], [40])
+        said = [self.context(self.hook("PostToolUse", self.call("Read", "reviewer", agent="r-race", file_path="a.md"))) for _ in range(15)]
+        self.assertEqual([n for n, text in enumerate(said, 51) if text], [60])
 
     def test_a_finished_test_run_is_never_lost_to_a_concurrent_call(self):
         for round_no in range(5):
@@ -463,17 +466,11 @@ class Exemptions(MomentCase):
         reason = self.denied(self.hook("PreToolUse", self.call("Bash", command="cat > src/app.py <<'EOF'\nx\nEOF")))
         self.assertTrue(reason.endswith("Then repeat this call."), reason)
 
-    def test_a_spawn_that_invoked_the_simplify_skill_is_exempt_too(self):
-        self.hook("PostToolUse", self.call("Skill", skill="simplify"))
-        out = self.hook("PreToolUse", self.call("Edit", file_path="src/app.py"))
-        self.assertEqual(self.denied(out), "")
-        self.assertIn("has not run the baseline tests yet", self.context(out))
-
     def test_reading_another_file_or_another_skill_or_a_mere_attempt_exempts_nothing(self):
         self.hook("PostToolUse", self.call("Read", agent="x1", file_path="/repo/src/progress.yaml"))
         self.hook("PostToolUse", self.call("Skill", agent="x1", skill="review"))
         self.hook("PreToolUse", self.call("Read", agent="x1", file_path="/repo/.cm-tmp/1.2/progress.yaml"))
-        self.hook("PreToolUse", self.call("Skill", agent="x1", skill="simplify"))
+        self.hook("PostToolUse", self.call("Skill", agent="x1", skill="simplify"))
         self.assertNotEqual(self.denied(self.hook("PreToolUse", self.call("Edit", agent="x1", file_path="src/app.py"))), "")
 
     def test_a_pass_with_warning_tells_the_model_to_report_it_under_risks(self):
@@ -520,14 +517,16 @@ class Unread(MomentCase):
 
 
 class Scope(MomentCase):
-    def test_a_star_role_is_the_main_thread_or_an_agent_hub_agent_only(self):
+    def test_the_layout_moment_reaches_the_agents_that_write_layout_files_only(self):
         write = {"tool_name": "Write", "tool_input": {"file_path": "docs/notes/README.md"}, "session_id": "s1"}
         other = self.hook("PreToolUse", {**write, "agent_id": "z1", "agent_type": "codex:codex-rescue"})
         self.assertEqual(other, {})
         for n, kind in enumerate(("agent-hub:devops", "agent-hub:brainstorm")):
             got = self.hook("PreToolUse", {**write, "agent_id": "z%d" % (n + 2), "agent_type": kind})
             self.assertIn("§ Where writing is allowed]", self.context(got), kind)
-        self.assertIn("§ Where writing is allowed]", self.context(self.hook("PreToolUse", {**write, "session_id": "s2"})))
+        for n, kind in enumerate(("agent-hub:reviewer", "agent-hub:test")):
+            self.assertEqual(self.hook("PreToolUse", {**write, "agent_id": "y%d" % n, "agent_type": kind}), {}, kind)
+        self.assertEqual(self.hook("PreToolUse", {**write, "session_id": "s2"}), {})
 
 
 class Output(MomentCase):
@@ -565,7 +564,7 @@ class Config(unittest.TestCase):
         text = slicer.slice_text(str(PLUGIN), "refs/turn-budget.md#The ceiling")
         self.assertTrue(text.startswith("## The ceiling\n"))
         self.assertNotIn("## The context backstop", text)
-        self.assertIn("**Soft stop, 25 tool calls.**", text)
+        self.assertIn("**Soft stop, 40 tool calls**", text)
         for bad in ("refs/turn-budget.md#No such heading", "refs/absent.md", "../../README.md", "#The ceiling"):
             with self.assertRaises(slicer.NoSlice):
                 slicer.slice_text(str(PLUGIN), bad)

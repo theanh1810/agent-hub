@@ -1,7 +1,6 @@
 # Root cause: the procedure brainstorm follows
 <Owner: agents/brainstorm.md § References>
 <Read when: brainstorm roots a bug (plan-write Phases 3-5, per group in error-batch) or implement returns root_cause_unconfirmed>
-<Load when: the procedure below is not enough, `refs/vendored/systematic-debugging.md`; a finding to verify, `refs/vendored/receiving-code-review.md`; a module-shape question, `refs/vendored/codebase-design.md`>
 
 ---
 
@@ -37,7 +36,7 @@ The feedback loop is the skill; every later step consumes its signal (matt diagn
 
 ## Not reproducible
 
-Gather data, never guess (obra systematic-debugging SKILL.md:58-62; matt diagnosing-bugs :49-55; addy debugging-and-error-recovery SKILL.md:40-73).
+Gather data, never guess (obra systematic-debugging; matt diagnosing-bugs :49-55; addy debugging-and-error-recovery SKILL.md:40-73).
 
 - A non-deterministic bug: the goal is a higher reproduction rate, so loop the trigger, add stress, narrow the timing window; a 1% flake is not debuggable, a 50% one is.
 - Access or an artefact missing: return `needs_user_input` asking for the environment, a secret-redacted capture, or leave to add temporary instrumentation. Do not hypothesise without a loop.
@@ -46,5 +45,5 @@ Gather data, never guess (obra systematic-debugging SKILL.md:58-62; matt diagnos
 ## Hypotheses and defence in depth
 
 - Write 3-5 ranked hypotheses before testing any; each names the prediction that would refute it ("if X is the cause, changing Y makes the failure vanish"). Single-hypothesis generation anchors on the first plausible idea (matt :88-98).
-- When the cause is a bad value, add a check at every layer it crossed: the entry point, the business logic, the environment guard (refuse the dangerous operation in that context) and a debug record for forensics (obra defense-in-depth.md:20-94).
-- Red flags: "quick fix for now", "just try changing X", several changes at once, "one more attempt" after two failures, each fix revealing a new problem elsewhere. All mean back to evidence; three failed fixes also raise `architecture_signals[]` (`refs/error-loop.md`) (obra :214-255).
+- When the cause is a bad value, add a check at every layer it crossed: the entry point, the business logic, the environment guard (refuse the dangerous operation in that context) and a debug record for forensics (obra defense-in-depth.md).
+- Red flags: "quick fix for now", "just try changing X", several changes at once, "one more attempt" after two failures, each fix revealing a new problem elsewhere. All mean back to evidence; three failed fixes also raise `architecture_signals[]` (`refs/error-loop.md`) (obra).

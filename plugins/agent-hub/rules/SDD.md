@@ -55,8 +55,8 @@ A new concept in code (field, status, flow, permission) exists in the spec befor
 
 ## 7. Glossary and decisions
 
-- **Glossary.** Kept at `openspec/glossary.md` (else `docs/glossary.md`); write rules and format: `refs/vendored/domain-modeling.md`.
-- **Decisions.** The `## Decisions` section of the change's `design.md`, with each rejected alternative. What a project with `openspec/` does not create, and the method: `refs/vendored/domain-modeling.md`.
+- **Glossary.** Kept at `openspec/glossary.md` (else `docs/glossary.md`).
+- **Decisions.** The `## Decisions` section of the change's `design.md`, with each rejected alternative. What a project with `openspec/` does not create.
 
 ## 8. Brownfield and scope
 

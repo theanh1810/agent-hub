@@ -33,7 +33,7 @@
       "slices": ["rules/SDD.md#1.1 Spec Layer — who does what", "rules/SDD.md#2. The spec form"] },
     { "id": "ui", "on": "write", "roles": ["implement", "main"], "match": "UI",
       "slices": ["rules/UI_RULES.md"] },
-    { "id": "layout", "on": "write", "roles": ["*"], "match": "DOC",
+    { "id": "layout", "on": "write", "roles": ["brainstorm", "designer", "devops", "implement"], "match": "DOC",
       "slices": ["refs/artifact-layout.md#Where writing is allowed"] },
     { "id": "red-test", "on": "fail", "roles": ["test"],
       "slices": ["refs/roles/test/reporting.md#Evidence — what a claim must carry"] },
@@ -41,9 +41,17 @@
       "note": "A check went red after your edit. `agents/implement.md § Stop, do not push through`: fix the cause from the restore point, never a patch on a failed attempt; red after three attempts is `needs_revision`, `reason: root_cause_unconfirmed`, quoting each." },
     { "id": "checkpoint-10", "on": "calls", "at": 10, "roles": ["test"],
       "note": "Tool call 10 of this spawn. `refs/turn-budget.md § The checkpoint`: write `.cm-tmp/{task_id}/progress.yaml` now, and after every case from here on." },
-    { "id": "soft-stop", "on": "calls", "at": 25, "roles": ["implement", "test", "reviewer", "brainstorm", "devops", "designer"],
-      "note": "Tool call 25 of this spawn: the soft stop of `refs/turn-budget.md § The ceiling`. Finish the unit you are in (implement: the task, to its commit; test: the case; reviewer: the round section; otherwise the phase), start no new one, write your checkpoint with every key filled and return `status: in_progress` with `progress_path`, `reason: soft_ceiling` and what is left." },
-    { "id": "hard-stop", "on": "calls", "at": 40, "roles": ["implement", "test", "reviewer", "brainstorm", "devops", "designer"],
-      "note": "Tool call 40 of this spawn: the hard stop of `refs/turn-budget.md § The ceiling`. Stop where you are, make no further edit, record in the checkpoint's `tree` what you leave (`state`, `red_tests[]`), and return `status: in_progress` with `progress_path` and `reason: hard_ceiling`." }
+    { "id": "soft-stop", "on": "calls", "at": 25, "roles": ["designer"],
+      "note": "Tool call 25 of this spawn: the soft stop of `refs/turn-budget.md § The ceiling`. Finish the unit you are in (implement: the task, to its commit; test: the case; reviewer: the round section; otherwise the phase), start no new one, write your checkpoint with every key filled and return `status: in_progress` with `progress_path`, `reason: soft_ceiling` and what is left. Batch your edits: one Edit per file change, not per hunk." },
+    { "id": "hard-stop", "on": "calls", "at": 40, "roles": ["designer"],
+      "note": "Tool call 40 of this spawn: the hard stop of `refs/turn-budget.md § The ceiling`. Stop where you are, make no further edit, record in the checkpoint's `tree` what you leave (`state`, `red_tests[]`), and return `status: in_progress` with `progress_path` and `reason: hard_ceiling`." },
+    { "id": "soft-stop-40", "on": "calls", "at": 40, "roles": ["implement", "reviewer", "devops"],
+      "note": "Tool call 40 of this spawn: the soft stop of `refs/turn-budget.md § The ceiling`. Finish the unit you are in (implement: the task, to its commit; test: the case; reviewer: the round section; otherwise the phase), start no new one, write your checkpoint with every key filled and return `status: in_progress` with `progress_path`, `reason: soft_ceiling` and what is left. Batch your edits: one Edit per file change, not per hunk." },
+    { "id": "hard-stop-60", "on": "calls", "at": 60, "roles": ["implement", "reviewer", "devops"],
+      "note": "Tool call 60 of this spawn: the hard stop of `refs/turn-budget.md § The ceiling`. Stop where you are, make no further edit, record in the checkpoint's `tree` what you leave (`state`, `red_tests[]`), and return `status: in_progress` with `progress_path` and `reason: hard_ceiling`." },
+    { "id": "soft-stop-60", "on": "calls", "at": 60, "roles": ["test", "brainstorm"],
+      "note": "Tool call 60 of this spawn: the soft stop of `refs/turn-budget.md § The ceiling`. Finish the unit you are in (implement: the task, to its commit; test: the case; reviewer: the round section; otherwise the phase), start no new one, write your checkpoint with every key filled and return `status: in_progress` with `progress_path`, `reason: soft_ceiling` and what is left. Batch your edits: one Edit per file change, not per hunk." },
+    { "id": "hard-stop-80", "on": "calls", "at": 80, "roles": ["test", "brainstorm"],
+      "note": "Tool call 80 of this spawn: the hard stop of `refs/turn-budget.md § The ceiling`. Stop where you are, make no further edit, record in the checkpoint's `tree` what you leave (`state`, `red_tests[]`), and return `status: in_progress` with `progress_path` and `reason: hard_ceiling`." }
   ]
 }

@@ -14,7 +14,7 @@ Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpe
 |---|---|---|---|
 | `proposal.md` | English | brainstorm | `## Why`, `## What Changes`, `## Impact` (`templates/analysis/proposal-template.md`) |
 | `design.md` | English | brainstorm | `## Context`, `## Goals / Non-Goals`, `## Decisions`, `## Risks / Trade-offs` (`templates/analysis/design-template.md`) |
-| `tasks.md` | English | brainstorm; main thread ticks boxes | the tasks (§ tasks.md shape) |
+| `tasks.md` | English | brainstorm; devops ticks boxes | the tasks (§ tasks.md shape) |
 | `specs/<capability>/spec.md` | English | brainstorm | the spec delta (`templates/spec/spec-delta-template.md`) |
 | `plan.vi.md` | Vietnamese | brainstorm | the plan the user reads (§ plan.vi.md) |
 | `cases.md` | English | brainstorm | the planned test cases, one table in the shape of `templates/test/CASE-LIST-template.md` (§ cases.md) |
@@ -68,16 +68,16 @@ Above the first task block, one line `Bản vẽ: <path>[, <path>…]`, `Bản v
 
 ## Checks before the gate
 
-Machines only; nobody reads the plan before they pass. Brainstorm runs one command before returning the plan (`refs/roles/brainstorm/modes.md`), and main thread runs it again before asking the gate:
+Machines only; nobody reads the plan before they pass. Brainstorm runs one command before returning the plan (`refs/roles/brainstorm/modes.md`), and the `test` agent runs it again before the gate:
 
 `agent-hub check plan <change-dir>`
 
-It runs `openspec validate <change> --strict` when the `openspec` binary is on PATH (otherwise it prints `openspec: not installed, validate skipped (owed)` and goes on), then five checks:
+It runs `openspec validate <change> --strict` when the `openspec` binary is on PATH, then five checks:
 
 1. every task has `Files:`, `Covers:`, `Done when:` and `Test:`;
 2. every `Covers:` scenario exists in the deltas or the live specs;
 3. every task id appears in `plan.vi.md` and no id there is missing from `tasks.md`;
-4. the approval stamp is current: before the gate an absent stamp prints `PENDING 4 not stamped yet (pending)` and a stale one `PENDING 4 stamp <old> is stale (now <new>): re-approval pending`, and neither fails; with `--stamped` (main thread before each wave; the last implement spawn in closeout step 2) an absent or stale stamp fails;
+4. the approval stamp is current: before the gate an absent stamp prints `PENDING 4 not stamped yet (pending)` and a stale one `PENDING 4 stamp <old> is stale (now <new>): re-approval pending`, and neither fails; with `--stamped` (the `test` agent before each wave; the last implement spawn in closeout step 2) an absent or stale stamp fails;
 5. every task block of `plan.vi.md` holds the `#### Dữ liệu và màn hình bị ảnh hưởng` heading.
 
 A FAIL goes back to brainstorm, which fixes the named file and runs the command again. Never edit a check to pass. The section closes with the command `agent-hub check plan <change-dir>` and its pass line `plan-check: 4/4 passed, stamp pending` before the gate (`plan-check: 5/5 passed` once stamped), exit 0.

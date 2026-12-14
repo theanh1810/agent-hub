@@ -1,7 +1,6 @@
 # Error batch — brainstorm mode=error-batch
 <Owner: agents/brainstorm.md § References>
 <Read when: brainstorm is spawned with mode=error-batch, after a review-and-test pass returned red, a checkpoint went red, a plan gap was found, or the user asked for a fix at the final gate>
-<Load when: verifying a reviewer finding, `refs/vendored/receiving-code-review.md`>
 
 ---
 

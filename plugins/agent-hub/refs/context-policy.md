@@ -7,9 +7,9 @@
 
 # Context Policy
 
-Load the minimum, in layers: global `AGENTS.md` → workspace → repo → the core rules (`rules/core.md`). Identify the target area first. Open only the file the target area names; never auto-load the workspace, every `AGENTS.md`, or a whole source file.
+Load the minimum, in layers: workspace → repo `CLAUDE.md` (a project's `AGENTS.md` loads only when a `CLAUDE.md` imports it with `@AGENTS.md`) → the core rules (`rules/core.md`). Identify the target area first. Open only the file the target area names; never auto-load the workspace, every `AGENTS.md`, or a whole source file.
 
-**Hierarchy**: `system` + `AGENTS.md` are the source of truth · the session is working memory · claude-mem is durable memory · context-mode and Caveman only compress.
+**Hierarchy**: `system` + the repo's `CLAUDE.md` are the source of truth · the session is working memory · claude-mem is durable memory · context-mode and Caveman only compress.
 
 Input too long for the window → never truncate silently: tell the user, name the options (chunk, summarise), wait. Load only the part of the spec being worked on: window size is not attention budget.
 
