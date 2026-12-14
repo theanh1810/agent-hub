@@ -1,7 +1,7 @@
 # Solution bar — what a candidate must clear
 <Owner: agents/brainstorm.md § References>
 <Read when: about to emit `candidates[]` (`agents/brainstorm.md` § Workflow step 5), and again at step 7 when looping. An `error-batch` run proposes no candidate and needs none of this>
-<Load when: a module or interface shape, `refs/vendored/codebase-design.md`; feasibility cannot be settled by reading, `refs/vendored/prototype.md`; class refactor or architecture, `refs/vendored/improve-codebase-architecture.md`; ordering choices inside a task, the ladder of `refs/code-standards.md`>
+<Load when: ordering choices inside a task, the ladder of `refs/code-standards.md`>
 
 ---
 

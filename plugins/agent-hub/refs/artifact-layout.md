@@ -25,7 +25,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 
 | Path | Who | Lifetime |
 |---|---|---|
-| `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; main thread ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
+| `{plan_dir}/proposal.md`, `design.md`, `tasks.md`, `specs/<capability>/spec.md`, `plan.vi.md` (`refs/plan-lane.md`) | brainstorm; devops ticks `tasks.md` | with the change; **exactly these**, living files edited in place, no `.bak` or version copy; `openspec archive` moves the folder under `archive/` |
 | `{plan_dir}/cases.md` | brainstorm | the planned test cases (`refs/plan-lane.md § cases.md`); living, test reads it and never edits it |
 | `{plan_dir}/approval.md` | main thread (`agent-hub stamp plan`) | with the change; the scope stamp and the user's words |
 | `{plan_dir}/design.yaml` | brainstorm | machine record (`agents/brainstorm.md` § Artifact layout), moved here from `docs/brainstorm/{slug}.yaml` when `plan-write` assigns the id. Living |
@@ -36,7 +36,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/reviews/annex-<n>.md` | main thread | a second opinion's result, beside `review.md` (`refs/gates.md`) |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/reviews/annex-<n>.md` | main thread | a second opinion's result of a run with no plan, beside its `independent.md` (`refs/gates.md`) |
 | `{plan_dir}/evidence/` | reviewer · test | only when images or logs must outlive the run: **at most 3 files** per task, only what a finding cites |
-| `.cm-tmp/{plan_id}/` | implement · devops · main thread | throwaway outputs of a run: the review packets built by `agent-hub review-packet` as closeout's last command, fetched server logs, the rulings ledger (`rulings.md`, `refs/gates.md § Rulings ledger`), the returns `agent-hub ledger` reads (`returns/`; a run with no plan keeps the folder under its change id, `refs/gates.md`, the paragraph on reviewer's `verdict`); swept by the `after_approve` spawn (§ The cleanup gate) |
+| `.cm-tmp/{plan_id}/` | implement · devops · test | throwaway outputs of a run: the review packets built by `agent-hub review-packet` as closeout's last command, fetched server logs, the rulings ledger (`rulings.md`, `refs/gates.md § Rulings ledger`), the returns `agent-hub ledger` reads (`returns/`; a run with no plan keeps the folder under its change id, `refs/gates.md`, the paragraph on reviewer's `verdict`); swept by the `after_approve` spawn (§ The cleanup gate) |
 | `openspec/glossary.md` (else `docs/glossary.md`) | brainstorm | the project's terms, one file, living |
 | `openspec/_debt.md` (else `docs/spec-debt.md`) | brainstorm · implement | spec debt, one file, living |
 | `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png` | test | the only test output that survives; updated only after a green run |
@@ -62,7 +62,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `docs/thresholds.yaml` | implement | the project copy of the master: written at closeout when absent, each approved group stamped (`refs/thresholds.md`); with the workspace, edited in place |
 | `.cm-tmp/{task_id}/` | any | **ephemeral**: deleted when the task closes, swept by the `after_approve` spawn |
 | `~/.claude-backups/{plan_id}/{task_id}/` | any | **global, outside every workspace root**; the pre-edit copy and the review packet's no-git base, deleted by the `after_approve` spawn (L1: at its closeout); a fix round's copies of its `fix_list[].files[]` are `~/.claude-backups/{plan_id}/fix-r{round}/` |
-| `<Claude config dir>/research-cache/` | research (`pending/<slug>.md` only); main thread, via `agent-hub cache promote` | **global, outside every workspace root**; living: an entry stays until it is archived (`refs/research-cache.md`) |
+| `<Claude config dir>/research-cache/` | research (`pending/<slug>.md` only); devops, via `agent-hub cache promote` | **global, outside every workspace root**; living: an entry stays until it is archived (`refs/research-cache.md`) |
 
 Anything outside this table is not created unless the user named it. A decision record is 1-3 sentences and exists only when the decision is hard to reverse, surprising without its context, and a real trade-off. Template and numbering: `refs/rule-authoring.md` § ADRs.
 

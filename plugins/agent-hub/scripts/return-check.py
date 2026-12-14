@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""return-check.py <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]: check a saved agent return against its shape (agent-hub return-check).
+"""return-check.py <file> [--agent <role>] [--cwd <dir>] [--model <word>] [--tasks <tasks.md> --task <id>]: check a saved agent return against its shape (agent-hub return-check).
 
 The shape is `rules/core.md § Handoff contract`: line 1 the header, six `##` sections in order, then one fenced
 `json` block holding the agent's Output object; scout returns the header and the raw object. The status values
-and the model word are read from `agents/<role>.md`, so that file stays the one statement of both.
+are read from `agents/<role>.md`. The header model word is a closed vocabulary (haiku|sonnet|opus|unknown); `--model` or the hook's transcript model must equal it (`unknown` is always accepted).
 hooks/return_check.py runs the same problems() on every agent-hub subagent's last message, with the model that
 ran (read from the spawn's transcript).
 
@@ -26,7 +26,8 @@ import sys
 ROLES = ("brainstorm", "designer", "devops", "implement", "research", "reviewer", "scout", "test")
 SECTIONS = ("## Understanding", "## Files", "## Changes / Plan", "## Validation", "## Risks", "## Next Step")
 HANDOFF_KEYS = ("understanding", "files_touched_or_referenced", "changes_or_findings", "validation_done", "risks", "next_step")
-HEADER = re.compile(r"\[([a-z-]+) · model: (haiku|sonnet|opus)\]")
+HEADER = re.compile(r"\[([a-z-]+) · model: ([\w./-]+)\]")
+PROXY_WORD = re.compile(r"(gemini|gpt|astra|cx/|ag/)[\w./-]*")   # model words an astra route can show; honoured only when ANTHROPIC_BASE_URL is set
 JSON_OPEN = re.compile(r"(?i)```jsonc?[ \t]*\r?")   # the fence lines scripts/ledger-record.py reads
 FENCE_CLOSE = re.compile(r"```[ \t]*\r?")
 FAMILY = re.compile(r"haiku|sonnet|opus")
@@ -39,16 +40,15 @@ def plugin_root():
 
 
 def agent_facts(role, root=None):
-    """(model word, [status values]) from agents/<role>.md; ('', []) when the file or the line is missing."""
+    """[status values] from agents/<role>.md; [] when the file or the line is missing."""
     try:
         with open(os.path.join(root or plugin_root(), "agents", role + ".md"), encoding="utf-8") as handle:
             text = handle.read()
     except OSError:
-        return "", []
-    model = re.search(r"(?m)^model:\s*(\w+)", text)
+        return []
     output = text[text.find("\n# Output"):] if "\n# Output" in text else text
     status = re.search(r'"status":\s*"([a-z_|]+)"', output)
-    return (model.group(1) if model else ""), (status.group(1).split("|") if status else [])
+    return status.group(1).split("|") if status else []
 
 
 def transcript_facts(path):
@@ -96,10 +96,23 @@ def secret_hits(paths):
     return (lines[0] if lines else "exit 1") if res.returncode == 1 else ""
 
 
+PROXIED_ROLES = ("test",)   # the role that can run on an astra route
+
+
 def header_problems(line, role, model):
+    model = (model or "").strip().lower()
+    if model == "unknown":
+        model = ""
     found = HEADER.fullmatch(line.strip())
-    want = "[%s · model: %s]" % (role, model or "<haiku|sonnet|opus>")
-    if not found or found.group(1) != role or (model and found.group(2) != model):
+    want = "[%s · model: %s]" % (role, model or "<haiku|sonnet|opus|unknown>")
+    if not found or found.group(1) != role:
+        return ["line 1 must be exactly `%s`" % want]
+    word = found.group(2)
+    if role in PROXIED_ROLES and os.environ.get("ANTHROPIC_BASE_URL") and PROXY_WORD.fullmatch(word):
+        return []
+    if role == "test" and word == "haiku":   # a haiku spawn of test (`refs/effort-routing.md § Test model chain`): G29 gives the actual model word
+        return []
+    if word not in ("haiku", "sonnet", "opus", "unknown") or (model and word not in (model, "unknown")):
         return ["line 1 must be exactly `%s`" % want]
     return []
 
@@ -171,20 +184,115 @@ def by_kind_problems(by_kind, na=()):
     return out
 
 
+TESTED_LAYERS = ("unit", "integration", "e2e_ui", "device")
+
+
+def norm(value):
+    return "_".join(str(value).lower().split()) if value is not None else ""
+
+
+def green_problems(obj):
+    """A `GREEN` test return must say what ran and what did not, and a UI change cannot be green with its e2e not run."""
+    tested, not_tested = obj.get("tested"), obj.get("not_tested")
+    if not isinstance(tested, dict) or not isinstance(not_tested, list):
+        return ["`GREEN` needs `tested` (layer -> run, passed, failed, not_run) and `not_tested` ([{what, why}])"]
+    out = []
+    ran = {}
+    for layer in TESTED_LAYERS:
+        v = tested.get(layer)
+        n = [v.get(f) for f in ("run", "passed", "failed", "not_run")] if isinstance(v, dict) else None
+        if not n or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in n):
+            out.append("`tested.%s` must hold integer `run`, `passed`, `failed`, `not_run`" % layer)
+        else:
+            ran[layer] = n[0]
+    cases = [c for c in obj.get("case_results") or [] if isinstance(c, dict)]
+    mode = norm(obj.get("mode"))
+    if mode not in ("browser", "mobile", "characterization", "script"):
+        out.append("`GREEN` needs `mode` of browser, mobile, characterization or script")
+    ui = mode in ("browser", "mobile", "web", "device") or any("e2e" in norm(c.get("layer")) for c in cases)
+    layer = "device" if mode in ("mobile", "device") else "e2e_ui"
+    v = tested.get(layer)
+    if ui and layer in ran:
+        if not (v["run"] > 0 and v["passed"] > 0 and v["failed"] == 0 and v["run"] == v["passed"] + v["failed"] + v["not_run"]):
+            out.append("`GREEN` on a UI change needs `tested.%s` with run > 0, passed > 0, failed 0 and run = passed + failed + not_run: the gate is RED or `needs_user_input`" % layer)
+    if any(isinstance(x, dict) and isinstance(x.get("failed"), int) and x["failed"] >= 1 for x in tested.values()) or any(norm(c.get("result")) in ("fail", "failed") for c in cases):
+        out.append("`GREEN` with a failed case")
+    by_kind = obj.get("by_kind") if isinstance(obj.get("by_kind"), dict) else {}
+    done = sum(v.get(f, 0) for v in by_kind.values() if isinstance(v, dict) for f in ("pass", "fail") if isinstance(v.get(f), int))
+    if any(isinstance(v, dict) and isinstance(v.get("fail"), int) and v["fail"] >= 1 for v in by_kind.values()):
+        out.append("`GREEN` with a failed case kind")
+    if by_kind and done == 0:
+        out.append("`GREEN` with every case kind skipped: no case ran")
+    return out
+
+
+TEST_PATH = re.compile(r"^(?=.*\.(?:py|js|jsx|ts|tsx|go|dart|rb|java|kt|swift|sh|bats)$).*?(?:(?:^|/)(?:tests?|__tests__|spec)/|(?:^|/)test_[^/]*$|_test\.\w+$|\.(?:test|spec)\.\w+$)")
+
+
+def named_paths(value):
+    """Every string in a nested list or dict value: the paths of `files_touched_or_referenced` or `extra.acceptance.files`."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = list(value.values())
+    return [p for v in value for p in named_paths(v)] if isinstance(value, list) else []
+
+
+def integrity_problems(obj, role="implement"):
+    """`test_integrity` (test return, or implement's `closeout`) holds the `exit` of scripts/test-integrity.py: non-zero means a test was weakened.
+    It is required of a GREEN test return, and of an implement return that has acceptance files or touches a test path."""
+    closeout = obj.get("closeout") if isinstance(obj.get("closeout"), dict) else {}
+    extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
+    out = []
+    recorded = obj.get("test_integrity") if obj.get("test_integrity") is not None else closeout.get("test_integrity")
+    acceptance = extra.get("acceptance") if isinstance(extra.get("acceptance"), dict) else {}
+    tests = named_paths(acceptance.get("files")) + [p for p in named_paths(obj.get("files_touched_or_referenced")) if TEST_PATH.search(p)]
+    if recorded is None and ((role == "test" and obj.get("gate") == "GREEN") or (role == "implement" and tests)):
+        out.append("`test_integrity` is missing: run `scripts/test-integrity.py` (after `agent-hub freeze check <id> --restore`) and record its `exit` (0 needed for GREEN)")
+    for gate in (obj.get("test_integrity"), closeout.get("test_integrity")):
+        if gate is None:
+            continue
+        code = gate.get("exit") if isinstance(gate, dict) else None
+        if not isinstance(code, int) or isinstance(code, bool):
+            out.append("`test_integrity` must hold the integer `exit` of `scripts/test-integrity.py`")
+        elif code:
+            out.append("test-integrity exited %d: a test was deleted, skipped, weakened or changed; see its log" % code)
+    return out
+
+
+def finding_problems(findings, cwd):
+    """A finding with `test_backed: true` cites the integer `exit_code` of its run and an existing `log_path`."""
+    out = []
+    for f in findings if isinstance(findings, list) else []:
+        if not isinstance(f, dict) or f.get("test_backed") is not True:
+            continue
+        code, log = f.get("exit_code"), f.get("log_path")
+        if not isinstance(code, int) or isinstance(code, bool) or not isinstance(log, str) or not log:
+            out.append("a `test_backed` finding needs an integer `exit_code` and a `log_path`")
+        elif not (not os.path.isabs(log) and not cwd) and not os.path.isfile(log if os.path.isabs(log) else os.path.join(cwd, log)):
+            out.append("`log_path` %s does not exist" % log)
+    return out
+
+
 def role_problems(role, obj, cwd, na=()):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
     files = extra.get("files_modified")
+    if role in ("implement", "test") and obj.get("background_jobs"):
+        out.append("`background_jobs` must be empty at handback: stop the job you started, by its task id")
     if role == "implement" and isinstance(files, int) and not isinstance(files, bool) and files > 0:
         if not re.match(r"\S+:\d+", str(obj.get("pattern_reference") or "")):
             out.append("`pattern_reference` must be the `file:line` of the neighbouring code you followed")
         commands = (extra.get("test_results") or {}).get("commands") if isinstance(extra.get("test_results"), dict) else None
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) for c in commands):
             out.append("`extra.test_results.commands[]` must list each test command run after the last edit, with `cmd` and integer `exit`")
+    if role in ("implement", "test"):
+        out += integrity_problems(obj, role)
     if role == "reviewer":
         if obj.get("verdict") not in VERDICTS:
             out.append("`verdict` must be one of `pass`, `needs_changes`, `blocking`")
+        out += finding_problems(obj.get("findings"), cwd)
         named = obj.get("review_file")   # null when the brief made the review read-only
         path = review_path(named, cwd) if isinstance(named, str) else None
         if path:
@@ -196,10 +304,13 @@ def role_problems(role, obj, cwd, na=()):
             if not has_round:
                 out.append("`review_file` must name the review file you wrote, and that file must hold a `## Round {n} · {kind}` section")
     if role == "test":
-        if obj.get("gate") not in ("GREEN", "RED"):
+        gate = obj.get("gate")
+        if gate not in ("GREEN", "RED"):
             out.append("`gate` must be `GREEN` or `RED`")
         else:
             out += by_kind_problems(obj.get("by_kind"), na)
+            if gate == "GREEN":
+                out += green_problems(obj)
         commands = obj.get("commands")
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) and c.get("evidence_path") for c in commands):
             out.append("`commands[]` must list each command with `cmd`, integer `exit` and `evidence_path`")
@@ -224,9 +335,9 @@ def role_problems(role, obj, cwd, na=()):
 
 def problems(text, role, cwd=None, model=None, root=None, na=()):
     """Every way `text` departs from the return shape of `role`; [] when it conforms."""
-    file_model, statuses = agent_facts(role, root)
+    statuses = agent_facts(role, root)
     lines = text.strip("\n").split("\n")
-    out = header_problems(lines[0] if lines else "", role, model or file_model)
+    out = header_problems(lines[0] if lines else "", role, model)
     body = "\n".join(lines[1:])
     if role == "scout":
         try:
@@ -274,7 +385,7 @@ def run(argv):
     args, role, cwd, flags = [], None, None, {}
     i = 0
     while i < len(argv):
-        if argv[i] in ("--tasks", "--task") and i + 1 < len(argv):
+        if argv[i] in ("--tasks", "--task", "--model") and i + 1 < len(argv):
             flags[argv[i]] = argv[i + 1]
             i += 2
             continue
@@ -285,7 +396,7 @@ def run(argv):
         args.append(argv[i])
         i += 1
     if len(args) != 1 or args[0] in ("-h", "--help"):
-        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]", file=sys.stdout if args else sys.stderr)
+        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>] [--model <word>] [--tasks <tasks.md> --task <id>]", file=sys.stdout if args else sys.stderr)
         return 0 if args else 2
     try:
         with open(args[0], encoding="utf-8") as handle:
@@ -300,7 +411,7 @@ def run(argv):
         print("agent-hub return-check: no agent named on line 1; pass --agent <%s>" % " | ".join(ROLES), file=sys.stderr)
         return 2
     na = na_kinds(flags["--tasks"], flags["--task"]) if "--tasks" in flags and "--task" in flags else []
-    found = problems(text, role, cwd or os.getcwd(), na=na)
+    found = problems(text, role, cwd or os.getcwd(), flags.get("--model"), na=na)
     for line in found:
         print("- " + line)
     if na:

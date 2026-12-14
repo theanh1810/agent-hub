@@ -106,7 +106,7 @@ def main():
         if active + max(0, pending - fresh) + 1 > limit:
             os.unlink(mine)
             reason = ("agent-hub: %d subagents are already running in this session (cap %d, set by AGENT_HUB_SPAWN_CAP) to keep "
-                      "RAM in check. Wait for one to finish before spawning the next; the user can raise the cap in words." % (limit, limit))
+                      "RAM in check. Wait for one to finish before spawning the next; raise it with AGENT_HUB_SPAWN_CAP in the env block of ~/.claude/settings.json." % (limit, limit))
             sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                                                  "permissionDecisionReason": reason}}, ensure_ascii=False) + "\n")
     except Exception:  # a fault here must never block or change a tool call

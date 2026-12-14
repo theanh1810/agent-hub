@@ -147,12 +147,26 @@ def render(core_text, root, lang, view):
     return view_text(fill(core_text, root, lang), view)
 
 
-def build_chunks(core_text, root, lang, view="main", cwd=None):
-    """Chunks of a view. Chunk 1 reserves room for the direct directive so every start shares boundaries."""
+def role_index(root, kind):
+    """The must-know index of a role (rules/index/<role>.md), or '' when the role has none or the file is unreadable."""
+    role = kind.split(":")[-1] if isinstance(kind, str) else ""
+    if not re.fullmatch(r"[a-z][a-z-]*", role):
+        return ""
+    try:
+        return (root / "rules" / "index" / (role + ".md")).read_text(encoding="utf-8").rstrip("\n") + "\n"
+    except OSError:
+        return ""
+
+
+def build_chunks(core_text, root, lang, view="main", cwd=None, index=""):
+    """Chunks of a view, then the role index as a last section. Chunk 1 reserves room for the direct directive so every start shares boundaries."""
     if cwd:
         core_text = apply_layers(core_text, cwd)
     reserve = len(DIRECT_DIRECTIVE) + 2
-    return pack(split_sections(render(core_text, root, lang, view)), MAX_CHARS - reserve, MAX_CHARS)
+    sections = split_sections(render(core_text, root, lang, view))
+    if index:
+        sections.append(("\n" if not sections[-1].endswith("\n\n") else "") + index)
+    return pack(sections, MAX_CHARS - reserve, MAX_CHARS)
 
 
 def parse_args(argv):
@@ -215,8 +229,9 @@ def main(argv):
     view = view_of(event, data)
     if view is None:
         return 0
+    index = role_index(root, data.get("agent_type")) if event == "SubagentStart" and isinstance(data, dict) else ""
     chunks = build_chunks(core, root.as_posix(), _common.reply_language(lang_arg), view,
-                          (data.get("cwd") if isinstance(data, dict) else None) or os.getcwd())
+                          (data.get("cwd") if isinstance(data, dict) else None) or os.getcwd(), index)
     if n > len(chunks):
         return 0
     body = chunks[n - 1]

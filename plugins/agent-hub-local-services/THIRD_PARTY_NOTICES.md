@@ -44,14 +44,14 @@ Licence texts are the upstream files, kept at `tools/upstream/<owner>-<repo>/LIC
 
 - Repository: https://github.com/obra/superpowers, release v7.0.2 (commit 22f0b463e7a5e579904dd6211a520321035526f7)
 - Licence: MIT. `Copyright (c) 2025 Jesse Vincent`
-- Carried: the whole files `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `receiving-code-review` (SKILL.md); `final-review.md` lines 35-42 (the "Rulings I made" list); the `Ruling:` line format quoted in `plugins/agent-hub/rules/core.md` (credited through `quoted_in`; `sdd.md` is not in the v7.0.2 tree, so no copy of it exists). Sibling text files that the carried skills link to travel with them under the same markers (pinned: `writing-plans`, `condition-based-waiting`, `defense-in-depth`, `root-cause-tracing`, `writing-good-tests`).
+- Carried: the whole files `test-driven-development` and `verification-before-completion` (SKILL.md); `final-review.md` lines 35-42 (the "Rulings I made" list); the `Ruling:` line format quoted in `plugins/agent-hub/rules/core.md` (credited through `quoted_in`; `sdd.md` is not in the v7.0.2 tree, so no copy of it exists); the rules of `writing-good-tests` (reworded in `plugins/agent-hub/skills/implementation-tdd/references/testing.md`, no copy kept).
 - Pinned reference copies, not yet carried as blocks: `fix-loop.md`, `implementer-prompt.md`, `task-reviewer-prompt.md`, `code-reviewer.md`.
 
 ### mattpocock/skills
 
 - Repository: https://github.com/mattpocock/skills, all copies pinned at commit 5863806dd4e15c63174bee4e7515a4256792ecfa (release v1.3.2 is commit d1478fcb; the carried paths are byte-identical at both)
 - Licence: MIT. `Copyright (c) 2026 Matt Pocock`
-- Carried: `writing-for-agents` and `codebase-design` (SKILL.md, whole files, with their linked siblings); the process texts grilling, to-questionnaire, domain-modeling with GLOSSARY-FORMAT, prototype with its two siblings, improve-codebase-architecture, teach with its four format files, research, retro, handoff and wait-what (copies held).
+- Carried: retro, handoff and wait-what (copies held).
 
 ### cloudflare/security-audit-skill
 

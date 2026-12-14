@@ -4,16 +4,15 @@
 
 ---
 
-Order at each task's close: freeze the snapshot, report the task done, then commit when alone in the wave (a commit first leaves `base` equal to `tip`: an empty review diff). Simplify runs once per run (§ Simplify).
+Order at each task's close: freeze the snapshot, report the task done; implement never commits (a commit would leave `base` equal to `tip`: an empty review diff). Simplify runs once per run (§ Simplify).
 
 ## Simplify (once per run)
 
-Implement runs the bundled `simplify` skill through the Skill tool once per run, limited to what it changed.
+Implement makes one simplify pass (reuse, simplification, efficiency) per run, limited to what it changed.
 - **Small job (L2):** before reporting done, on the run's diff only.
 - **Planned job (L3):** one implement pass (`mode=simplify`) after the last wave, over the whole run's change.
 - Only inside `files_allowed[]`; re-run the tests after. Not run on a hotfix or a diff with no code file.
 - The gate (`refs/roles/implement/sources.md § Running the checks`) runs after simplify, so its lines describe the code after it; a run that skips simplify still runs the gate.
-- A subagent that cannot invoke the skill skips it and reports `simplify: skipped, <reason>` in `## Risks`.
 
 ## Shortcuts
 
@@ -36,7 +35,7 @@ Co-Authored-By: <the session's model attribution line>
 
 - `type` ∈ `feat, fix, refactor, hotfix, chore, docs, test, perf, ci, build`; scope is the module; imperative present tense.
 - The subject states intent and stands alone ("fix mail Reply-To header", never "Fix bug", "Phase 1", "Update code"); the task is named by the `Refs:` line, never in the subject. The body says why, admits what is weak, carries no `TODO`, and any confirmed bug hypothesis.
-- **One local commit per task**, made by implement when it is alone in its wave, otherwise by main thread from the returned files (`refs/gates.md § Gate procedures`), after its close steps pass, preceded by the task's acceptance commit when it has one (`refs/roles/implement/sources.md § Acceptance tests`); nothing is pushed. A fix or conflict-resolution commit after merge review is its own small commit.
+- **One local commit per task**, made by devops from implement's returned files (`refs/gates.md § Gate procedures`), after its close steps pass, preceded by the task's acceptance commit when it has one (`refs/roles/implement/sources.md § Acceptance tests`); nothing is pushed. A fix or conflict-resolution commit after merge review is its own small commit.
 
 ## Branch
 
@@ -46,10 +45,10 @@ Co-Authored-By: <the session's model attribution line>
 
 ## Write the result
 
-- **Report done, never tick.** Report a task done only when its `Done when:` is met by a command whose real exit code you read; otherwise say why in `## Risks`. Main thread ticks `tasks.md` after its own gate run; implement edits no plan file. `plan.vi.md`, `design.md` and the spec deltas stay brainstorm's; only the closeout's drawing step rewrites `diagrams/`.
+- **Report done, never tick.** Report a task done only when its `Done when:` is met by a command whose real exit code you read; otherwise say why in `## Risks`. Devops ticks `tasks.md`; implement edits no plan file. `plan.vi.md`, `design.md` and the spec deltas stay brainstorm's; only the closeout's drawing step rewrites `diagrams/`.
 - **Handoff** carries the result: files changed with a note each, commands run with exit codes and counts (red and green phases for a TDD task), deviations, the shortcut list, and per meaningful change what, where (`file:line`), before, after, the mechanism, what the user sees or what else is touched, and the cost paid (never empty).
 - A bug fix or hotfix with no change folder: write the adhoc record from `templates/adhoc/adhoc-record-template.md` (path: `refs/artifact-layout.md` § Where writing is allowed); that one record is exempt from `binding_scope`.
-- **Closure invariant.** Return `completed` only when every task's work is done and reported, or carries its reason, and the handoff states the commit (when implement committed).
+- **Closure invariant.** Return `completed` only when every task's work is done and reported, or carries its reason, and the handoff lists the returned files.
 
 ## Closeout (closeout task only)
 
@@ -57,7 +56,7 @@ Closeout timing, owner and inline case: `refs/closeout.md` (top, and § End of a
 
 1. **Reindex.** `refs/closeout.md` step 1, inside each sub-repo this run changed, never once at `{workspace_root}`.
 2. **Diff is the planned diff.** Compare `detect_changes` with the union of the `Files:` of the tasks. A path no task named goes into `closeout.diff_matches_plan: false` with the path listed, never silently accepted. A diff touching a rule file also records `closeout.ruleset_gate` (`refs/closeout.md`). Then the rest of `refs/closeout.md` step 2, in its order: `agent-hub secret-scan {plan_dir}/`, in L3 `agent-hub check plan <change-dir> --stamped`, and last the review packet.
-3. **Tasks are reported.** Each finished task is listed in the handoff with its commit when implement made it; main thread ticks. A gap is reported.
+3. **Tasks are reported.** Each finished task is listed in the handoff with its files; devops commits and ticks. A gap is reported.
 4. **Spec** when `spec_required: true`: `refs/closeout.md` step 4; implement writes nothing under `openspec/`.
 5. **claude-mem, then cleanup.** `mcp__plugin_claude-mem_mcp-search__search` first; a near duplicate is not saved again, a changed fact is a new save beginning `supersedes #<old id>: <reason>`. At most three new entries, only a test-confirmed root cause, a reusable pattern with `file:line`, or a pitfall that cost a real error loop. `memory: []` with a reason is correct.
 
@@ -76,11 +75,11 @@ After its checks and before commit, a task freezes a snapshot its review reads w
 
 ## One spawn, one wave
 
-One spawn runs every implement task of a wave, in order; each task is frozen and reported done before the next starts (committed too when it is alone in its wave). `binding_scope` is one object for the spawn; each task edits only its own `Files:`.
+One spawn runs every implement task of a wave, in order; each task is frozen and reported done before the next starts. `binding_scope` is one object for the spawn; each task edits only its own `Files:`.
 
 - A task whose intake fails, or that needs a file outside its `Files:`, stops the spawn there with `needs_revision` and `done_task_ids[]`.
 - An approved plan runs straight through, never asking "continue?" between tasks.
 
 ## Close sequence
 
-The order of Workflow step 8: self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, commit (§ Commit), write-back (§ Write the result). The run's last spawn before review and every fix-round spawn then run, after simplify and before the closeout, the acceptance freeze check and by-name run (`refs/closeout.md` step 2), then the project gate once: its exit 0 is done (`refs/roles/implement/sources.md § Running the checks`). Never push.
+The order of Workflow step 8: self-check (`refs/roles/implement/craft.md § The self-check before committing`), then simplify, shortcut marker, freeze, write-back (§ Write the result). The run's last spawn before review and every fix-round spawn then run, after simplify and before the closeout, the acceptance freeze check and by-name run (`refs/closeout.md` step 2), then the project gate once: its exit 0 is done (`refs/roles/implement/sources.md § Running the checks`). Never push.

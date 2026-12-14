@@ -11,7 +11,7 @@ after which the call goes through with a warning (a systemMessage for the user, 
             check, `agent-hub check`, `--version` and `--collect-only` calls do not open it. One that never ran (the
             shell's own `command not found` for the runner, a launch failure, exit 126/127 with no test summary) does
             not count; a red run does. A spawn that read `.cm-tmp/*/progress.yaml` (the Read tool, or `cat`, `head`,
-            `less`, `sed -n` of it: a resume from a ceiling stop) or invoked the `simplify` skill is exempt: it gets
+            `less`, `sed -n` of it: a resume from a ceiling stop) is exempt: it gets
             the text once as a note.
   commit    `git commit` whose message has no `Refs:` line (a message built by the shell is unread, not missing)
 AGENT_HUB_BLOCKS=0 or plugin option hook_blocks=off turns both into notes; AGENT_HUB_MOMENTS=0 or plugin
@@ -288,14 +288,14 @@ def reads_progress(command):
 
 
 def exempting(payload):
-    """True when this call marks the spawn as continuing or simplifying, which has no baseline run of its own: a Read of
-    `.cm-tmp/<task>/progress.yaml`, by the tool or by `cat` (resume from a ceiling stop, `refs/turn-budget.md`), or the `simplify` skill."""
+    """True when this call marks the spawn as continuing, which has no baseline run of its own: a Read of
+    `.cm-tmp/<task>/progress.yaml`, by the tool or by `cat` (resume from a ceiling stop, `refs/turn-budget.md`)."""
     tool, tool_input = payload.get("tool_name"), payload.get("tool_input") or {}
     if tool == "Read":
         return bool(PROGRESS.search(str(tool_input.get("file_path") or "")))
     if tool == "Bash":
         return reads_progress(str(tool_input.get("command") or ""))
-    return tool == "Skill" and bool(re.fullmatch(r"(?:[\w.-]+:)?simplify", str(tool_input.get("skill") or "")))
+    return False
 
 
 def refusal(payload, role, facts, limit):

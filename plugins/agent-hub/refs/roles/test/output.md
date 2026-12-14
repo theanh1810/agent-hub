@@ -18,6 +18,9 @@ Keys of the run result a test spawn returns:
   "ac_coverage": [{ "scenario": "string", "test": "string", "covered": true }], "missing_test_cases": [{ "scenario": "string", "why_needed": "string" }],
   "exploratory_cases": [{ "id": "string", "oracle": "string", "status": "pass|fail|suspected", "severity": "major|minor|null" }],
   "fidelity_findings": [{ "screen": "string", "verdict": "extra|missing", "source_ref": "string" }],
+  "mode": "browser|mobile|characterization|script",
+  "tested": {"unit": {"run": 0, "passed": 0, "failed": 0, "not_run": 0}},   // required with GREEN: also integration, e2e_ui, device; UI change (mode browser|mobile or an e2e case) needs e2e_ui (mobile: device) run>0, passed>0, failed 0, run=passed+failed+not_run; `mode` required
+  "not_tested": [{ "what": "string", "why": "string" }],   // required with GREEN
   "needs_devops": "boolean", "progress_path": "string|null", "user_questions": [], "baselines_promoted": [],
   "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }], "cleanup_done": "boolean",
 }

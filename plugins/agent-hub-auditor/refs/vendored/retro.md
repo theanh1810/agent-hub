@@ -5,7 +5,6 @@
 <!-- owned:begin id=mp-retro-head -->
 ## What this ruleset overrides
 - Output is proposals in `docs/audits/{date}.md`, ordered by severity; the auditor never edits `CLAUDE.md`, an agent file or a skill, and "present these candidates to the user" means that file.
-- Step 1 (`writing-for-agents` skill) reads `refs/vendored/writing-for-agents.md` if present.
 - "Searching through session logs" is limited to the records the audit already reads (`docs/changes/`, `errors.yaml`, claude-mem); `CODING_STANDARDS.md` reads as the reviewer's rule files.
 - Install, fetch, update or clone steps: not followed.
 - Sub-agent or browser steps: not followed.

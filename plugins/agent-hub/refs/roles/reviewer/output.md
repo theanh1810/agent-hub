@@ -14,7 +14,8 @@ Keys of the verdict a reviewer returns (shape: `rules/core.md § Handoff contrac
   "findings": [
     { "severity": "…", "category": "…",
       "description": "string", "location": "file:line", "rule": "string", "recommendation": "string",
-      "confidence": "confirmed|strong|hypothesis", "repro": "string" }
+      "confidence": "confirmed|strong|hypothesis", "repro": "string",
+      "test_backed": true, "exit_code": 0, "log_path": "abs path" }
   ],
   "minor": ["file:line — what — fix"],   // 🟡 and out-of-diff lines; which lines and how many: `refs/roles/reviewer/finding-bar.md § Re-review and deferral`; `findings[]` holds 🔴 and 🟠
   "second_opinion_request": [{ "kind": "specialist|codex", "agent": "string", "sign": "string", "hunks": ["file:line"], "question": "string", "brief_path": "string" }],

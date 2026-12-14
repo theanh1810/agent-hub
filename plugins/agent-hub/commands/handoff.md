@@ -21,14 +21,13 @@ Write a handoff for the next session.
 <!-- owned:begin id=mp-handoff-head -->
 ## What this ruleset overrides
 - The note stays in the OS temp directory as above; the upstream sentence about the temporary directory is the same rule, and the steps above win on any difference.
-- "Skills" in the suggested-skills section means this plugin's skills and the vendored texts under `refs/vendored/`.
+- "Skills" in the suggested-skills section means this plugin's skills.
 - Install, fetch, update or clone steps: not followed.
 - Browser steps: not followed; a background delegation is step 5, run by main thread.
 - Files: only the note of step 1.
 - Searches: none; the note points to existing records.
 - Memory store: claude-mem.
 - Edits to `CLAUDE.md`, agents or skills: never made.
-- Skill tool calls: read the vendored file of that name instead.
 
 Upstream text (mattpocock/skills, MIT, id mp-handoff; Copyright (c) 2026 Matt Pocock):
 <!-- owned:end id=mp-handoff-head -->

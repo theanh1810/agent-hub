@@ -47,12 +47,12 @@ A resumed agent reads its checkpoint, skips `done`, starts at the first `remaini
 
 The plugin counts a spawn's tool calls and tells it at each stop below (`hooks/moment.py`); with `moment_hooks` off, the spawn counts them itself from its first one. The count is the trigger it can observe; context size it cannot, so the harness guards that (§ The context backstop). Every call re-reads the whole context, so the calls past the ceiling cost the most.
 
-- **Soft stop, 25 tool calls.** The agent finishes the unit it is in (implement: the task, to its commit; test: the case; reviewer: the round section; any other agent: the phase) and stops before starting the next one.
-- **Hard stop, 40 tool calls.** The agent stops where it is, makes no further edit and records in `tree` what it leaves (its `state`, and `red_tests[]` whenever a test is red).
+- **Soft stop, 40 tool calls** (implement, reviewer, devops; test and brainstorm 60; designer 25). The agent finishes the unit it is in (implement: the task, to its commit; test: the case; reviewer: the round section; any other agent: the phase) and stops before starting the next one.
+- **Hard stop, 60 tool calls** (implement, reviewer, devops; test and brainstorm 80; designer 40). The agent stops where it is, makes no further edit and records in `tree` what it leaves (its `state`, and `red_tests[]` whenever a test is red).
 
-Two steps because a task that needs about 30 calls would never finish under one flat stop at 25, and `done`, counted per task id, would never grow.
+Two steps because a task needing more calls than the soft stop would never finish, and `done`, counted per task id, would never grow.
 
-At either stop the agent rewrites its checkpoint with every key filled and returns `status: in_progress` with `progress_path`, `reason` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`). A ceiling stop runs no gate: the gate of `refs/roles/implement/sources.md § Running the checks` runs only in the spawn that empties `remaining`. After a ceiling stop main thread re-runs the task's gates itself before believing any red or green in the report.
+At either stop the agent rewrites its checkpoint with every key filled and returns `status: in_progress` with `progress_path`, `reason` and what is left (`remaining_task_ids[]`; test: `remaining_test_case_ids[]`). A ceiling stop runs no gate: the gate of `refs/roles/implement/sources.md § Running the checks` runs only in the spawn that empties `remaining`. After a ceiling stop a spawned `test` agent re-runs the task's gates before main thread believes any red or green in the report.
 
 Main thread continues a ceiling stop with one fresh spawn of the same agent carrying `resume: true` and the checkpoint path, since a SendMessage resume would carry the spent context along. A ceiling stop whose segment grew `done` stays outside the resume count of § Main thread on a cap; a hard stop that left `done` unchanged counts as one resume there, which bounds the hard-stop segments one task can take. A segment that ends with `done` not grown and `next_step` unchanged is stuck all the same. `maxTurns` stays above the ceiling as a backstop only, because a capped spawn hands back no report.
 

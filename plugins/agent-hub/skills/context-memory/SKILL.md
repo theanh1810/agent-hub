@@ -55,7 +55,7 @@ Monorepo: a sub-project's `.claude/MEMORY.md` and the workspace file both load, 
 
 ### Save trigger
 
-Copy the skeleton from `${CLAUDE_PLUGIN_ROOT}/templates/memory/PROJECT-MEM-template.md`. Every run with a durable outcome updates the file it read at closeout, into the matching section:
+Copy the skeleton from `${CLAUDE_PLUGIN_ROOT}/templates/memory/PROJECT-MEM-template.md`. Brainstorm, the only role that reads the file (`rules/core.md` G13), updates it at closeout; other roles report a durable outcome in their return. Sections:
 
 | Outcome | Section | Write mode |
 |---|---|---|
@@ -77,7 +77,7 @@ Decision notes are a ledger: every claim carries a date, a claim about code carr
 ## Glossary
 
 Keep project terms in one shared glossary (one per context) that test names and UI labels follow. A contradicting term is raised at once; an ambiguous one gets a proposed canonical name; a claim about code behaviour is checked against the code; a settled term is written immediately; no implementation detail.
-The method is `refs/vendored/domain-modeling.md`; the file is the project glossary of `refs/artifact-layout.md` (`openspec/glossary.md`, else `docs/glossary.md`), format `refs/vendored/glossary-format.md`.
+The file is the project glossary of `refs/artifact-layout.md` (`openspec/glossary.md`, else `docs/glossary.md`).
 > "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
 
 ## Rejected requests

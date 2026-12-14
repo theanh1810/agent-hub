@@ -33,7 +33,7 @@ Working signals: no unrequested change in the diff, nothing rewritten for overco
 
 # Code Standards (HARD — implement)
 
-Before writing ≥10 new lines, cite `Pattern reference: <file:line>` from a neighbouring file; naming, structure, error types and logging match those neighbours. Split a function by **job**, not by line count: 40 lines (ceiling 80) and cyclomatic 12 are warning flags, not cut-offs. A file the agent created that nears ~400 lines is split, saying which concern moved. A new dependency is a STOP and a user approval gate.
+Before writing ≥10 new lines, cite `Pattern reference: <file:line>` from a neighbouring file; naming, structure, error types and logging match those neighbours. Split a function by **job**, not by line count: 40 lines (ceiling 80) and cyclomatic 12 are warning flags, not cut-offs. A file the agent created that nears ~400 lines is split, saying which concern moved. A registry library is installed and reported in `new_dependency`; an environment change asks (`environment_change_approval`).
 
 The priority ladder, naming and shape rules: `refs/roles/implement/craft.md` § Priorities, § Craft; the forbidden list: `agents/implement.md` § Forbidden. Enforcement: `agents/reviewer.md`.
 

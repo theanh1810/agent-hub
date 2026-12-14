@@ -1,6 +1,6 @@
 # Agent brief — template
 
-A brief stands alone: the agent sees no conversation. Also the shape of a Lark task description (`skills/lark-task/SKILL.md`), inside its four fixed headings.
+A brief stands alone: the agent sees no conversation. Also the shape of a Lark task description (`skills/lark-task/SKILL.md`), inside its four fixed headings. For a task in a repo outside this one, the brief tells the agent to Read that repo's root `CLAUDE.md` first (a Bash-only spawn does not auto-load it).
 
 ```
 ## Expected behaviour
@@ -20,7 +20,7 @@ A brief stands alone: the agent sees no conversation. Also the shape of a Lark t
 
 ## Commit
 <single-agent wave: "commit per refs/roles/implement/close-task.md § Commit".
-multi-agent wave: "commit: no — main thread commits"; return the file list.>
+multi-agent wave: "commit: no — devops commits"; return the file list.>
 
 ## Tool tips
 <main thread fills; empty is a defect (write "none known" if so).

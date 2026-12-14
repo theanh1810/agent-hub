@@ -28,15 +28,15 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | ui-ux-pro-max | designer, tier 3 | plugin skill `agent-hub-ui:ui-ux-pro-max` (optional plugin `agent-hub-ui`) | after the Figma file and frontend-design; absent: `skipped: plugin agent-hub-ui not installed` |
 | frontend-design | designer, tier 2 | plugin skill | after the Figma file |
 | bundled `run` | test | Skill tool | only when the project has no launch skill; stop processes at the end |
-| bundled `simplify` | implement lane pass | Skill tool | the run's diff only, inside `files_allowed[]`; tests re-run after; not in the fast lane or a hotfix |
+| simplify pass | implement lane pass | none (implement reads its own diff) | the run's diff only, inside `files_allowed[]`; tests re-run after; not in the fast lane or a hotfix |
 | read-only database CLI (`psql`, `mysql`, `mongosh`, `redis-cli`, `sqlite3`) | test, devops | CLIs present | read-only database user; read statements only; production on the user's yes |
 | `db_ro` MCP, `boost` MCP | test (`db_ro`), implement (`boost`) | project `.mcp.json`, on the user's yes per project | read-only user; `boost` only where `vendor/laravel/boost` exists |
 | semgrep CLI | implement (gate step `paths`), reviewer | CLI | `--metrics off`; agent-hub's own rules only (`templates/gate/semgrep/`), registry rules not used |
 | skill-creator | agent-hub repo config work | plugin, project scope | development tool; no role is told to load it |
 | pyright-lsp | implement, reviewer in the agent-hub repo | LSP plugin, project scope | none |
 | OpenSpec CLI 2.0.0 | brainstorm (writes, validates); main (checks) | CLI, Node 22.12 or newer | `OPENSPEC_TELEMETRY=0` on every call; `init --tools none` |
-| diagram-design | designer, implement, test, devops draw; brainstorm describes only | plugin `agent-hub-diagrams`, Skill tool `agent-hub-diagrams:diagram-design`; absent plugin: `skipped` | `refs/diagram.md` |
-| archify | designer, implement, test, devops draw; brainstorm describes only | plugin `agent-hub-diagrams`, Skill tool `agent-hub-diagrams:archify`; absent plugin: `skipped` | `refs/architecture-export.md`; on the user's request only; `ARCHIFY_UPDATE_CHECK_DISABLED=1` |
+| diagram-design | designer, implement, test, devops draw; brainstorm describes only | plugin `agent-hub-diagrams`, Skill tool `agent-hub-diagrams:diagram-design` (implement, devops: Read its `skills/diagram-design/SKILL.md` by path); absent plugin: `skipped` | `refs/diagram.md` |
+| archify | designer, implement, test, devops draw; brainstorm describes only | plugin `agent-hub-diagrams`, Skill tool `agent-hub-diagrams:archify` (implement, devops: Read its `skills/archify/SKILL.md` by path); absent plugin: `skipped` | `refs/architecture-export.md`; on the user's request only; `ARCHIFY_UPDATE_CHECK_DISABLED=1` |
 | Obsidian skills | the user's own sessions | user scope, outside agent-hub | no role uses them |
 | bundled `code-review`, `security-review` | none | Skill tool | not used by the flow |
 

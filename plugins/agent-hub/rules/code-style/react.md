@@ -30,7 +30,7 @@ Mechanics only. Comments: `_discipline.md` §5. Naming, function shape, structur
 
 - Server data belongs to what the repo uses (react-query, SWR, a context); never introduce a second mechanism beside it.
 - Context is for what is genuinely global (auth, theme, a realtime connection); frequently-changing values in context re-render every consumer.
-- A new state library is a new dependency and needs the approval gate (`refs/code-standards.md § Code Standards`).
+- A new state library is a registry dependency: install it and report it in `new_dependency`.
 
 ## Async in components
 

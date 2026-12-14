@@ -77,7 +77,7 @@ The tool of each layer is fixed; a repo's existing runner does not override it.
 | `security` | OWASP ZAP baseline scan plus custom cases in the unit or integration runner; same for every language |
 | `script` | no tool: read-only SQL, a metric, a log line or a command |
 
-**Install first.** When the repo lacks the tool of a layer some task needs, brainstorm puts a task `install test toolset` in the plan's first wave; the plan gate approves that dependency, so implement does not ask again. Missing at test time: `missing_test_cases[]`.
+**Install first.** When the repo lacks the tool of a layer some task needs, brainstorm puts a task `install test toolset` in the plan's first wave; implement installs it from the registry and reports it in `new_dependency`. Missing at test time: `missing_test_cases[]`.
 
 **Docker.** The shared Postgres (`agent-hub-local-services: refs/local-postgres.md`) and ZAP need Docker. Absent, the layers needing it are `not_run`, which blocks GREEN (`refs/roles/test/two-pass.md` § Not run).
 
@@ -164,4 +164,3 @@ A task whose `Files:` reach a screen gets its states and themes from the design 
 
 A case proving a `business_rules[]` entry of brainstorm's design carries `rule_ref: RULE-n` and `polarity: valid|violating`; `kind` stays in § Kinds. For each rule, in each task its `task_ids` names, write ≥1 `valid` and ≥1 `violating` case, and on a task that changes a route or handler the API-direct violating case. Pair, trigger and worked example: `refs/business-rule-testing.md § The case pair` and `§ API-direct trigger`; not copied here.
 
-Test pyramid, size model and anti-patterns for designing cases inside the layer `Test:` fixed: `refs/vendored/test-design.md`.

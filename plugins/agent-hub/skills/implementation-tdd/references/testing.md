@@ -48,9 +48,9 @@ Mock only at the system boundary (external API, time, randomness, slow things, s
 ## Mutation, warning signs, side channels
 
 - Mental mutation: before finishing a test file, imagine one realistic change to the production code (wrong constant or argument, wrong branch, missing state change or side effect, empty or default return, missing validation for zero, empty, unauthorized or malformed input) and name the test that goes red. A mutation nothing catches means the behaviour is unprotected or the test is tautological. The real mutation run is `test`'s (`refs/roles/test/read-only.md`); implement only reasons about it.
-- State, not interactions: assert what the function returned or left behind (tasks sorted newest first), not that it called `db.query` with `ORDER BY created_at DESC`; asserting call counts or order is allowed only where they are the contract (obra writing-good-tests.md:20-80, addy test-driven-development SKILL.md:144-300).
+- State, not interactions: assert what the function returned or left behind (tasks sorted newest first), not that it called `db.query` with `ORDER BY created_at DESC`; asserting call counts or order is allowed only where they are the contract (obra writing-good-tests, addy test-driven-development SKILL.md:144-300).
 - Side channel: a test that proves a write by reading the table directly bypasses the interface a user takes; verify through the interface (`createUser`, then `getUser`), as the caller would (matt tdd tests.md:1-77).
-- Warning signs, any one means rewrite the test (writing-good-tests.md:157-198):
+- Warning signs, any one means rewrite the test (obra writing-good-tests):
   - setup and assertion share one object, so equality is guaranteed;
   - it can fail only through a crash or a missing selector;
   - it fails on every intentional change and never on accidental breakage;
