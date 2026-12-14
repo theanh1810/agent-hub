@@ -627,7 +627,7 @@ def single_statement_invariants():
     ONCE = {'viewport enum': '320 · 768 · 1024 · 1366 · 1440',
             'memory discovery walk': 'Discovery order — the only statement of it',
             'comment categories': 'A decision other code depends on',
-            'header format': '[<agent> · model: <haiku|sonnet|opus>]'}
+            'header format': '[<agent> · model: <haiku|sonnet|opus|unknown>]'}
     HEAD = '## Hard rules (apply to all modes)'
     POINTER = r'context-compression/SKILL\.md[^\n]{0,40}§ Hard rules'
     CITERS = {'Context window': ('refs/context-policy.md', r'^# (?:\d+\. )?Context window')}

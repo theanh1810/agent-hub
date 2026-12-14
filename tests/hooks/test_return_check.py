@@ -82,8 +82,8 @@ class Shape(unittest.TestCase):
     def test_each_missing_part_is_named(self):
         good = report("implement", "sonnet", IMPLEMENT)
         cases = {
-            good.replace("[implement · model: sonnet]", "**[implement · model: sonnet]**"): "line 1 must be exactly `[implement · model: sonnet]`",
-            good.replace("model: sonnet", "model: opus"): "line 1 must be exactly `[implement · model: sonnet]`",
+            good.replace("[implement · model: sonnet]", "**[implement · model: sonnet]**"): "line 1 must be exactly `[implement · model: <haiku|sonnet|opus|unknown>]`",
+            good.replace("model: sonnet", "model: gemini"): "line 1 must be exactly `[implement · model: <haiku|sonnet|opus|unknown>]`",
             good.replace("## Risks\n- none\n", ""): "section `## Risks` is missing or out of order",
             good.replace("## Files", "## Validation").replace("## Validation\n`pytest", "## Files\n`pytest"): "section `## Changes / Plan` is missing or out of order",
             good.split("```json")[0]: "must end with one fenced ```json block",
@@ -96,10 +96,11 @@ class Shape(unittest.TestCase):
             found = self.check(text, "implement", str(self.cwd))
             self.assertTrue(any(want in line for line in found), (want, found))
 
-    def test_the_model_that_ran_wins_over_the_agent_file(self):
+    def test_the_model_that_ran_must_equal_the_header_word(self):
         opus = report("implement", "opus", IMPLEMENT)
         self.assertEqual(self.check(opus, "implement", str(self.cwd), model="opus"), [])
-        self.assertNotEqual(self.check(opus, "implement", str(self.cwd)), [])
+        self.assertNotEqual(self.check(opus, "implement", str(self.cwd), model="sonnet"), [])
+        self.assertEqual(self.check(opus, "implement", str(self.cwd)), [])
 
     def test_a_blocking_status_is_held_to_the_shape_only(self):
         self.assertEqual(self.check(report("reviewer", "opus", {"status": "needs_user_input"}), "reviewer", str(self.cwd)), [])
@@ -136,10 +137,9 @@ class Shape(unittest.TestCase):
         self.assertTrue(any("`handoff` lacks: files_touched_or_referenced" in line for line in self.check("[scout · model: haiku]\n" + json.dumps(bare), "scout", str(self.cwd))))
 
     def test_status_values_come_from_the_agent_file(self):
-        model, statuses = load_checker().agent_facts("devops")
-        self.assertEqual(model, "opus")
+        statuses = load_checker().agent_facts("devops")
         self.assertIn("needs_approval", statuses)
-        self.assertEqual(load_checker().agent_facts("nobody"), ("", []))
+        self.assertEqual(load_checker().agent_facts("nobody"), [])
 
     def elsewhere(self):
         """Two folders: `session` (the hook payload cwd, where a subagent's shell resets to) and `target` (the repo the work happened in)."""
@@ -340,7 +340,7 @@ class Hook(unittest.TestCase):
         for active in (False, True):
             res = self.stop("All done, see above.", active=active)
             self.assertEqual(res.returncode, 2)
-            self.assertIn("- line 1 must be exactly `[brainstorm · model: opus]`", res.stderr)
+            self.assertIn("- line 1 must be exactly `[brainstorm · model: <haiku|sonnet|opus|unknown>]`", res.stderr)
             self.assertIn("- section `## Understanding` is missing", res.stderr)
             self.assertEqual(res.stdout, "")
         third = self.stop("All done, see above.", active=True)

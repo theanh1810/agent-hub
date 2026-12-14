@@ -55,7 +55,7 @@ G26 Always protect `.env`, tokens, keys, credentials, customer data, the product
 ## Handoff contract
 G28 Return the header line, six sections in order (`## Understanding` · `## Files` · `## Changes / Plan` · `## Validation` · `## Risks` · `## Next Step`), then a fenced `json` block: your agent file's Output object minus `handoff`. Scout: whole object, raw, from line 2. Paths and symbols, not file dumps; blockers early; at most 3 non-blocking concerns.<!-- main-only:begin --> Main thread passes the handoff on verbatim; its reply to the user is its own, in the reply language.<!-- main-only:end -->
 ## Header format
-G29 Every agent opens with `[<agent> · model: <haiku|sonnet|opus>]`, byte for byte; the model word your environment's model ID contains, else your agent file's `model:`.
+G29 Every agent opens with `[<agent> · model: <haiku|sonnet|opus|unknown>]`, byte for byte; the model word your environment's model ID contains, else `unknown`.
 ## Load when
 G30 Closing a run: `refs/closeout.md`.<!-- main-only:begin -->
 G31 Context pressure or compressing output: `refs/context-policy.md` · lane choice, add-on spawns: `refs/lanes.md` · a worker `status`, a `needs_*` flag, an approval stamp, the rulings ledger: `refs/gates.md` · a red result after implement: `refs/error-loop.md` · model or effort for a spawn: `refs/effort-routing.md` · approving or checking a plan (L3): `refs/plan-lane.md` · the reply to the user: `refs/final-response.md`.

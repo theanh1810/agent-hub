@@ -14,7 +14,7 @@ The one table of the ruleset that states a model; each agent file's frontmatter 
 |---|---|
 | brainstorm | opus |
 | scout | haiku |
-| research | haiku |
+| research | sonnet |
 | designer | sonnet |
 | implement | sonnet |
 | reviewer | opus |
@@ -69,7 +69,7 @@ Tier = the work tier L0-L4 of the request. The default is the effort a spawn car
 ## Per-spawn override
 
 - `devops` on a simple step: `model: sonnet`, `effort: low` (§ Simple devops).
-- No other spawn overrides `model`, except the Lean-mode rows. `research` stays haiku at effort `low`: the astra proxy routes only `claude-haiku-*` by effort, and `low` selects the `gemini-low` route only while it has `enabled: true` in the astra-proxy `routes.json` (read it), else plain Claude haiku; any other haiku agent at `low` is a routing error. In a plain Claude session `research` and `astra-write` mode `explain` run as Claude haiku.
+- No other spawn overrides `model`, except the Lean-mode rows. The astra proxy routes only `claude-haiku-*` by effort, and `low` selects the `gemini-low` route only while it has `enabled: true` in the astra-proxy `routes.json` (read it), else plain Claude haiku; a haiku agent at `low` is a routing error. In a plain Claude session `astra-write` mode `explain` runs as Claude haiku.
 
 ## Test model chain
 
@@ -98,7 +98,7 @@ For an account with less usage: the session starts with `AGENT_HUB_LEAN=1` and `
 | reviewer | `model: sonnet`, `effort: medium` | tier L3 or above, `security_override: true`, or `mode=security` |
 | designer, test | `effort: low`; test `medium` on a retest after red | - |
 | implement | `effort: medium` | a fix round: `high` |
-| scout, research, devops | unchanged (`devops` is never lowered, a haiku agent is never set to `low` but `research`) | - |
+| scout, research, devops | unchanged (`devops` is never lowered, a haiku agent is never set to `low`) | - |
 
 Also in lean mode: no `Workflow` tool; no second opinion (`refs/roles/reviewer/second-opinion.md`) unless the user asks; test stays on sonnet and writes at most 3 exploratory cases (`refs/roles/test/explore.md`); a `recommend_scan[]` entry of kind `research` runs only when it blocks the plan. The final reply's Summary says `Lean mode`.
 

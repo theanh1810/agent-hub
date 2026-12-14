@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""return-check.py <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]: check a saved agent return against its shape (agent-hub return-check).
+"""return-check.py <file> [--agent <role>] [--cwd <dir>] [--model <word>] [--tasks <tasks.md> --task <id>]: check a saved agent return against its shape (agent-hub return-check).
 
 The shape is `rules/core.md § Handoff contract`: line 1 the header, six `##` sections in order, then one fenced
 `json` block holding the agent's Output object; scout returns the header and the raw object. The status values
-and the model word are read from `agents/<role>.md`, so that file stays the one statement of both.
+are read from `agents/<role>.md`. The header model word is a closed vocabulary (haiku|sonnet|opus|unknown); `--model` or the hook's transcript model must equal it (`unknown` is always accepted).
 hooks/return_check.py runs the same problems() on every agent-hub subagent's last message, with the model that
 ran (read from the spawn's transcript).
 
@@ -40,16 +40,15 @@ def plugin_root():
 
 
 def agent_facts(role, root=None):
-    """(model word, [status values]) from agents/<role>.md; ('', []) when the file or the line is missing."""
+    """[status values] from agents/<role>.md; [] when the file or the line is missing."""
     try:
         with open(os.path.join(root or plugin_root(), "agents", role + ".md"), encoding="utf-8") as handle:
             text = handle.read()
     except OSError:
-        return "", []
-    model = re.search(r"(?m)^model:\s*(\w+)", text)
+        return []
     output = text[text.find("\n# Output"):] if "\n# Output" in text else text
     status = re.search(r'"status":\s*"([a-z_|]+)"', output)
-    return (model.group(1) if model else ""), (status.group(1).split("|") if status else [])
+    return status.group(1).split("|") if status else []
 
 
 def transcript_facts(path):
@@ -101,8 +100,11 @@ PROXIED_ROLES = ("test",)   # the role that can run on an astra route
 
 
 def header_problems(line, role, model):
+    model = (model or "").strip().lower()
+    if model == "unknown":
+        model = ""
     found = HEADER.fullmatch(line.strip())
-    want = "[%s · model: %s]" % (role, model or "<haiku|sonnet|opus>")
+    want = "[%s · model: %s]" % (role, model or "<haiku|sonnet|opus|unknown>")
     if not found or found.group(1) != role:
         return ["line 1 must be exactly `%s`" % want]
     word = found.group(2)
@@ -110,7 +112,7 @@ def header_problems(line, role, model):
         return []
     if role == "test" and word == "haiku":   # a haiku spawn of test (`refs/effort-routing.md § Test model chain`): G29 gives the actual model word
         return []
-    if word not in ("haiku", "sonnet", "opus") or (model and word != model):
+    if word not in ("haiku", "sonnet", "opus", "unknown") or (model and word not in (model, "unknown")):
         return ["line 1 must be exactly `%s`" % want]
     return []
 
@@ -282,9 +284,9 @@ def role_problems(role, obj, cwd, na=()):
 
 def problems(text, role, cwd=None, model=None, root=None, na=()):
     """Every way `text` departs from the return shape of `role`; [] when it conforms."""
-    file_model, statuses = agent_facts(role, root)
+    statuses = agent_facts(role, root)
     lines = text.strip("\n").split("\n")
-    out = header_problems(lines[0] if lines else "", role, model or file_model)
+    out = header_problems(lines[0] if lines else "", role, model)
     body = "\n".join(lines[1:])
     if role == "scout":
         try:
@@ -332,7 +334,7 @@ def run(argv):
     args, role, cwd, flags = [], None, None, {}
     i = 0
     while i < len(argv):
-        if argv[i] in ("--tasks", "--task") and i + 1 < len(argv):
+        if argv[i] in ("--tasks", "--task", "--model") and i + 1 < len(argv):
             flags[argv[i]] = argv[i + 1]
             i += 2
             continue
@@ -343,7 +345,7 @@ def run(argv):
         args.append(argv[i])
         i += 1
     if len(args) != 1 or args[0] in ("-h", "--help"):
-        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>] [--tasks <tasks.md> --task <id>]", file=sys.stdout if args else sys.stderr)
+        print("usage: agent-hub return-check <file> [--agent <role>] [--cwd <dir>] [--model <word>] [--tasks <tasks.md> --task <id>]", file=sys.stdout if args else sys.stderr)
         return 0 if args else 2
     try:
         with open(args[0], encoding="utf-8") as handle:
@@ -358,7 +360,7 @@ def run(argv):
         print("agent-hub return-check: no agent named on line 1; pass --agent <%s>" % " | ".join(ROLES), file=sys.stderr)
         return 2
     na = na_kinds(flags["--tasks"], flags["--task"]) if "--tasks" in flags and "--task" in flags else []
-    found = problems(text, role, cwd or os.getcwd(), na=na)
+    found = problems(text, role, cwd or os.getcwd(), flags.get("--model"), na=na)
     for line in found:
         print("- " + line)
     if na:

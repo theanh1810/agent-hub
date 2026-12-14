@@ -1233,3 +1233,6 @@ tools/replay_main_guard.py	NEW	batchB-2026-12-13	OFF
 tests/scripts/test_return_check_background.py	NEW	agent-hub-cleanup-2026-11-29	CLN
 plugins/agent-hub/hooks/correction_nudge.py	NEW	batchB-2026-12-13	OFF
 tests/hooks/test_correction_nudge.py	NEW	batchB-2026-12-13	OFF
+plugins/agent-hub-auditor/scripts/run_cost.py	NEW	batchC-2026-12-14	OFF
+plugins/agent-hub-auditor/commands/retro.md	NEW	batchC-2026-12-14	OFF
+tests/auditor/test_run_cost.py	NEW	batchC-2026-12-14	OFF

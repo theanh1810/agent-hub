@@ -4,7 +4,7 @@
 
 ---
 
-Line 1 is the header `[research · model: haiku]`, then the six sections of `rules/core.md § Handoff contract`, then one fenced `json` block holding:
+Line 1 is the header `[research · model: <word>]`, then the six sections of `rules/core.md § Handoff contract`, then one fenced `json` block holding:
 
 ```jsonc
 { "status": "completed|needs_revision|failed",

@@ -95,7 +95,7 @@ class RealCore(unittest.TestCase):
         self.assertEqual(len(re.findall(r"(?m)^# ", core)), 1)
         self.assertIn("| Lane | When | Spawn order | Stops at |", core)
         self.assertNotIn("| Agent | Model |", core)
-        self.assertEqual(core.count("[<agent> \u00b7 model: <haiku|sonnet|opus>]"), 1)
+        self.assertEqual(core.count("[<agent> \u00b7 model: <haiku|sonnet|opus|unknown>]"), 1)
         self.assertEqual(len(re.findall(r"(?m)^<!-- main-only:begin -->$", core)) + len(re.findall(r"(?m)^<!-- main-only:end -->$", core)), 2 * len(re.findall(r"(?m)^<!-- main-only:begin -->$", core)))
 
     def test_four_principles_first_section_of_both_views(self):

@@ -1,5 +1,7 @@
 """Header model word of scripts/return-check.py: the Claude words always, route words only on a proxied session."""
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -52,6 +54,29 @@ class HeaderWord(unittest.TestCase):
     def test_unknown_word_or_wrong_role_fails_even_proxied(self):
         self.assertTrue(problems("[test · model: llama]", proxied=True))
         self.assertTrue(problems("[scout · model: gemini]", proxied=True))
+
+
+class ClosedVocabularyAndModel(unittest.TestCase):
+    def test_unknown_word_passes_for_any_role(self):
+        for model in (None, "sonnet"):
+            self.assertEqual(RC.header_problems("[implement · model: unknown]", "implement", model), [])
+
+    def test_word_outside_the_four_fails_with_no_known_model(self):
+        self.assertTrue(RC.header_problems("[implement · model: gemini]", "implement", None))
+
+    def test_frontmatter_model_is_not_expected_without_a_real_model(self):
+        # agents/research.md pins sonnet, but a header the environment made haiku must pass when no real model is passed
+        self.assertFalse([p for p in RC.problems("[research · model: haiku]\n", "research") if p.startswith("line 1")])
+
+    def test_model_flag_mismatch_is_a_problem(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "r.md"
+            path.write_text("[implement · model: opus]\n", encoding="utf-8")
+            for model, flagged in (("sonnet", True), ("opus", False)):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    RC.run([str(path), "--agent", "implement", "--model", model])
+                self.assertEqual("line 1 must be exactly" in out.getvalue(), flagged, out.getvalue())
 
 
 SIX = "## Understanding\nx\n## Files\nx\n## Changes / Plan\nx\n## Validation\nx\n## Risks\nx\n## Next Step\nx\n"
@@ -143,6 +168,18 @@ class GreenGate(unittest.TestCase):
         self.assertEqual(RC.green_problems(green(mode="mobile", tested=layers(device_run=1))), [])
         self.assertEqual(RC.green_problems(green(mode="characterization")), [])
         self.assertEqual(RC.green_problems(green(case_results=[{"id": "a", "layer": "unit", "result": "pass"}])), [])
+
+
+class ExpectedModelWord(unittest.TestCase):
+    def test_expected_word_is_trimmed_and_lowercased(self):
+        self.assertEqual(problems("[test · model: opus]", model="Opus"), [])
+        self.assertEqual(problems("[test · model: sonnet]", model=" sonnet"), [])
+
+    def test_unknown_expected_word_accepts_any_header_word(self):
+        self.assertEqual(problems("[test · model: sonnet]", model="unknown"), [])
+
+    def test_real_mismatch_still_fails(self):
+        self.assertEqual(len(problems("[test · model: sonnet]", model="opus")), 1)
 
 
 if __name__ == "__main__":
