@@ -42,7 +42,7 @@ def load_checker():
 BK = {k: {"pass": 1, "fail": 0, "skip": 0, "waived": 0} for k in "happy edge error fallback timeout retry security partial_failure concurrency migration".split()}
 
 
-GREEN_OK = {"tested": {k: {"run": 1, "passed": 1, "failed": 0, "not_run": 0} for k in ("unit", "integration", "e2e_ui", "device")}, "not_tested": [], "mode": "script"}
+GREEN_OK = {"tested": {k: {"run": 1, "passed": 1, "failed": 0, "not_run": 0} for k in ("unit", "integration", "e2e_ui", "device")}, "not_tested": [], "mode": "script", "test_integrity": {"cmd": "test-integrity.py", "exit": 0}}
 
 
 def write_transcript(path, brief, tools=(), model="claude-sonnet-4-6"):

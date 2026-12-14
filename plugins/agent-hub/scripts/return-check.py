@@ -226,6 +226,54 @@ def green_problems(obj):
     return out
 
 
+TEST_PATH = re.compile(r"(?:^|/)(?:tests?|__tests__|spec)/|(?:^|/)test_[^/]*$|_test\.\w+$|\.(?:test|spec)\.\w+$")
+
+
+def named_paths(value):
+    """Every string in a nested list or dict value: the paths of `files_touched_or_referenced` or `extra.acceptance.files`."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = list(value.values())
+    return [p for v in value for p in named_paths(v)] if isinstance(value, list) else []
+
+
+def integrity_problems(obj, role="implement"):
+    """`test_integrity` (test return, or implement's `closeout`) holds the `exit` of scripts/test-integrity.py: non-zero means a test was weakened.
+    It is required of a GREEN test return, and of an implement return that has acceptance files or touches a test path."""
+    closeout = obj.get("closeout") if isinstance(obj.get("closeout"), dict) else {}
+    extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
+    out = []
+    recorded = obj.get("test_integrity") if obj.get("test_integrity") is not None else closeout.get("test_integrity")
+    acceptance = extra.get("acceptance") if isinstance(extra.get("acceptance"), dict) else {}
+    tests = named_paths(acceptance.get("files")) + [p for p in named_paths(obj.get("files_touched_or_referenced")) if TEST_PATH.search(p)]
+    if recorded is None and ((role == "test" and obj.get("gate") == "GREEN") or (role == "implement" and tests)):
+        out.append("`test_integrity` is missing: run `scripts/test-integrity.py` (after `agent-hub freeze check <id> --restore`) and record its `exit` (0 needed for GREEN)")
+    for gate in (obj.get("test_integrity"), closeout.get("test_integrity")):
+        if gate is None:
+            continue
+        code = gate.get("exit") if isinstance(gate, dict) else None
+        if not isinstance(code, int) or isinstance(code, bool):
+            out.append("`test_integrity` must hold the integer `exit` of `scripts/test-integrity.py`")
+        elif code:
+            out.append("test-integrity exited %d: a test was deleted, skipped, weakened or changed; see its log" % code)
+    return out
+
+
+def finding_problems(findings, cwd):
+    """A finding with `test_backed: true` cites the integer `exit_code` of its run and an existing `log_path`."""
+    out = []
+    for f in findings if isinstance(findings, list) else []:
+        if not isinstance(f, dict) or f.get("test_backed") is not True:
+            continue
+        code, log = f.get("exit_code"), f.get("log_path")
+        if not isinstance(code, int) or isinstance(code, bool) or not isinstance(log, str) or not log:
+            out.append("a `test_backed` finding needs an integer `exit_code` and a `log_path`")
+        elif not (not os.path.isabs(log) and not cwd) and not os.path.isfile(log if os.path.isabs(log) else os.path.join(cwd, log)):
+            out.append("`log_path` %s does not exist" % log)
+    return out
+
+
 def role_problems(role, obj, cwd, na=()):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
@@ -239,9 +287,12 @@ def role_problems(role, obj, cwd, na=()):
         commands = (extra.get("test_results") or {}).get("commands") if isinstance(extra.get("test_results"), dict) else None
         if not commands or not all(isinstance(c, dict) and c.get("cmd") and isinstance(c.get("exit"), int) for c in commands):
             out.append("`extra.test_results.commands[]` must list each test command run after the last edit, with `cmd` and integer `exit`")
+    if role in ("implement", "test"):
+        out += integrity_problems(obj, role)
     if role == "reviewer":
         if obj.get("verdict") not in VERDICTS:
             out.append("`verdict` must be one of `pass`, `needs_changes`, `blocking`")
+        out += finding_problems(obj.get("findings"), cwd)
         named = obj.get("review_file")   # null when the brief made the review read-only
         path = review_path(named, cwd) if isinstance(named, str) else None
         if path:

@@ -1236,3 +1236,7 @@ tests/hooks/test_correction_nudge.py	NEW	batchB-2026-12-13	OFF
 plugins/agent-hub-auditor/scripts/run_cost.py	NEW	batchC-2026-12-14	OFF
 plugins/agent-hub-auditor/commands/retro.md	NEW	batchC-2026-12-14	OFF
 tests/auditor/test_run_cost.py	NEW	batchC-2026-12-14	OFF
+plugins/agent-hub/scripts/freeze.py	NEW	offload-9router	OFF
+plugins/agent-hub/scripts/test-integrity.py	NEW	offload-9router	OFF
+tests/scripts/test_return_check_reviewer.py	NEW	offload-9router	OFF
+tests/scripts/test_test_integrity.py	NEW	offload-9router	OFF

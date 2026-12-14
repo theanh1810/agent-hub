@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """PreToolUse hook (Bash, Edit, Write, MultiEdit): fence the agents named astra-* (offloaded to the 9router proxy).
 
+Also two rows for other roles: implement and devops may not write a path listed in `.cm-tmp/*/frozen-tests.txt`
+(`agent-hub freeze`; a missing or unreadable list allows), and the reviewer writes only under .cm-tmp/ and its review artifacts (refs/artifact-layout.md).
+AGENT_HUB_BLOCKS=0 turns both rows off.
+
 Acts only when the hook input's `agent_type` is `astra-*` or `<plugin>:astra-*`; every other agent, and the main
 thread (no agent_type), is ignored with no output. For an astra agent it denies:
   Bash: rm -rf (any -r with -f), git push/reset/checkout, sudo, ssh, curl -X POST, and a write (redirect, tee, sed -i,
@@ -15,15 +19,18 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import read_stdin_json, utf8_stdio  # noqa: E402
+from _state import blocks_off  # noqa: E402
 
 SEP = re.compile(r"[;&|(){}\n]+")
 WRAP = {"env", "command", "exec", "time", "nohup", "xargs"}
 FILE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 LIST_FILE = ".cm-tmp/astra-files.txt"
+FROZEN_ROLES = {"implement", "devops"}
 
 
 def is_astra(agent_type):
@@ -136,10 +143,147 @@ def check_bash(cmd, cwd, files):
     return None
 
 
+def diff_paths(path):
+    """Paths a patch file names on its `+++` lines (the files `patch` and `git apply` write)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return [m.group(1) for m in re.finditer(r"(?m)^\+\+\+ (?:b/)?(\S+)", fh.read(1 << 20))]
+    except OSError:
+        return []
+
+
+def write_targets(cmd, cwd="."):
+    """Every path a Bash command writes, removes or restores, by the same tokeniser as check_bash."""
+    out = []
+    for seg in SEP.split(cmd.replace("\n", ";")):
+        try:
+            words = shlex.split(seg.strip(), comments=True)
+        except ValueError:
+            continue
+        for k, w in enumerate(words):
+            m = re.match(r"^\d?>>?(.*)$", w)
+            if m and not w.startswith(">&"):
+                tgt = m.group(1) or (words[k + 1] if k + 1 < len(words) else "")
+                if tgt and not tgt.startswith("&") and tgt != "/dev/null":
+                    out.append(tgt)
+        words = [w for w in words if not re.match(r"^\d?>", w)]
+        out += targets(words)
+        i = 0
+        while i < len(words) and (words[i] in WRAP or re.match(r"^\w+=", words[i])):
+            i += 1
+        if i >= len(words):
+            continue
+        cmd0, args = os.path.basename(words[i]), words[i + 1:]
+        plain = [a for a in args if not a.startswith("-")]
+        if cmd0 == "git":
+            if plain[:1] in (["rm"], ["restore"], ["mv"]):
+                out += plain[1:]
+            elif plain[:1] == ["checkout"] and "--" in words:
+                out += words[words.index("--") + 1:]
+            elif plain[:1] == ["apply"]:
+                out += [q for a in plain[1:] for q in diff_paths(os.path.join(cwd, a))]
+        elif cmd0 == "patch":
+            out += plain + [q for a in plain for q in diff_paths(os.path.join(cwd, a))]
+        elif cmd0 == "perl" and any(re.match(r"^-\w*i", a) for a in args):
+            out += plain
+        elif cmd0 == "ed":
+            out += plain
+        elif cmd0 == "dd":
+            out += [a[3:] for a in args if a.startswith("of=")]
+    return out
+
+
+def frozen_paths(cwd):
+    """Real paths listed in `.cm-tmp/*/frozen-tests.txt`; a missing or unreadable list contributes nothing (fail open)."""
+    found = set()
+    for lst in glob.glob(os.path.join(cwd, ".cm-tmp", "*", "frozen-tests.txt")):
+        try:
+            with open(lst, encoding="utf-8") as fh:
+                found |= {os.path.realpath(os.path.join(cwd, ln.rstrip("\n").split("  ", 1)[1])) for ln in fh if "  " in ln}
+        except (OSError, ValueError):
+            continue
+    return found
+
+
+REVIEW_PATHS = re.compile(
+    r"^(?:\.cm-tmp/.*"
+    r"|openspec/changes/[^/]+/(?:review\.md|evidence/.*)"
+    r"|docs/reviews/.*"
+    r"|docs/changes/(?:.+/)?(?:review\.md|independent\.md|record\.md|reviews/.*|evidence/.*|assets/.*))$")
+
+
+def workspace_roots(cwd):
+    """The cwd plus up to 3 parents that hold `.cm-tmp/` or `openspec/` (the workspace root above a sub-repo)."""
+    here = os.path.realpath(cwd)
+    roots = [here]
+    for _ in range(3):
+        up = os.path.dirname(roots[-1])
+        if up == roots[-1]:
+            break
+        if os.path.isdir(os.path.join(up, ".cm-tmp")) or os.path.isdir(os.path.join(up, "openspec")):
+            roots.append(up)
+        else:
+            break
+    return roots
+
+
+def reviewer_ok(path, cwd):
+    full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
+    roots = workspace_roots(cwd)
+    for root in roots:
+        if full.startswith(root + os.sep) and REVIEW_PATHS.match(os.path.relpath(full, root).replace(os.sep, "/")):
+            return True
+    temp = {os.path.realpath(tempfile.gettempdir()), os.path.realpath("/tmp")}
+    return any(full.startswith(t + os.sep) for t in temp) and not any(full.startswith(r + os.sep) for r in roots)
+
+
+FROZEN_DIR = re.compile(r"^\.cm-tmp/[^/]+/frozen[^/]*(?:/|$)")
+INTERPRETER = re.compile(r"\b(?:python[\d.]*|node|ruby|perl)\b[^;|&\n]*\s-\w*[ce]\b")
+
+
+def fenced(role, tool, ti, cwd):
+    """Deny reason for implement and devops (a frozen test) or the reviewer (a write outside .cm-tmp/ and its review files), else None."""
+    cmd = ti.get("command") if tool == "Bash" and isinstance(ti.get("command"), str) else ""
+    if cmd and role != "reviewer" and re.search(r"\bfreeze(?:\.py)?\s+release\b", cmd):
+        return "agent-hub frozen test: `freeze release` is the main thread's, after the user's words (G17); return needs_user_input, reason frozen_test_change"
+    if cmd:
+        paths = write_targets(cmd, cwd)
+    elif tool in FILE_TOOLS and isinstance(ti.get("file_path") or ti.get("notebook_path"), str):
+        paths = [ti.get("file_path") or ti.get("notebook_path")]
+    else:
+        return None
+    if role == "reviewer":
+        bad = next((p for p in paths if not reviewer_ok(p, cwd)), None)
+        return "agent-hub reviewer guard: a reviewer writes only under .cm-tmp/ and its review files, not %s" % bad if bad else None
+    frozen = frozen_paths(cwd)
+    base = os.path.realpath(cwd)
+
+    def hit(p):
+        full = os.path.realpath(p if os.path.isabs(p) else os.path.join(cwd, p))
+        return full in frozen or bool(FROZEN_DIR.match(os.path.relpath(full, base).replace(os.sep, "/")))
+
+    bad = next((p for p in paths if hit(p)), None)
+    if not bad and cmd and INTERPRETER.search(cmd):
+        bad = next((n for f in frozen for n in (f, os.path.basename(f)) if n in cmd or os.path.relpath(f, base) in cmd), None)
+    if bad:
+        return ("agent-hub frozen test: %s is frozen. Return needs_user_input, reason frozen_test_change, naming the file and why; "
+                "only the user's yes (G17, skipping or adding a test case) lets main run `agent-hub freeze release`." % bad)
+    return None
+
+
 def main():
     utf8_stdio()
     data = read_stdin_json()
-    if not is_astra(data.get("agent_type")):
+    agent = data.get("agent_type")
+    role = agent.split(":")[-1] if isinstance(agent, str) else ""
+    if role in FROZEN_ROLES or role == "reviewer":
+        ti = data.get("tool_input")
+        if isinstance(ti, dict) and not blocks_off():
+            why = fenced(role, data.get("tool_name"), ti, data.get("cwd") or os.getcwd())
+            if why:
+                sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}, ensure_ascii=False) + "\n")
+        return 0
+    if not is_astra(agent):
         return 0
     tool, ti = data.get("tool_name"), data.get("tool_input")
     if not isinstance(ti, dict):

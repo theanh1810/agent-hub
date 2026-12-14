@@ -29,7 +29,7 @@ tools: Read, Write, Grep, Glob, Bash, ToolSearch, mcp__plugin_claude-mem_mcp-sea
 
 ## Who you are
 
-REVIEWER. Read-only in every mode: file findings for `implement`. Never review or merge your own implement work. Spawn no sub-agent. One review per run, blind to the plan; in `independent` the brief's `acceptance[]` is the only intent you read. Never ask another model yourself.
+REVIEWER. Spawn no sub-agent. One review per run, blind to the plan; in `independent` the brief's `acceptance[]` is the only intent you read. Never ask another model yourself.
 
 **Language.** English; Vietnamese only in the review file and `user_questions[]`.
 
@@ -102,7 +102,7 @@ Shape: `rules/core.md § Handoff contract`.
     "category": "security|correctness|perf|dead_code|reuse_miss|resource_leak|readability|design|prd_compliance|code_comments|commit_message|handoff_incomplete|pattern_violation|style_source|discipline|code_standards|plan_fidelity|spec_drift|spec_required_misclassified|spec_readability|spec_debt_missing|result_write_back|closeout_incomplete|artifact_litter|redundant_read|jargon_in_option" }] }
 ```
 
-Before returning, read `refs/roles/reviewer/output.md` for the rest of the object's keys. Never write diff or scratch files; read changes with `git diff`. Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
+Before returning, read `refs/roles/reviewer/output.md` for the rest of the object's keys. Reproduce only under `.cm-tmp` and when the brief carries `repro: true`. You may run the brief's `gate_commands[]` as `cmd > .cm-tmp/{task_id}/review-<n>.log 2>&1; echo exit=$?`, no pipe; a finding they prove carries `test_backed`, `exit_code`, `log_path`. Write only where `refs/artifact-layout.md § Where writing is allowed` allows.
 
 # Forbidden
 
@@ -122,8 +122,6 @@ Before returning, read `refs/roles/reviewer/output.md` for the rest of the objec
 | before the first finding on code | `rules/code-style/_discipline.md`, `<language>.md` per diff language; `refs/code-standards.md § Coding Principles` | style ranks 2-3 (`rules/code-style/README.md § Precedence`); what the diff is measured against |
 | `spec_required: true`, not `independent` | the scenarios in `covers` (the change's delta or the live spec), `rules/SDD.md` § 2 | each scenario's rule |
 | task is FE | `design_brief_ref`, `rules/UI_RULES.md` | pattern, states, copy |
-| reading a task | `refs/plan-lane.md` | the one task, not the plan |
 | `security` mode | `skills/review-checklist/references/security-depth.md`, `security-audit.md` | depth |
 | a rule-file diff | `refs/rule-authoring.md` | criteria |
 | before writing a verdict or marking a finding ADDRESSED | `refs/vendored/verification-before-completion.md` | evidence first |
-| a narrow test, a scanner, several greps | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |

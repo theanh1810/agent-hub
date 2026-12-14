@@ -1,0 +1,215 @@
+"""Tests for scripts/test-integrity.py and scripts/freeze.py: the test-integrity gate and the frozen-test list."""
+import hashlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "plugins" / "agent-hub" / "scripts"
+PY_OK = "def test_a():\n    assert 1 == 1\n\n\ndef test_b():\n    assert 2 == 2\n    assert 3 == 3\n"
+JS_OK = "describe('x', () => {\n  it('a', () => { expect(1).toBe(1); });\n  test('b', () => { expect(2).toBe(2); });\n});\n"
+
+
+def run(script, *args, cwd=None):
+    p = subprocess.run([sys.executable, str(SCRIPTS / script), *args], capture_output=True, text=True, cwd=cwd)
+    return p.returncode, p.stdout + p.stderr
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._d.name)
+        self.base, self.root = self.tmp / "base", self.tmp / "root"
+        self.base.mkdir()
+        self.root.mkdir()
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def put(self, rel, text, both=True, base_only=False):
+        for d in ((self.base,) if base_only else (self.base, self.root) if both else (self.root,)):
+            p = d / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+
+    def check(self, *extra):
+        return run("test-integrity.py", "--base-dir", str(self.base), "--root", str(self.root), *extra)
+
+
+class TestIntegrity(Base):
+    def test_clean_run_exits_zero(self):
+        self.put("tests/test_a.py", PY_OK)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_deleted_test_file_flagged(self):
+        self.put("tests/test_a.py", PY_OK, base_only=True)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("deleted: tests/test_a.py", out)
+
+    def test_test_count_drop_flagged(self):
+        self.put("tests/test_a.py", PY_OK, base_only=True)
+        self.put("tests/test_a.py", "def test_a():\n    assert 1 == 1\n    assert 2 == 2\n    assert 3 == 3\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("fewer tests: tests/test_a.py", out)
+
+    def test_assertion_count_drop_flagged(self):
+        self.put("tests/test_a.py", PY_OK, base_only=True)
+        self.put("tests/test_a.py", "def test_a():\n    assert 1 == 1\n\n\ndef test_b():\n    pass\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("fewer assertions: tests/test_a.py", out)
+
+    def test_skip_marker_added_flagged(self):
+        self.put("tests/test_a.py", PY_OK, base_only=True)
+        self.put("tests/test_a.py", "import pytest\n\n@pytest.mark.skip\n" + PY_OK, both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("new skip marker: tests/test_a.py", out)
+
+    def test_only_marker_flagged(self):
+        self.put("web/a.test.js", JS_OK, base_only=True)
+        self.put("web/a.test.js", JS_OK.replace("it('a'", "it.only('a'"), both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("new skip marker: web/a.test.js", out)
+
+    def test_js_counts_compare_it_and_expect(self):
+        self.put("web/a.test.js", JS_OK, base_only=True)
+        self.put("web/a.test.js", "it('a', () => { expect(1).toBe(1); });\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("fewer tests: web/a.test.js", out)
+
+    def test_snapshot_change_flagged(self):
+        self.put("web/__snapshots__/a.snap", "exports[`a`] = 1;\n", base_only=True)
+        self.put("web/__snapshots__/a.snap", "exports[`a`] = 2;\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("snapshot changed: web/__snapshots__/a.snap", out)
+
+    def test_unknown_language_reported(self):
+        self.put("t/a_test.rb", "x\n", base_only=True)
+        self.put("t/a_test.rb", "y\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("unsupported: t/a_test.rb", out)
+
+    def test_new_tests_alone_pass(self):
+        self.put("tests/test_a.py", PY_OK)
+        self.put("tests/test_new.py", PY_OK, both=False)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_frozen_hash_mismatch_flagged(self):
+        self.put("tests/test_a.py", PY_OK)
+        frozen = self.tmp / "frozen.txt"
+        frozen.write_text("%s  tests/test_a.py\n" % hashlib.sha256(b"other").hexdigest())
+        rc, out = self.check("--frozen", str(frozen))
+        self.assertEqual(rc, 1)
+        self.assertIn("frozen changed: tests/test_a.py", out)
+
+    def test_never_prints_file_content(self):
+        self.put("tests/test_a.py", "def test_secret_zzz():\n    assert 'hunter2zzz'\n", base_only=True)
+        self.assertNotIn("zzz", self.check()[1])
+
+    def test_git_head_baseline(self):
+        self.put("tests/test_a.py", PY_OK, both=False)
+        g = ["git", "-c", "user.email=a@b", "-c", "user.name=n"]
+        for cmd in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"]):
+            subprocess.run(g + cmd, cwd=self.root, check=True, capture_output=True)
+        (self.root / "tests" / "test_a.py").unlink()
+        rc, out = run("test-integrity.py", "--base", "HEAD", "--root", str(self.root))
+        self.assertEqual(rc, 1)
+        self.assertIn("deleted: tests/test_a.py", out)
+
+    def test_missing_baseline_exits_two(self):
+        self.assertEqual(run("test-integrity.py", "--base", "no-such-ref-zz", "--root", str(self.root))[0], 2)
+        self.assertEqual(run("test-integrity.py", "--base-dir", str(self.tmp / "nope"), "--root", str(self.root))[0], 2)
+
+    def test_moved_test_file_accounted_when_names_reappear(self):
+        self.put("tests/test_a.py", PY_OK, base_only=True)
+        self.put("tests/sub/test_moved.py", PY_OK, both=False)
+        rc, out = self.check()
+        self.assertEqual((rc, "deleted" in out), (0, False), out)
+        self.put("tests/test_b.py", PY_OK.replace("test_b", "test_c"), base_only=True)
+        self.assertEqual(self.check()[0], 1)
+
+    def test_helper_files_under_test_dirs_are_test_files(self):
+        for rel in ("tests/helpers.py", "web/__tests__/util.ts", "spec/support.rb.js"):
+            with self.subTest(rel=rel):
+                self.put(rel, "x = 1\n", base_only=True)
+                rc, out = self.check()
+                self.assertEqual(rc, 1)
+                self.assertIn("deleted: %s" % rel, out)
+                (self.base / rel).unlink()
+
+    def test_usage_error_exits_two(self):
+        self.assertEqual(run("test-integrity.py")[0], 2)
+
+
+class Freeze(Base):
+    def fz(self, *args):
+        return run("freeze.py", "--root", str(self.root), *args)
+
+    def test_add_list_check_release(self):
+        self.put("tests/test_a.py", PY_OK, both=False)
+        self.assertEqual(self.fz("add", "r1", "tests/test_a.py")[0], 0)
+        folder = self.root / ".cm-tmp" / "r1"
+        self.assertIn("tests/test_a.py", (folder / "frozen-tests.txt").read_text())
+        self.assertTrue((folder / "frozen" / "tests" / "test_a.py").is_file())
+        self.assertIn("tests/test_a.py", self.fz("list", "r1")[1])
+        self.assertEqual(self.fz("check", "r1")[0], 0)
+        (self.root / "tests" / "test_a.py").write_text("def test_a():\n    pass\n")
+        rc, out = self.fz("check", "r1")
+        self.assertEqual(rc, 1)
+        self.assertIn("differs: tests/test_a.py", out)
+        self.assertEqual(self.fz("check", "r1", "--restore")[0], 1)
+        self.assertEqual((self.root / "tests" / "test_a.py").read_text(), PY_OK)
+        self.assertEqual(self.fz("check", "r1")[0], 0)
+
+    def test_release_needs_words(self):
+        self.put("tests/test_a.py", PY_OK, both=False)
+        self.fz("add", "r1", "tests/test_a.py")
+        self.assertEqual(self.fz("release", "r1", "tests/test_a.py")[0], 2)
+        empty = self.tmp / "w.txt"
+        empty.write_text("  \n")
+        self.assertEqual(self.fz("release", "r1", "--words", str(empty), "tests/test_a.py")[0], 2)
+        words = self.tmp / "words.txt"
+        words.write_text("yes, change that test\n")
+        self.assertEqual(self.fz("release", "r1", "--words", str(words), "tests/test_a.py")[0], 0)
+        self.assertNotIn("tests/test_a.py", (self.root / ".cm-tmp" / "r1" / "frozen-tests.txt").read_text())
+        self.assertIn("yes, change that test", (self.root / ".cm-tmp" / "r1" / "released-words.txt").read_text())
+
+    def test_restore_refuses_tampered_copy_and_dotdot_paths(self):
+        self.put("tests/test_a.py", PY_OK, both=False)
+        self.fz("add", "r1", "tests/test_a.py")
+        folder = self.root / ".cm-tmp" / "r1"
+        (folder / "frozen" / "tests" / "test_a.py").write_text("tampered\n")
+        (self.root / "tests" / "test_a.py").write_text("changed\n")
+        rc, out = self.fz("check", "r1", "--restore")
+        self.assertEqual(rc, 1)
+        self.assertIn("copy differs", out)
+        self.assertEqual((self.root / "tests" / "test_a.py").read_text(), "changed\n")
+        (folder / "frozen-tests.txt").write_text("%s  ../outside.py\n" % ("0" * 64))
+        rc, out = self.fz("check", "r1", "--restore")
+        self.assertEqual(rc, 1)
+        self.assertIn("refused", out)
+        self.assertFalse((self.root.parent / "outside.py").exists())
+
+    def test_add_outside_root_refused(self):
+        self.assertEqual(self.fz("add", "r1", "../x.py")[0], 2)
+
+    def test_check_after_release_passes(self):
+        self.put("tests/test_a.py", PY_OK, both=False)
+        self.fz("add", "r1", "tests/test_a.py")
+        (self.root / "tests" / "test_a.py").write_text("changed\n")
+        words = self.tmp / "words.txt"
+        words.write_text("ok\n")
+        self.fz("release", "r1", "--words", str(words), "tests/test_a.py")
+        self.assertEqual(self.fz("check", "r1")[0], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

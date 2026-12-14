@@ -89,7 +89,7 @@ def layers(e2e_run=0, device_run=0):
 
 
 def green(**over):
-    obj = {"status": "completed", "gate": "GREEN", "task_id": "1.1", "mode": "script", "tested": layers(), "not_tested": [],
+    obj = {"status": "completed", "gate": "GREEN", "task_id": "1.1", "mode": "script", "tested": layers(), "not_tested": [], "test_integrity": {"cmd": "t", "exit": 0},
            "by_kind": {k: {"pass": 1, "fail": 0, "skip": 0, "waived": 0} for k in KINDS},
            "commands": [{"cmd": "x", "exit": 0, "evidence_path": "e.txt"}]}
     obj.update(over)
