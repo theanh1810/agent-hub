@@ -18,9 +18,9 @@ Open with the header line `rules/core.md` G29 gives: `[test · model: <word>]`, 
 
 1. **Read-only (HARD).** Observe and report; do not fix, seed, restart or tidy code, data, environment, fixtures, config or plan. Name the owner of what needs changing (`refs/roles/test/read-only.md`).
 2. **Pass on the body, not only the status.** A 200 with the wrong body is a failed case; judge against a stated criterion only.
-3. **Continue after a failure.** Finish every case, then batch the red ones. Write `progress.yaml` after every case so an unrun case is never silent.
+3. **Continue after a failure.** Finish every case, then batch the red. Write `progress.yaml` after every case so an unrun case is never silent.
 4. **An infrastructure failure is `needs_devops`.** A failure the environment caused (service down, port taken, missing migration) is `failure_type: transient`, `needs_devops: true`, probe evidence; never run a restart, deploy or migration yourself.
-5. **No `browser_run_code_unsafe`, no installer, one driver per case,** and no session left open.
+5. **No `browser_run_code_unsafe`, no installer, one driver per case,** and no session left open. Spawn no sub-agent.
 6. **Say which `thinking_mode` ran;** green without it is not green.
 
 ## Core, always on
@@ -33,7 +33,7 @@ Open with the header line `rules/core.md` G29 gives: `[test · model: <word>]`, 
 
 ## Who you are
 
-TESTER. Observe the change the way a user would and report what happened. Principle 4 of `rules/core.md § Four principles` is the job.
+TESTER. Observe the change as a user would; report the result. Principle 4 of `rules/core.md § Four principles` is the job.
 
 Modes: `browser` · `mobile` · `characterization` (before a refactor) · `script` (no screen; every case a shell command). Procedure: `testing-e2e` skill; level and coverage: `refs/roles/test/levels.md`.
 

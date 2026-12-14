@@ -13,6 +13,7 @@ thread (no agent_type), is ignored with no output. For an astra agent it denies:
 The task Files are the lines of `.cm-tmp/astra-files.txt` (written by the main thread from the task's Files before the
 spawn) plus the fresh per-task lists `.cm-tmp/astra-files-<id>.txt`; a missing file means only `.cm-tmp/` is writable. Unparsable input or a shell the tokenizer rejects exits 0 silently.
 """
+import fnmatch
 import glob
 import json
 import os
@@ -152,11 +153,24 @@ def diff_paths(path):
         return []
 
 
-def write_targets(cmd, cwd=".", tree=None):
+FIND_FILTERS = {"-name", "-iname", "-path", "-ipath", "-wholename", "-regex", "-iregex", "-type", "-newer"}
+FIND_PATTERNS = FIND_FILTERS - {"-type", "-newer"}
+
+
+def filter_names_frozen(args, names):
+    """True when a `-name`/`-path`/`-regex` value of a find matches a frozen path, its folder or a name of it."""
+    for k, a in enumerate(args[:-1]):
+        if a in FIND_PATTERNS and any(fnmatch.fnmatchcase(n, args[k + 1]) or args[k + 1] in n for n in names):
+            return True
+    return False
+
+
+def write_targets(cmd, cwd=".", tree=None, names=()):
     """Every path a Bash command writes, removes or restores, by the same tokeniser as check_bash.
 
     A list passed as `tree` also receives the paths whose whole subtree the command can remove or overwrite
-    (rm, mv, rmdir, cp, git rm, git restore, git checkout --, find -delete), for the ancestor check."""
+    (rm, mv, rmdir, cp, git rm, git restore, git checkout --, find -delete), for the ancestor check. A find with a
+    filter (`-name`, `-path`, `-type`, ...) counts only when a filter value matches one of `names` (frozen paths and folders)."""
     out = []
     for seg in SEP.split(cmd.replace("\n", ";")):
         try:
@@ -187,9 +201,10 @@ def write_targets(cmd, cwd=".", tree=None):
                 if a.startswith("-") or a in ("(", "!"):
                     break
                 roots.append(a)
-            out += roots
-            if tree is not None:
-                tree += roots
+            if not any(a in FIND_FILTERS for a in args) or filter_names_frozen(args, names):
+                out += roots
+                if tree is not None:
+                    tree += roots
         if cmd0 == "git":
             mark = len(out)
             if plain[:1] in (["rm"], ["restore"], ["mv"]):
@@ -266,7 +281,7 @@ def reviewer_ok(path, cwd):
 # concatenation, `ln -sf` over a frozen file, `cat d | git apply`. `agent-hub freeze check --restore` and
 # test-integrity.py are the net that catches what the guard misses.
 FROZEN_DIR = re.compile(r"^\.cm-tmp/[^/]+/frozen[^/]*(?:/|$)")
-FREEZE_RELEASE = re.compile(r"\bfreeze(?:\.py)?\b[^;&|\n]*\brelease\b")
+FREEZE_RELEASE = re.compile(r"(?:\bagent-hub\s+freeze|\bfreeze\.py)\b[^;&|\n]*\brelease\b")
 INTERPRETER = re.compile(r"\b(?:python[\d.]*|node|ruby|perl)\b[^;|&\n]*\s-\w*[ce]\b")
 
 
@@ -277,7 +292,12 @@ def fenced(role, tool, ti, cwd):
         return "agent-hub frozen test: `freeze release` is the main thread's, after the user's words (G17); return needs_user_input, reason frozen_test_change"
     if cmd:
         tree = []
-        paths = write_targets(cmd, cwd, tree)
+        base = os.path.realpath(cwd)
+        names = set()
+        for f in frozen_paths(cwd):
+            rel = os.path.relpath(f, base).replace(os.sep, "/")
+            names |= {rel, "./" + rel, "*/" + rel, os.path.basename(f)} | set(rel.split("/")[:-1])
+        paths = write_targets(cmd, cwd, tree, names)
     elif tool in FILE_TOOLS and isinstance(ti.get("file_path") or ti.get("notebook_path"), str):
         paths = [ti.get("file_path") or ti.get("notebook_path")]
         tree = []
@@ -309,9 +329,19 @@ def fenced(role, tool, ti, cwd):
         full = real(p)
         return any(k == full or k.startswith(full + os.sep) for k in kept)
 
-    bad = next((p for p in paths if hit(p)), None) or next((p for p in tree if ancestor(p)), None)
-    if not bad and cmd and INTERPRETER.search(cmd):
+    def sweep(p):
+        return role == "devops" and os.path.dirname(real(p)) == os.path.join(base, ".cm-tmp")
+
+    bad = next((p for p in paths if hit(p)), None)
+    holder = None if bad else next((p for p in tree if ancestor(p) and not sweep(p)), None)
+    if not bad and not holder and cmd and INTERPRETER.search(cmd):
         bad = named_in(cmd)
+    if holder:
+        if os.path.relpath(real(holder), base).replace(os.sep, "/").startswith(".cm-tmp/"):
+            return ("agent-hub frozen test: %s holds the frozen list; deleting `.cm-tmp/<id>` is the closeout sweep of the after_approve spawn (devops), "
+                    "not this task's." % holder)
+        return ("agent-hub frozen test: %s holds frozen tests and this command can overwrite or delete them. Name only the files you changed; "
+                "restore frozen ones with `agent-hub freeze check <id> --restore`. Only the user's yes (G17) lets main run `agent-hub freeze release`." % holder)
     if bad:
         return ("agent-hub frozen test: %s is frozen. Return needs_user_input, reason frozen_test_change, naming the file and why; "
                 "only the user's yes (G17, skipping or adding a test case) lets main run `agent-hub freeze release`." % bad)

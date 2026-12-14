@@ -209,14 +209,49 @@ class FrozenTests(unittest.TestCase):
     def test_ancestor_of_frozen_path_denied(self):
         Path(self.cwd, "tests").mkdir()
         Path(self.cwd, "empty").mkdir()
-        for cmd in ("rm -r .cm-tmp/plan-1", "rm -rf .cm-tmp", "rm -r tests", "find tests -delete", "git rm -r tests",
-                    "git checkout HEAD -- tests", "mv tests /tmp/x", "cp -r /tmp/x tests", "rm -r ."):
+        for cmd in ("rm -rf .cm-tmp", "rm -r tests", "find tests -delete", "git rm -r tests",
+                    "git checkout HEAD -- tests", "mv tests /tmp/x", "cp -r /tmp/x tests", "rm -r .", "find . -delete"):
             for agent in ("agent-hub:implement", "agent-hub:devops"):
                 with self.subTest(cmd=cmd, agent=agent):
                     self.assertEqual(decision(self.call("Bash", {"command": cmd}, agent=agent)), "deny")
         for cmd in ("rm -r empty", "find empty -delete", "git rm -r empty", "rm -r .cm-tmp/other"):
             with self.subTest(cmd=cmd):
                 self.assertIsNone(self.call("Bash", {"command": cmd}))
+
+    def test_filtered_find_cleanup_allowed_unless_filter_names_frozen(self):
+        for cmd in ("find . -name '*.pyc' -delete", "find . -name __pycache__ -exec rm -rf {} +", "find . -type d -name build -delete",
+                    "find . -newer x -type f -delete"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call("Bash", {"command": cmd}))
+        for cmd in ("find . -name 'test_*.py' -delete", "find . -name test_a.py -delete", "find . -path '*/tests/*' -delete",
+                    "find . -name tests -exec rm -rf {} +"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(decision(self.call("Bash", {"command": cmd})), "deny")
+
+    def test_cm_tmp_sweep_belongs_to_devops(self):
+        for cmd in ("rm -rf .cm-tmp/plan-1", "rm -r .cm-tmp/plan-1"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call("Bash", {"command": cmd}, agent="agent-hub:devops"))
+                out = self.call("Bash", {"command": cmd})
+                self.assertEqual(decision(out), "deny")
+                self.assertIn("after_approve", out["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertEqual(decision(self.call("Bash", {"command": "rm -rf .cm-tmp"}, agent="agent-hub:devops")), "deny")
+        self.assertEqual(decision(self.call("Bash", {"command": "echo > .cm-tmp/plan-1/frozen-tests.txt"}, agent="agent-hub:devops")), "deny")
+
+    def test_freeze_word_in_quoted_text_allowed(self):
+        self.assertIsNone(self.call("Bash", {"command": 'git commit -m "freeze the release notes"'}))
+        for cmd in ("bash -c 'agent-hub freeze release p1 --words w x'", "FOO=1 agent-hub freeze --root . release p1 --words w x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(decision(self.call("Bash", {"command": cmd})), "deny")
+
+    def test_discard_all_deny_text_names_restore(self):
+        Path(self.cwd, "tests").mkdir()
+        for cmd in ("git checkout -- .", "git restore ."):
+            with self.subTest(cmd=cmd):
+                out = self.call("Bash", {"command": cmd})
+                self.assertEqual(decision(out), "deny")
+                self.assertIn("freeze check <id> --restore", out["hookSpecificOutput"]["permissionDecisionReason"])
+                self.assertNotIn(" is frozen", out["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_more_write_commands_denied(self):
         Path(self.cwd, "x.diff").write_text("--- a/tests/test_a.py\n+++ b/tests/test_a.py\n")

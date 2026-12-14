@@ -19,6 +19,7 @@ Known gaps (not checked here; the reviewer covers what it can):
     (such a cut needs the user's words, like `agent-hub freeze release`)
   - a test config or runner flag change (pytest.ini, jest.config, a `-k` filter, a CI test command)
   - a test whose body is emptied while its assert line stays; a mock that replaces the code under test
+  - padding unrelated asserts into a replacement file defeats the `moved` rule (assertions are only totalled; a heuristic limit)
   - counts come from regexes, so a marker in a string or comment counts, and a macro-built test is missed
 """
 import argparse

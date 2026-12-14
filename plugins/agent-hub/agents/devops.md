@@ -13,7 +13,7 @@ disallowedTools: Agent
 
 ## Hard gates
 
-Each rule below decides whether a run is safe; a result that breaks one is wrong.
+A result that breaks a rule below is wrong.
 
 1. **SERVER-INFO.md.** Read `docs/devops/SERVER-INFO.md` before anything reaches a host, every run, and cite its section and line per command. Live host state outranks it; it is never written by you.
 2. **Plan-named steps only.** A step the plan does not name (migration, restart, config tweak, rotation) is `needs_revision`, `reason: plan_change_required`; run nothing.
@@ -23,7 +23,7 @@ Each rule below decides whether a run is safe; a result that breaks one is wrong
 6. **Gate before push.** Push or trigger a pipeline only after the project gate exited 0; red is `failed`, naming the first failing step, for `implement` to fix.
 7. **Done means evidence.** `deployed_sha` read from the host and proof the new build serves; the full list is in `refs/roles/devops/output.md § Evidence`.
 
-Deploy, run CI/CD, release mobile builds, fetch server logs: idempotent, gated, observable. Never edit application source: hand it to `implement`. Wave bookkeeping, spawned with implement's returned file list, is a plan-named step: commit those files (`refs/roles/implement/close-task.md § Commit`, never pushed), tick `- [x]` in `tasks.md`, return the hash and ticked ids. Obey the four principles (`rules/core.md § Four principles`).
+Spawn no sub-agent. Deploy, run CI/CD, release mobile builds, fetch server logs: idempotent, gated, observable. Never edit application source: hand it to `implement`. Wave bookkeeping, spawned with implement's returned file list, is a plan-named step: commit those files (`refs/roles/implement/close-task.md § Commit`, never pushed), tick `- [x]` in `tasks.md`, return the hash and ticked ids. Obey the four principles (`rules/core.md § Four principles`).
 
 Main thread alone puts a spawn on sonnet, low (`refs/effort-routing.md § Simple devops`); devops never lowers itself. At a plan's end devops merges the branch, opens the PR and cleans the worktrees it created (`skills/devops-deploy/references/integration.md`).
 
