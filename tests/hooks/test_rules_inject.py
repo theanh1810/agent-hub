@@ -292,6 +292,41 @@ class AstraAndLite(unittest.TestCase):
         self.assertEqual(ri.render(text, "/r", "en", "main"), "# A\nkeep\ncode\ntail\n")
 
 
+class RoleIndex(unittest.TestCase):
+    ROLES = ("implement", "reviewer", "test", "brainstorm", "devops")
+
+    def start(self, role, root=PLUGIN):
+        return run(["SubagentStart", "1"], stdin='{"agent_type":"agent-hub:%s"}' % role, root=root)
+
+    def test_index_appended_for_each_listed_role(self):
+        for role in self.ROLES:
+            text = (PLUGIN / "rules" / "index" / (role + ".md")).read_text(encoding="utf-8")
+            c = ctx(self.start(role))
+            self.assertIn(text.strip(), c, role)
+            self.assertIn("## Ask, never guess", c, role)
+            self.assertLessEqual(len(c), 10000, role)
+
+    def test_no_index_for_an_unlisted_role(self):
+        for role in ("scout", "research", "designer", "../core"):
+            c = ctx(self.start(role))
+            self.assertNotIn("must-know", c, role)
+
+    def test_missing_index_file_fails_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = synthetic_root(["# A\nrule\n"], tmp)
+            p = self.start("implement", root=root)
+            self.assertEqual(p.returncode, 0)
+            self.assertNotIn("must-know", ctx(p))
+
+    def test_each_index_within_300_words(self):
+        for role in self.ROLES:
+            words = len((PLUGIN / "rules" / "index" / (role + ".md")).read_text(encoding="utf-8").split())
+            self.assertLessEqual(words, 300, role)
+
+    def test_session_start_main_view_has_no_index(self):
+        self.assertNotIn("must-know", ctx(run(["SessionStart", "1"])))
+
+
 class MainViewLines(unittest.TestCase):
     def test_l1_decision_does_not_need_lanes_md(self):
         main = main_view()
@@ -352,7 +387,8 @@ class Subagent(unittest.TestCase):
         self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["hookEventName"], "SubagentStart")
         self.assertNotIn("SESSION DIRECTIVE", c)
         self.assertTrue(c.startswith("# Global Agent Rules"))
-        self.assertEqual(c, ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent"))
+        self.assertTrue(c.startswith(ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent")))
+        self.assertTrue(c.endswith(ri.role_index(PLUGIN, "implement")))
 
     def test_session_start_inside_a_subagent_gets_the_subagent_view(self):
         full = ri.render(core_text(), PLUGIN.as_posix(), "en", "subagent")

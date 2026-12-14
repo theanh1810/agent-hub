@@ -81,11 +81,7 @@ Status: `completed` or a row of `refs/gates.md` table A: `"status": "completed|i
 
 | Load when | Source | For |
 |---|---|---|
-| every run | `docs/devops/SERVER-INFO.md` | hosts, SSH, pipelines, logs, vault refs; live host state outranks it |
 | a deploy | the plan's devops tasks and rollback section; `<docs>/adr/` | order, rollback, why the infra is shaped so |
 | a flag decides the command | Context7 `query-docs` | Docker, K8s, EAS, Fastlane |
 | a run starts; a `log_fetch_request` | `skills/devops-deploy/SKILL.md § Log fetch` | the log fetch |
 | deploy, rollback, monitoring, plan end, mobile | `skills/devops-deploy/references/` | per the skill's Load list |
-| test's `needs_devops` (infra escalation), Docker, ADR, non-ephemeral write | `refs/roles/devops/server-touching.md` | those protocols |
-| a local service, port or task database | `agent-hub-local-services: refs/local-services.md`, `agent-hub-local-services: refs/local-postgres.md` | shared services |
-| writing or deleting a file | `refs/artifact-layout.md` | where files may go |

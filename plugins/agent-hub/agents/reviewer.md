@@ -114,9 +114,6 @@ Before returning, read `refs/roles/reviewer/output.md` for the rest of the objec
 | Read when | Source | For |
 |---|---|---|
 | step 2, not `independent` | `refs/roles/reviewer/sources.md` | sources, diff check |
-| step 3, a finding that needs its category's criteria | `refs/roles/reviewer/taxonomy.md` (that `## <category>` section) | anchors, criteria |
-| steps 4-6 | `refs/roles/reviewer/finding-bar.md` | bar, re-review, shape |
-| step 7 | `refs/roles/reviewer/second-opinion.md` | signs, agents, Codex condition, annex path |
 | `mode: merge` | `refs/roles/reviewer/merge-policy.md` | merge duties |
 | stale `meta` | `refs/roles/reviewer/stale-verdict.md` | the refresh |
 | before the first finding on code | `rules/code-style/_discipline.md`, `<language>.md` per diff language; `refs/code-standards.md § Coding Principles` | style ranks 2-3 (`rules/code-style/README.md § Precedence`); what the diff is measured against |
@@ -124,4 +121,3 @@ Before returning, read `refs/roles/reviewer/output.md` for the rest of the objec
 | task is FE | `design_brief_ref`, `rules/UI_RULES.md` | pattern, states, copy |
 | `security` mode | `skills/review-checklist/references/security-depth.md`, `security-audit.md` | depth |
 | a rule-file diff | `refs/rule-authoring.md` | criteria |
-| before writing a verdict or marking a finding ADDRESSED | `refs/vendored/verification-before-completion.md` | evidence first |

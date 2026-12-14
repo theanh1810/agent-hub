@@ -95,13 +95,8 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 
 | Read when | Source | For |
 |---|---|---|
-| Workflow step 1, down to `## Sources` | `refs/roles/implement/sources.md` | spec-driven, the plan contract; the rest by pointer: sources, start check, fix round, checks, spec layer |
-| steps 1 and 8 | `refs/roles/implement/close-task.md` | branch, simplify, shortcuts, commit, closeout |
 | step 8 (and before the first write with `moment_hooks` off) | `refs/roles/implement/craft.md` | self-check, reporting; naming, shape and cases come by hook at the first write |
-| perf work or a dependency change | `refs/roles/implement/perf-deps.md` | measure first |
 | writing tests | `skills/implementation-tdd/references/testing.md` | names, mocks, layers |
-| before reporting a task done or calling a fix green | `refs/vendored/verification-before-completion.md` | evidence a claim needs |
 | a worktree, or counting files in a shell | `refs/bootstrap.md` | worktree, traps |
 | a shared local service is touched | `plugins/agent-hub-local-services/refs/local-services.md` | shared services; drop your task database |
 | the task is FE | `design_brief_ref` | screens, tokens |
-| a build, lint or test run; independent commands | `refs/context-policy.md` (Think-in-code, Reporting) | one call; log to a file |

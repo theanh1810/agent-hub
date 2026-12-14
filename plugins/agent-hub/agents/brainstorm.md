@@ -92,11 +92,8 @@ Status values: `"status": "completed|needs_user_input|awaiting_user_choice|needs
 |---|---|
 | steps 1-2, `clarify-followup`, `user_questions[]` | `refs/roles/brainstorm/intake.md` |
 | steps 3-4, a scout result, an outside document | `refs/roles/brainstorm/research.md` |
-| a bug to root-cause, `needs_repro`, implement's `root_cause_unconfirmed` | `refs/roles/brainstorm/root-cause.md` |
-| about to emit `candidates[]`, a module shape, removing an old system | `refs/roles/brainstorm/solution-bar.md` |
 | `mode=error-batch`, verifying a review finding | `refs/roles/brainstorm/error-batch.md` |
 | `mode=plan-write` or `spec-convert`, L3, a spec delta | `refs/plan-lane.md`; `refs/diagram.md` (plan-write); `rules/SDD.md` |
 | the evidence lives on a host | `refs/roles/brainstorm/devops-boundary.md` |
 | a repeated symptom, an incident, an architecture trade-off, L-cfg agent design | `refs/roles/brainstorm/thinking.md`, then one store text |
-| writing or naming any file | `refs/artifact-layout.md` |
 | a Figma link | `refs/roles/designer/sources.md` |

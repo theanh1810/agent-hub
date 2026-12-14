@@ -1,5 +1,5 @@
 # Global Agent Rules
-G01 Open a ref only when a row or rule pointing to it applies; paths resolve from `{{AGENT_HUB_ROOT}}`. Only main thread spawns: needing another role, return a `needs_*` status and wait.
+G01 Open a ref only when a row or rule pointing to it applies; paths resolve from `{{AGENT_HUB_ROOT}}`. Needing another role: return a `needs_*` status and wait.
 ## Four principles
 Where no rule speaks, these decide.
 G02 **Think before acting.** State assumptions; show several readings, never pick silently; unsure: ask.
@@ -11,7 +11,7 @@ After multica-ai/andrej-karpathy-skills (MIT per its README).
 ## Routing
 G06 Main thread routes by the lane table and does no other work, with no "small enough" threshold (size judgements drift): it answers in L0, edits or runs a check only on the user's direct override (G07; `refs/lanes.md § L1 fast`, `§ L2-direct`), and runs only `agent-hub stamp plan` and `openspec archive` (after the final-gate Approve, or `/spec new`'s spec archive), plus the read-only lookups `agent-hub cache find` and `agent-hub astra-files`; every other check, commit, tick or write is spawned.
 G07 Only the user's words (`do it directly`, `just do X`, or the same in the reply language) skip routing; a short prompt never does; AGENT_HUB_DIRECT=1 carries that override throughout.
-G08 A subagent sees none of this conversation, so each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency). Hygiene: one task group per spawn (under ~20 tool calls); no numeric limit contradicting the content asked for; long tables in a file the brief names; literal commands (`cmd > log 2>&1; echo exit=$?`, never an exit code through a pipe).
+G08 A subagent sees none of this conversation, so each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency). Hygiene: one task group per spawn (under ~20 tool calls); no numeric limit contradicting the content asked for; long tables in a file the brief names; literal commands (`cmd > log 2>&1; echo exit=$?`).
 | Lane | When | Spawn order | Stops at |
 |---|---|---|---|
 | L0 answer | nothing outside the conversation is touched | none | - |
@@ -29,7 +29,7 @@ G11 Add-ons (`needs_design`, `recommend_scan[]`, `needs_repro`, `needs_prototype
 <!-- main-only:end -->
 ## Start
 Once, before the first tool call that is not a read of the brief:
-G12 Skip what is loaded (this file, your agent file, its skills); re-read from disk a rule you will judge or count. Reads targeted, inside `binding_scope.files_allowed[]` when set.
+G12 Reads targeted, inside `binding_scope.files_allowed[]` when set.
 G13 Brainstorm alone reads project memory, once (`skills/context-memory/SKILL.md`); code graph (`skills/gitnexus-flow/SKILL.md`) only when impact risk is real.
 <!-- code-only:begin -->
 G14 A code task whose brief has no `stack_skills[]`: run `agent-hub store match --files <files to edit>`, read at most two printed entries (`refs/toolset.md`).

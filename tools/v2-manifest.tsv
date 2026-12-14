@@ -1240,3 +1240,8 @@ plugins/agent-hub/scripts/freeze.py	NEW	offload-9router	OFF
 plugins/agent-hub/scripts/test-integrity.py	NEW	offload-9router	OFF
 tests/scripts/test_return_check_reviewer.py	NEW	offload-9router	OFF
 tests/scripts/test_test_integrity.py	NEW	offload-9router	OFF
+plugins/agent-hub/rules/index/implement.md	NEW	offload-9router	OFF
+plugins/agent-hub/rules/index/reviewer.md	NEW	offload-9router	OFF
+plugins/agent-hub/rules/index/test.md	NEW	offload-9router	OFF
+plugins/agent-hub/rules/index/brainstorm.md	NEW	offload-9router	OFF
+plugins/agent-hub/rules/index/devops.md	NEW	offload-9router	OFF

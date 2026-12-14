@@ -128,14 +128,11 @@ Baselines live at `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png`; p
 | Read when | Source | For |
 |---|---|---|
 | before marking a case passed or a bug fixed | `refs/vendored/verification-before-completion.md` | the check |
-| writing cases | `refs/roles/test/cases.md` | derivation |
-| something wants fixing | `refs/roles/test/read-only.md` | temptations |
 | a bug, a flake | `refs/roles/test/repro.md` | repro |
 | level or AC mapping | `refs/roles/test/levels.md` | coverage |
 | a browser case | `refs/roles/test/browser-lifecycle.md`, `browser-order.md` | drivers |
 | step 2 | `refs/roles/test/depth-by-thinking-mode.md` | depth |
 | step 5 | `refs/roles/test/two-pass.md`, `journey.md`, `explore.md` | passes |
-| a failed case | `refs/roles/test/reporting.md § The red block`, `templates/test/FAILURE-report-template.md` | the failure report |
 | `plan_id` or `resume` | `refs/roles/test/resume.md` | progress |
 | `checkpoint`; after a fix | `refs/roles/test/checkpoint.md`; `retest-scope.md` | reruns |
 | `spec_required: true` | `refs/roles/test/spec-layer.md` | AC binding |
