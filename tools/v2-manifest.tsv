@@ -66,8 +66,8 @@ plugins/agent-hub/hooks/hooks.json	PORT+EDIT	plugins/agent-hub/hooks/hooks.json	
 plugins/agent-hub/hooks/post_compact_pointer.py	PORT	plugins/agent-hub/hooks/post_compact_pointer.py	A
 plugins/agent-hub/hooks/read_guard.py	PORT+EDIT	plugins/agent-hub/hooks/read_guard.py	A
 plugins/agent-hub/hooks/rules_inject.py	PORT+EDIT	plugins/agent-hub/hooks/rules_inject.py	E
-plugins/agent-hub/hooks/worktree_create.py	PORT	plugins/agent-hub/hooks/worktree_create.py	A
-plugins/agent-hub/hooks/worktree_remove.py	PORT	plugins/agent-hub/hooks/worktree_remove.py	A
+plugins/agent-hub/hooks/worktree_create.py	PORT+EDIT	plugins/agent-hub/hooks/worktree_create.py	A
+plugins/agent-hub/hooks/worktree_remove.py	PORT+EDIT	plugins/agent-hub/hooks/worktree_remove.py	A
 plugins/agent-hub/lib/yaml/__init__.py	PORT	plugins/agent-hub/lib/yaml/__init__.py	A
 plugins/agent-hub/lib/yaml/composer.py	PORT	plugins/agent-hub/lib/yaml/composer.py	A
 plugins/agent-hub/lib/yaml/constructor.py	PORT	plugins/agent-hub/lib/yaml/constructor.py	A
@@ -302,7 +302,7 @@ tests/hooks/test_git_guard.py	PORT	tests/hooks/test_git_guard.py	A
 tests/hooks/test_read_guard.py	PORT+EDIT	tests/hooks/test_read_guard.py	A
 tests/hooks/test_rules_inject.py	PORT+EDIT	tests/hooks/test_rules_inject.py	E
 tests/hooks/test_session_hooks.py	PORT	tests/hooks/test_session_hooks.py	A
-tests/hooks/test_worktree_hooks.py	PORT	tests/hooks/test_worktree_hooks.py	A
+tests/hooks/test_worktree_hooks.py	PORT+EDIT	tests/hooks/test_worktree_hooks.py	A
 tests/local-services/test_docker_preflight.py	PORT	tests/local-services/test_docker_preflight.py	A
 tests/scripts/fixtures/store_match/antd_repo/package.json	NEW	blueprint 5 row M	M1
 tests/scripts/fixtures/store_match/catalog.yaml	NEW	blueprint 5 row M	M1
@@ -1162,8 +1162,6 @@ plugins/agent-hub-ba/.claude-plugin/plugin.json	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ba/agents/ba-user.md	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ba/commands/ba.md	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ba/refs/document.md	NEW	ba-user-agent-2026-12-07	OFF
-plugins/agent-hub-ba/templates/ban-giao-template.md	NEW	ba-user-agent-2026-12-07	OFF
-plugins/agent-hub-ba/templates/yeu-cau-template.md	NEW	ba-user-agent-2026-12-07	OFF
 tests/tools/test_ba_plugin.py	NEW	ba-user-agent-2026-12-07	OFF
 plugins/agent-hub-ui/.claude-plugin/plugin.json	NEW	ui-plugin-2026-12-07	OFF
 plugins/agent-hub-ui/skills/ui-ux-pro-max/LICENSE	NEW	ui-plugin-2026-12-07	OFF
@@ -1245,3 +1243,22 @@ plugins/agent-hub/rules/index/reviewer.md	NEW	offload-9router	OFF
 plugins/agent-hub/rules/index/test.md	NEW	offload-9router	OFF
 plugins/agent-hub/rules/index/brainstorm.md	NEW	offload-9router	OFF
 plugins/agent-hub/rules/index/devops.md	NEW	offload-9router	OFF
+plugins/agent-hub/refs/docs-catalogue.md	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/docs_manifest.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/docs_build.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/project.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/project_registry.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/templates/docs/yeu-cau.html	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/templates/docs/ban-giao.html	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/templates/docs/ke-hoach.html	NEW	docs-standard-2026-12-15	OFF
+tests/scripts/test_docs_build.py	NEW	docs-standard-2026-12-15	OFF
+tests/scripts/test_project.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/worktree-reap.py	NEW	docs-standard-2026-12-15	OFF
+tests/scripts/test_worktree_reap.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/docs.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/scripts/docs_check.py	NEW	docs-standard-2026-12-15	OFF
+tests/scripts/test_docs_check.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/hooks/docs_gate.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/hooks/worktree_reap.py	NEW	docs-standard-2026-12-15	OFF
+tests/hooks/test_docs_gate.py	NEW	docs-standard-2026-12-15	OFF
+tests/hooks/test_worktree_reap_hook.py	NEW	docs-standard-2026-12-15	OFF

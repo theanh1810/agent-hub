@@ -1,8 +1,8 @@
 {
   "name": "agent-hub-ba",
   "displayName": "agentHub BA",
-  "version": "0.2.18",
-  "description": "Optional: /ba writes the requirements document at the start (input for brainstorm) and the hand-over document at the end, as the channel between customer and dev. No analysis.",
+  "version": "0.2.19",
+  "description": "/ba writes the requirements document at the start (input for brainstorm) and the hand-over document at the end, as the channel between customer and dev. No analysis.",
   "license": "MIT + Commons Clause 1.0",
   "dependencies": ["agent-hub"]
 }

@@ -1,15 +1,18 @@
 """Tests for scripts/plan_paths.py and scripts/plan-locate.py: the location constants and the change-folder lookup."""
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[2] / 'plugins' / 'agent-hub' / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 import plan_paths as PP  # noqa: E402
+import project_registry as REG  # noqa: E402
 spec = importlib.util.spec_from_file_location('plan_locate', SCRIPTS / 'plan-locate.py')
 PL = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(PL)   # a hyphenated file name: loaded by path
@@ -96,6 +99,65 @@ class LocateTests(RootCase):
         bad = run('nope')
         self.assertEqual(bad.returncode, 1)
         self.assertTrue(bad.stderr.startswith('plan-locate: nope: expected one change folder'))
+
+
+class WorkspaceRootTests(RootCase):
+    def test_without_a_project_the_nearest_openspec_folder_wins_and_none_raises(self):
+        put(self.root, 'openspec/changes/c1/tasks.md')
+        self.assertEqual(PP.workspace_root(self.root / 'openspec' / 'changes' / 'c1'), str(self.root))
+        self.assertEqual(PP.workspace_root(self.root / 'openspec'), str(self.root))
+        self.assertEqual(PP.workspace_root(self.root / 'openspec' / 'nope' / 'deeper'), str(self.root))
+        with tempfile.TemporaryDirectory(prefix='plan-paths-none-') as bare, self.assertRaisesRegex(ValueError, 'is not inside an openspec/ workspace'):
+            PP.workspace_root(Path(bare) / 'elsewhere')
+
+    def test_a_repo_with_its_own_openspec_stays_its_own_root_when_no_project_lists_it(self):
+        repo = self.root / 'repo'
+        put(repo, 'openspec/changes/c1/tasks.md')
+        put(self.root, 'openspec/specs/a/spec.md')
+        with mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(self.root / 'config')}):
+            self.assertEqual(PP.workspace_root(repo / 'openspec' / 'changes' / 'c1'), str(repo))
+            self.assertEqual(PP.live_specs(repo / 'openspec' / 'changes' / 'c1'), repo / 'openspec' / 'specs')
+
+
+class ProjectWorkspaceRootTests(RootCase):
+    def setUp(self):
+        super().setUp()
+        env = mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(self.root / 'config')})
+        env.start()
+        self.addCleanup(env.stop)
+        self.repo = self.root / 'src' / 'api'
+        self.repo.mkdir(parents=True)
+        self.parent = self.root / 'code' / 'shop'
+        (self.parent / '.agent-hub').mkdir(parents=True)
+        os.symlink(self.repo, self.parent / 'api')
+        data = {'name': 'shop', 'docs': 'required', 'repos': {'api': {'path': str(self.repo), 'base_branch': 'main'}}}
+        (self.parent / '.agent-hub' / 'project.json').write_text(json.dumps(data), encoding='utf-8')
+        REG.register(self.parent)
+
+    def test_a_physical_repo_path_maps_to_the_parent_that_holds_openspec(self):
+        put(self.parent, 'openspec/changes/c1/tasks.md')
+        change = self.repo / 'openspec' / 'changes' / 'c1'
+        self.assertEqual(PP.workspace_root(change), str(self.parent))
+        self.assertEqual(PP.workspace_root(self.repo), str(self.parent))
+        self.assertEqual(PP.live_specs(change), self.parent / 'openspec' / 'specs')
+
+    def test_the_logical_path_through_the_link_maps_to_the_parent_too(self):
+        put(self.parent, 'openspec/changes/c1/tasks.md')
+        self.assertEqual(PP.workspace_root(self.parent / 'api' / 'openspec' / 'changes' / 'c1'), str(self.parent))
+
+    def test_a_repo_with_its_own_openspec_loses_to_the_parent_that_has_one(self):
+        put(self.parent, 'openspec/changes/c1/tasks.md')
+        put(self.repo, 'openspec/changes/c2/tasks.md')
+        self.assertEqual(PP.workspace_root(self.repo / 'openspec' / 'changes' / 'c2'), str(self.parent))
+
+    def test_a_parent_without_openspec_falls_back_to_the_walk_up(self):
+        put(self.repo, 'openspec/changes/c2/tasks.md')
+        self.assertEqual(PP.workspace_root(self.repo / 'openspec' / 'changes' / 'c2'), str(self.repo))
+
+    def test_a_path_outside_every_project_is_unchanged(self):
+        other = self.root / 'other'
+        put(other, 'openspec/changes/c3/tasks.md')
+        self.assertEqual(PP.workspace_root(other / 'openspec' / 'changes' / 'c3'), str(other))
 
 
 if __name__ == '__main__':

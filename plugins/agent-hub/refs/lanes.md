@@ -8,6 +8,10 @@ The lane table is in `rules/core.md § Routing`; this file holds the detail it c
 
 Spawn cap (RAM): at most 3 subagents or `claude -p` runs at once; wait for one to finish before spawning the next. The user may raise the cap in words; `hooks/spawn_cap.py` enforces it (`AGENT_HUB_SPAWN_CAP`, default 3).
 
+## Docs lanes
+
+L2 small, L-cfg and L3 produce the docs set of `refs/docs-catalogue.md`: they start with `agent-hub-ba:ba-user` mode start, every later brief carries `lane:` and `docs_dir:` (L3 also `plan_dir:`), and after the final-gate `Approve` `ba-user` mode end runs before the archive (`refs/closeout.md § End of a run`, step 8). L0, L1, L-inv, L-ops and a hotfix are exempt.
+
 ## L0 answer
 
 Nothing outside the conversation is touched: reading back what was said, asking the user, or a teaching, thinking or interview conversation the user asks for. Main thread answers.
@@ -44,7 +48,7 @@ A question, lookup or root-cause only; no file edit. Brainstorm, with `scout` or
 
 ## L-ops
 
-Anything leaving the working tree goes to `devops`, whatever the size: SSH, deploy, rollback, restart, `docker`/`kubectl` on a host, host logs, DNS, certificates, a migration against a deployed database; at a plan's end, branch integration, the PR and worktree cleanup. An implement run that needs a deploy returns `needs_devops`. The user's yes comes before each irreversible step.
+Anything leaving the working tree goes to `devops`, whatever the size: SSH, deploy, rollback, restart, `docker`/`kubectl` on a host, host logs, DNS, certificates, a migration against a deployed database; at a plan's end, branch integration, the PR and worktree cleanup; after devops reports a PR merged, it runs `agent-hub worktree-reap --apply` in a parent project (`refs/artifact-layout.md § Parent project and worktrees`). An implement run that needs a deploy returns `needs_devops`. The user's yes comes before each irreversible step.
 
 # Spawning
 

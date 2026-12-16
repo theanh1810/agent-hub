@@ -1,6 +1,8 @@
-"""WorktreeRemove hook: remove a worktree this hook family created; refuse any path outside the worktree root (exit 2)."""
+"""WorktreeRemove hook: remove a worktree this hook family created; refuse any path outside the worktree roots (exit 2).
+
+The roots are ~/.claude/worktrees and <parent>/.worktrees of a project with .agent-hub/project.json. Removal is a plain
+`git worktree remove`; when git refuses, the directory stays as it is (exit 1, one stderr line) and reap handles it after the merge."""
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -8,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import _common  # noqa: E402
+import project_registry  # noqa: E402
 from _paths import config_dir  # noqa: E402
 
 
@@ -20,15 +23,20 @@ def refuse(name):
     return 2
 
 
-def rmtree(path):
-    def onerr(func, p, _exc):
-        os.chmod(p, 0o700)
-        func(p)
-    shutil.rmtree(path, onerror=onerr)
+def find_root(folder):
+    """-> (root folder, marker_of(name)) when folder is an allowed worktree root, else None."""
+    real = os.path.realpath(folder)
+    legacy = config_dir() / "worktrees"
+    if real == os.path.realpath(legacy):
+        return legacy, lambda n: legacy / ("." + n + ".complete")
+    parent = os.path.dirname(real)
+    if os.path.basename(real) == ".worktrees" and project_registry.read_project(parent) is not None:
+        return Path(real), lambda n: Path(parent) / ".agent-hub" / "worktrees" / (n + ".json")
+    return None
 
 
 def pin_head(target, name):
-    """Save a HEAD no branch or backup ref contains, so the forced removal loses nothing."""
+    """Save a HEAD no branch or backup ref contains, so the removal loses nothing."""
     if git(target, "for-each-ref", "--contains", "HEAD", "refs/heads", "refs/backup/wt").stdout.strip():
         return
     sha = git(target, "rev-parse", "HEAD").stdout.strip()
@@ -43,14 +51,15 @@ def main():
     if not path:
         sys.stderr.write("worktree-remove: no worktree_path on stdin\n")
         return 0
-    base = config_dir() / "worktrees"
     raw = os.path.basename(os.path.normpath(path))
-    if os.path.realpath(os.path.dirname(os.path.normpath(path))) != os.path.realpath(base):
+    root = find_root(os.path.dirname(os.path.normpath(path)))
+    if root is None:
         return refuse(path)
+    base, marker_of = root
     name = _common.worktree_name(raw)
     if name is None or name != raw:
         return refuse(raw)
-    marker = base / ("." + name + ".complete")
+    marker = marker_of(name)
     target = base / name
     if not os.path.lexists(target):
         marker.unlink(missing_ok=True)
@@ -65,14 +74,13 @@ def main():
 
     if (target / ".git").exists():
         pin_head(target, name)
-        common = git(target, "rev-parse", "--git-common-dir").stdout.strip() or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
-        if git(target, "worktree", "remove", "--force", str(target)).returncode == 0:
-            marker.unlink(missing_ok=True)
-            return 0
-        rmtree(real_target)
-        git(common, "worktree", "prune")
+        if git(target, "worktree", "remove", str(target)).returncode != 0:
+            sys.stderr.write("worktree-remove: git refused to remove %s; it is left as it is, check it by hand "
+                             "(git worktree remove %s); reap removes it after the merge.\n" % (target, target))
+            return 1
     else:
-        rmtree(real_target)
+        sys.stderr.write("worktree-remove: %s is not a git worktree; it is left as it is, remove it by hand after checking it.\n" % target)
+        return 1
     marker.unlink(missing_ok=True)
     return 0
 

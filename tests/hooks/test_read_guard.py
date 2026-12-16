@@ -207,8 +207,8 @@ class TestLocal(unittest.TestCase):
     def test_tc9_package_files(self):
         hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())
         pre = hooks["hooks"]["PreToolUse"]
-        bash = next(g for g in pre if g["matcher"] == "Bash")
-        self.assertIn("git_guard.py", bash["hooks"][0]["command"])
+        bash = [g for g in pre if g["matcher"] == "Bash" and "git_guard.py" in g["hooks"][0]["command"]]
+        self.assertEqual(len(bash), 1)
         rb = next(g for g in pre if g["matcher"] == "Read|Bash")
         cmd = rb["hooks"][0]["command"]
         self.assertEqual(cmd, 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/read_guard.py"')

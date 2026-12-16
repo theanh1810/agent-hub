@@ -16,6 +16,7 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "review-packet": "review-packet.py",
     "secret-scan": "secret-scan.py",
     "worktree-sweep": "worktree-sweep.py",
+    "worktree-reap": "worktree-reap.py",  # worktree-reap [--apply] [--local-only] [--budget S] [--project DIR]: remove the merged worktrees of a parent project
     "lesson": "lesson-ledger.py",
     "return-check": "return-check.py",  # return-check <file> [--agent <role>] [--cwd <dir>]
     "ledger": "ledger-record.py",
@@ -23,6 +24,8 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "idle": "idle-report.py",  # idle <session.jsonl | session dir> [--json]
     "cache": "research-cache.py",  # cache <find <words...> | promote [--archive] <slug> | lint> [--dir <cache dir>]
     "freeze": "freeze.py",  # freeze <add|list|check|release> <id> ...: the frozen test list of a run
+    "docs": "docs.py",  # docs <build|check|clean> ...: the human docs set (PDF, manifest, gate checks, leftovers)
+    "project": "project.py",  # project <init|add-repo> NAME --repo PATH ...: a parent project folder of symlinked repos
     "astra-files": "astra-files.py",  # astra-files <tasks.md> <task_id>: write .cm-tmp/astra-files.txt
 }
 RULESET_MESSAGE = "ruleset mode runs only in the agent-hub package repo: python3 tools/check.py ruleset"
@@ -103,7 +106,7 @@ def main(argv):
     if sub == "check":
         if not rest or rest[0] in ("-h", "--help"):
             stream = sys.stdout if rest else sys.stderr
-            print("usage: agent-hub check <plan | ruleset> [args]", file=stream)
+            print("usage: agent-hub check <plan | docs | ruleset> [args]", file=stream)
             return 0 if rest else 2
         if rest[0] == "ruleset":
             print(RULESET_MESSAGE, file=sys.stderr)
@@ -111,8 +114,10 @@ def main(argv):
         if rest[0] == "installed":
             print("installed mode runs only in the agent-hub package repo: python3 tools/check.py installed", file=sys.stderr)
             return 2
+        if rest[0] == "docs":
+            return run_script(root, "docs.py", ["check"] + rest[1:], "agent-hub check docs")
         if rest[0] != "plan":
-            print("agent-hub check: unknown target '%s' (plan | ruleset | installed)" % rest[0], file=sys.stderr)
+            print("agent-hub check: unknown target '%s' (plan | docs | ruleset | installed)" % rest[0], file=sys.stderr)
             return 2
         return check_plan(root, rest[1:])
     if sub == "stamp":

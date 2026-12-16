@@ -49,6 +49,8 @@ Each approval covers one step, never the next. Gates and irreversible actions ar
 
 **Environment change.** A `needs_user_input` with `reason: environment_change_approval` names the command and its code: ask in plain text, not a form, showing the command and code; only the user typing `ok <code>` (or `/env-ok <code>`) approves (`rules/core.md` G17).
 
+**Docs gate (L2 small, L-cfg, L3).** `hooks/docs_gate.py` denies a brainstorm, implement or ba-user end spawn, and `openspec archive`, while the docs of that step are missing, stale or inconsistent (`refs/docs-catalogue.md § Lanes and steps`); the deny prints one `FAIL <id> <reason>` line per failure. Main thread fixes the cause (`ba-user` mode start, `agent-hub docs build --note`) and spawns again; a PDF or the manifest is never edited by hand. `agent-hub check docs <docs-dir> --stage <start|plan|pre-end|end>` runs the same checks.
+
 **Hedged approval is not approval** (`rules/core.md § Ask, never guess`): nothing is stamped or started; a second hedge is the same open gate. Plan, final and devops gates, every permission mode.
 
 ## Final gate

@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import _common  # noqa: E402
+import project_registry  # noqa: E402
 from _paths import config_dir  # noqa: E402
 
 LOCKFILES = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb")
@@ -27,6 +28,19 @@ def warn(msg):
 
 def worktree_root():
     return config_dir() / "worktrees"
+
+
+def project_repo(src):
+    """-> (parent folder, repo folder name, base branch) when src lies in a repo of a registered parent project, else None."""
+    parent = project_registry.project_for(src)
+    if not parent:
+        return None
+    real = os.path.realpath(src)
+    for folder, repo in ((project_registry.read_project(parent) or {}).get("repos") or {}).items():
+        repo_path = repo.get("path") if isinstance(repo, dict) else None
+        if isinstance(repo_path, str) and project_registry.inside(real, os.path.realpath(repo_path)):
+            return parent, folder, repo.get("base_branch") or "main"
+    return None
 
 
 def git(cwd, *args, **kw):
@@ -110,11 +124,18 @@ def clone_modules(root, target):
             warn(NOT_CLONED % "copy failed")
 
 
-def sweep_markers_and_cap(base, name, project):
-    """Delete orphan markers, then refuse (return False) when the cap of live worktrees is reached."""
-    for m in base.glob(".*.complete"):
-        if not (base / m.name[1:-len(".complete")]).is_dir():
-            m.unlink(missing_ok=True)
+def sweep_markers_and_cap(base, name, project, marker_of=None, hint=None):
+    """Delete orphan markers, then refuse (return False) when the cap of live worktrees is reached.
+
+    marker_of(folder name) is the completion marker of a worktree (default: base/.<name>.complete, whose orphans are deleted);
+    hint is the command printed with the refusal (default: worktree-sweep.py)."""
+    if marker_of is None:
+        for m in base.glob(".*.complete"):
+            if not (base / m.name[1:-len(".complete")]).is_dir():
+                m.unlink(missing_ok=True)
+
+        def marker_of(folder):
+            return base / ("." + folder + ".complete")
     raw = os.environ.get("CLAUDE_WORKTREE_CAP", "3")
     if raw.isdigit():
         cap = int(raw)
@@ -122,12 +143,12 @@ def sweep_markers_and_cap(base, name, project):
         warn("worktree-create: CLAUDE_WORKTREE_CAP=%s is not a whole number; using 3" % raw)
         cap = 3
     live = [d for d in sorted(base.iterdir())
-            if d.is_dir() and d.name != name and (d / ".git").exists() and (base / ("." + d.name + ".complete")).exists()]
+            if d.is_dir() and d.name != name and (d / ".git").exists() and marker_of(d.name).exists()]
     if len(live) >= cap:
         warn("worktree-create: refusing a new worktree, %d exist (cap %d):" % (len(live), cap))
         for d in live:
             warn("  %s" % d)
-        warn("run: python3 %s --apply --repo %s --orphans %s"
+        warn(hint or "run: python3 %s --apply --repo %s --orphans %s"
              % (_common.plugin_root() / "scripts" / "worktree-sweep.py", project, base))
         return False
     return True
@@ -165,10 +186,18 @@ def archive_copy(src, target):
                     ignore=shutil.ignore_patterns(*SKIP_DIRS))
 
 
+def mark_done(done, info):
+    """Record the worktree as complete: the project marker file with its details, or the empty .complete file."""
+    if info is None:
+        done.touch()
+    else:
+        project_registry.write_json(done, info)
+
+
 def main():
-    base = worktree_root()
     src = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-    raw = _common.read_stdin_json().get("name")
+    payload = _common.read_stdin_json()
+    raw = payload.get("name")
     if raw:
         name = _common.worktree_name(raw)
         if name is None:
@@ -176,9 +205,25 @@ def main():
             return 1
     else:
         name = "agent-%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), os.getpid())
-    target = base / name
-    done = base / ("." + name + ".complete")
-    if base.is_dir() and not sweep_markers_and_cap(base, name, src):
+    proj = project_repo(src)
+    if proj:
+        parent, folder, base_branch = proj
+        base = Path(parent) / ".worktrees"
+        folder_name = "%s--%s" % (folder, name)
+        markers = Path(parent) / ".agent-hub" / "worktrees"
+        done = markers / (folder_name + ".json")
+        info = {"repo": folder, "path": str(base / folder_name), "branch": None, "base_branch": base_branch,
+                "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "session_id": payload.get("session_id")}
+        hint = "run: python3 %s --apply --project %s" % (_common.plugin_root() / "scripts" / "worktree-reap.py", parent)
+        cap_args = (lambda d: markers / (d + ".json"), hint)
+    else:
+        base = worktree_root()
+        folder_name = name
+        done = base / ("." + name + ".complete")
+        info = None
+        cap_args = ()
+    target = base / folder_name
+    if base.is_dir() and not sweep_markers_and_cap(base, folder_name, src, *cap_args):
         return 1
     base.mkdir(parents=True, exist_ok=True)
     if Path(os.path.realpath(target)).parent != Path(os.path.realpath(base)):
@@ -188,8 +233,9 @@ def main():
         if done.exists():
             print(target)
             return 0
-        git(src, "worktree", "remove", "--force", str(target))
-        shutil.rmtree(target, ignore_errors=True)
+        warn("worktree target exists and is incomplete: %s; remove it by hand after checking it (git worktree remove %s)"
+             % (target, target))
+        return 1
 
     if is_git_repo(src):
         root = Path(git(src, "rev-parse", "--show-toplevel", text=True).stdout.strip())
@@ -197,13 +243,15 @@ def main():
         if add.returncode == 0:
             carry_uncommitted(root, target)
             clone_modules(root, target)
-            done.touch()
+            if info is not None:
+                info["created_head"] = git(target, "rev-parse", "HEAD", text=True).stdout.strip() or None
+            mark_done(done, info)
             print(target)
             return 0
         warn("worktree-create: git worktree add failed (sandbox or permissions?); falling back to a copy.")
 
     archive_copy(src, target)
-    done.touch()
+    mark_done(done, info)
     print(target)
     return 0
 

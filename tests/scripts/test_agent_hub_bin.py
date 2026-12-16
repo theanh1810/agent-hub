@@ -80,5 +80,40 @@ class AstraFilesDispatchTests(unittest.TestCase):
             self.assertEqual((root / '.cm-tmp' / 'astra-files.txt').read_text().split(), ['src/a.py'])
 
 
+class DocsDispatchTests(unittest.TestCase):
+    def run_bin(self, *args, cwd=None):
+        return subprocess.run([sys.executable, '-B', '-I', str(PLUGIN / 'bin' / 'agent-hub'), *args], cwd=cwd, capture_output=True, text=True)
+
+    def test_check_docs_exits_0_on_a_passing_set_and_1_on_a_failing_one(self):
+        import hashlib
+        with tempfile.TemporaryDirectory(prefix='agent-hub-bin-') as tmp:
+            root = Path(tmp).resolve()
+            docs = root / 'docs' / 'ba' / 'demo'
+            docs.mkdir(parents=True)
+            pdf = b'%PDF-1.4\nx\n'
+            (docs / 'yeu-cau.pdf').write_bytes(pdf)
+            manifest = root / '.agent-hub' / 'docs' / 'demo'
+            manifest.mkdir(parents=True)
+            sha = hashlib.sha256(pdf).hexdigest()
+            (manifest / 'docs.yaml').write_text(
+                'slug: demo\ndocs:\n  yeu-cau:\n    file: docs/ba/demo/yeu-cau.pdf\n    version: 1\n    sha256: %s\n'
+                '    history:\n      - {version: 1, date: 2026-12-01, note: first}\n' % sha, encoding='utf-8')
+            ok = self.run_bin('check', 'docs', str(docs), '--stage', 'start')
+            self.assertEqual((ok.returncode, ok.stdout.split()[0]), (0, 'PASS'), ok.stderr)
+            (docs / 'yeu-cau.pdf').write_bytes(pdf + b'edited')
+            bad = self.run_bin('check', 'docs', str(docs), '--stage', 'start')
+            self.assertEqual(bad.returncode, 1)
+            self.assertIn('FAIL D2', bad.stdout)
+
+    def test_docs_and_project_are_subcommands(self):
+        self.assertEqual(self.run_bin('docs', '--help').returncode, 0)
+        self.assertEqual(self.run_bin('project', '--help').returncode, 0)
+
+    def test_check_unknown_target_lists_docs(self):
+        r = self.run_bin('check', 'nope')
+        self.assertEqual(r.returncode, 2)
+        self.assertIn('docs', r.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()

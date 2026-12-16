@@ -11,6 +11,8 @@ Artifacts live at the **workspace root**, one level above the code: `{workspace_
 
 `openspec/`, `docs/changes/`, `docs/brainstorm/`, `docs/reviews/`, the decision-record folder under `docs/`, `docs/errors/`, `docs/audits/`, `docs/devops/` and `.cm-tmp/` all resolve from `{workspace_root}`; `openspec/changes/{plan_id}/` is `{plan_dir}`, a change's one folder, and `{plan_id}` is its name. Code and `docs/CODE-STYLE.md` stay in the sub-repo they describe. `openspec/specs/` is a product's whole spec layer, shared by its sub-repos; a bare `specs/…` in any rule file names `{workspace_root}/openspec/specs/…`.
 
+**Parent project.** A project of several repos has one parent folder, `{CODE_ROOT}/<name>/`, holding `.agent-hub/project.json` (`agent-hub project init`); each repo is a symlink inside it and is never moved. When that file exists the parent is `{workspace_root}`, whichever repo's path the session started from.
+
 **cwd outside `~/Code`** → ask the user **once**, proposing the parent of the nearest git root, and record the answer in `~/.claude/memory/MEMORY.md`. Never ask twice.
 
 **`~/.claude` is not a workspace root**: its plans, reviews and analyses live under `~/.claude/docs/`, which no row below covers, so the `artifact_litter` signal of § Reviewer is the last net does not fire there; every other section binds there too.
@@ -53,7 +55,8 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/design/{slug}/assets/` | designer | only the images `DESIGN.md` cites |
 | `~/.claude/docs/design-library/{lib}/` | designer · implement | **global**; never copied per product or repo |
 | `docs/audits/{YYYY-MM-DD}.md` | auditor | one per day |
-| `docs/ba/{YYYY-MM-DD}-{slug}/` | ba-user (optional plugin `agent-hub-ba`, its `agents/ba-user.md`) | `yeu-cau.md` (start) and `ban-giao.md` (end), rewritten in place by a re-run the same day |
+| `docs/ba/{slug}/` | `agent-hub docs build`, run by main thread from ba-user's sources (`refs/docs-catalogue.md`) | **PDFs only**, no date in the name: `yeu-cau.pdf`, `ban-giao.pdf` and, in L3, `ke-hoach.pdf`; one file per document, updated in place with its version and history printed inside |
+| `.cm-tmp/docs-build-{slug}-{doc}/` | `agent-hub docs build` | the HTML and temp PDF of one build, deleted by the build itself in every outcome |
 | `docs/errors/{session_id}.yaml` | any | only when there is no change folder |
 | `docs/deferred-backlog.md` | implement | written only by the `after_approve` spawn; with the workspace; one line appended per `deferred_errors[]` entry of a run on `Approve`, never rewritten; the user picks items into a new plan later |
 | `{sub_repo}/docs/CODE-STYLE.md` | `/codestyle` · brainstorm · implement | with the sub-repo; style precedence #1 (`refs/code-standards.md`). Implement writes only its `Test layout:` line (+ heading and note if it creates the file, `code-style/README.md` § Test layout) |
@@ -67,6 +70,27 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 Anything outside this table is not created unless the user named it. A decision record is 1-3 sentences and exists only when the decision is hard to reverse, surprising without its context, and a real trade-off. Template and numbering: `refs/rule-authoring.md` § ADRs.
 
 Write each file in a folder the table above names. **Absolutely forbidden**: any file at a **sub-repo root**, or at `{workspace_root}` outside the folders above · a new top-level folder (`qa/`, `evidence/`, `tmp/`, `screenshots/`) · images, logs or dumps under `docs/changes/**` beyond the files listed · an invented path under `docs/`. Test code is not an artifact: `tests/` at a sub-repo root is where `code-style/README.md` § Test layout puts it.
+
+## The docs clean allowlist
+
+The table of § Where writing is allowed and the table of § Parent project and worktrees are the allowlist of `agent-hub docs clean`. Without `--apply` it prints one `WOULD REMOVE <path>` line for each path it may remove, and removes nothing; with `--apply` it removes exactly those. Its reach is the same everywhere (a git work tree, a parent project, a plain folder holding `openspec/`): only the artefact area, which is `.cm-tmp/docs-build-*`, the non-PDF files of a managed `docs/ba/{slug}/` and the non-schema files of `.agent-hub/docs/{slug}/`, so an untracked or ignored file elsewhere (new source, `config.local.yml`, `docker-compose.yml`, `.env`, `.venv/`, `.mcp.json`) is never touched. Only the user's own separate flag `--whole-workspace` widens it to every file no row covers; it still needs `--apply` to remove, prints the list first, and never removes a git-tracked file. No rule, agent or hook text passes `--whole-workspace`. When git cannot say, it removes nothing and prints `KEEP unknown`. Run it listing first, and put the list in `cleanup:`.
+
+- A git-tracked file is never removed: it prints `KEEP tracked <path>`. Git decides, case-insensitively and normalisation-blind (`git ls-files --error-unmatch`), so a case-renamed or decomposed-name file counts as tracked; any git doubt keeps the file.
+- A path under `.worktrees/` or a `.git` is never touched, and a symlinked repo is not followed.
+- A `docs/ba/{YYYY-MM-DD}-{slug}/` folder of an earlier run has no manifest, so it is not managed: it is listed as `KEEP unmanaged`, never removed.
+
+## Parent project and worktrees
+
+Paths of a parent project, resolved from `{workspace_root}`; they are not in the table above because they exist only where `.agent-hub/project.json` or the docs set does.
+
+| Path | Who | Lifetime |
+|---|---|---|
+| `.agent-hub/docs/{slug}/` | ba-user (`yeu-cau.yaml`, `ban-giao.yaml`); `agent-hub docs build` (`docs.yaml`) | the AI set of the docs: sources and the manifest, nothing else; living |
+| `.agent-hub/project.json` | `agent-hub project init` / `add-repo` | the parent project's registry: name, `docs` setting, repos with path and base branch |
+| `.agent-hub/worktrees/{repo}--{name}.json` | the worktree hook | the marker of one worktree of a parent project; deleted by `agent-hub worktree-reap` with the worktree |
+| `.worktrees/{repo}--{name}/` | the worktree hook | a git worktree of a parent project's repo, removed by `agent-hub worktree-reap` (§ Parent project and worktrees) |
+
+A worktree of a repo in a parent project lives in `{workspace_root}/.worktrees/{repo}--{name}/` with a marker under `.agent-hub/worktrees/`; any other repo keeps `~/.claude/worktrees`. `agent-hub worktree-reap --apply` removes one only when every condition holds, any unknown meaning keep: git lists it; nothing uncommitted or ignored differs from the main worktree except build output; its branch is merged into the base branch, locally or as a merged PR; no process runs in it and no session transcript of it changed in the last 15 minutes; `git worktree remove` succeeds without force. It then deletes the marker and keeps the branch. A worktree it keeps prints `KEEP <reason>` and goes to `cleanup:`; no worktree code path passes `--force`.
 
 ## Ephemeral output
 
@@ -97,7 +121,7 @@ Skipping it is a workflow violation: log `pattern: artifact-litter`.
 
 **Worktree and litter sweep (HARD).** In the `after_approve` spawn (in L1, at closeout step 5), `agent-hub worktree-sweep --apply --repo <each changed sub-repo> --orphans ~/.claude/worktrees` removes a worktree only when its HEAD is reachable from a local branch or `refs/backup/wt/*` (a HEAD on neither is pinned there first), nothing uncommitted or ignored differs from the main worktree except build output, no process runs in it, and git removes it without force; it also deletes `.<name>.complete` markers of gone worktrees. Every `KEEP` line goes to `cleanup:` and the final reply; one kept for uncommitted files is named under `Risk`. Then `os.rmdir` an empty `.cm-tmp`, and delete the files under `.playwright-mcp/` the run modified (`os.rmdir` it when empty). No git: `worktrees: n/a - no git`.
 
-This is the one cited exception to the must-ask on deleting data (`rules/core.md § Safety`): level 2, covering `.cm-tmp/` and a worktree passing the four conditions above. A `~/.claude-backups/{plan_id}/{task_id}` closeout did not make, and a branch, commit or worktree with unsaved work, stay level 1: list what would be lost and wait for the typed word.
+This is the one cited exception to the must-ask on deleting data (`rules/core.md § Safety`): level 2, covering `.cm-tmp/`, a worktree passing the four conditions above, a parent project's worktree passing § Parent project and worktrees, and the untracked paths `agent-hub docs clean --apply` lists (§ The docs clean allowlist). A `~/.claude-backups/{plan_id}/{task_id}` closeout did not make, and a branch, commit or worktree with unsaved work, stay level 1: list what would be lost and wait for the typed word.
 
 ## Naming and content
 

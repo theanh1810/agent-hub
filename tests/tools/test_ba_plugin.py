@@ -33,7 +33,7 @@ class ManifestTest(unittest.TestCase):
 
     def test_no_build_pipeline_left(self):
         self.assertFalse((BA / "scripts").exists())
-        self.assertEqual(sorted(p.name for p in (BA / "templates").iterdir()), ["ban-giao-template.md", "yeu-cau-template.md"])
+        self.assertFalse((BA / "templates").exists())
 
 
 class AgentShapeTest(unittest.TestCase):
@@ -66,20 +66,20 @@ class AgentShapeTest(unittest.TestCase):
 
 
 class DocumentRefTest(unittest.TestCase):
-    def test_two_layouts_and_fixed_phrases(self):
+    def test_two_yaml_sources_and_fixed_phrases(self):
         text = (BA / "refs" / "document.md").read_text()
-        self.assertIn("yeu-cau.md", text)
-        self.assertIn("ban-giao.md", text)
-        for key in ("none_stated", "no_outcome", "note_start", "note_end"):
+        self.assertIn("yeu-cau.yaml", text)
+        self.assertIn("ban-giao.yaml", text)
+        for key in ("none_stated", "no_outcome"):
             self.assertIn(f"`{key}`", text)
+        for key in ("note_start", "note_end"):
+            self.assertNotIn(f"`{key}`", text)
 
-    def test_templates_carry_the_ids_and_phrases(self):
-        start = (BA / "templates" / "yeu-cau-template.md").read_text()
-        end = (BA / "templates" / "ban-giao-template.md").read_text()
-        for needle in ("R1", "A1", "Việc đang mở", "Khách chưa nói", "chưa phân tích, chưa ước lượng"):
-            self.assertIn(needle, start)
-        for needle in ("R1", "A1", "Chưa có thông tin", "không kiểm tra lại", "Kết quả kiểm thử"):
-            self.assertIn(needle, end)
+    def test_schemas_carry_the_ids_and_phrases(self):
+        text = (BA / "refs" / "document.md").read_text()
+        for needle in ("requirements:", "acceptance:", "open_questions:", "out_of_scope:", "answers_version:",
+                       "items:", "how_to_check:", "limits:", "R1", "A1", "Khách chưa nói", "Chưa có thông tin"):
+            self.assertIn(needle, text)
 
     def test_brainstorm_reads_the_requirements_doc(self):
         agent = (PLUGINS / "agent-hub" / "agents" / "brainstorm.md").read_text()

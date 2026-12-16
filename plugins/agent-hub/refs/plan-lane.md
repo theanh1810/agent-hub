@@ -52,7 +52,7 @@ Start from `templates/plan/tasks-template.md`. Group tasks under `## Wave <n>`. 
 
 ## cases.md
 
-Brainstorm writes it with the plan, from the scenarios of the deltas and the acceptance list (`A<n>` of a `requirements_doc` when there is one). One row per planned case in `templates/test/CASE-LIST-template.md` shape: `id` is `TC-<task id>-<n>`, `covers` a scenario name, `layer` and `kind` from `refs/roles/test/cases.md § Kinds`, `status` is `planned`, and the added last column `req` holds the `R<n>`/`A<n>` it checks (empty when none). A kind the task's rows in `cases.md § Kinds by task type` name and no case holds is a `WAIVE` row. Brainstorm runs `python3 scripts/case-lint.py <change-dir>/cases.md` and fixes every line before it returns; `agent-hub check plan` prints a `WARN` for a missing file, a lint problem, or a task with `Covers:` and no `TC-<task id>-<n>` row. Test reads it, never edits it (`refs/roles/test/cases.md § Planned cases`).
+Brainstorm writes it with the plan, from the scenarios of the deltas and the acceptance list (`A<n>` of a `requirements_doc` source when there is one). One row per planned case in `templates/test/CASE-LIST-template.md` shape: `id` is `TC-<task id>-<n>`, `covers` a scenario name, `layer` and `kind` from `refs/roles/test/cases.md § Kinds`, `status` is `planned`, and the added last column `req` holds the `R<n>`/`A<n>` it checks (empty when none). A kind the task's rows in `cases.md § Kinds by task type` name and no case holds is a `WAIVE` row. Brainstorm runs `python3 scripts/case-lint.py <change-dir>/cases.md` and fixes every line before it returns; `agent-hub check plan` prints a `WARN` for a missing file, a lint problem, or a task with `Covers:` and no `TC-<task id>-<n>` row. Test reads it, never edits it (`refs/roles/test/cases.md § Planned cases`).
 
 ## plan.vi.md
 
@@ -63,6 +63,8 @@ One block per task, headed `### <n>.<m> <tiêu đề>`, in the task-id order of 
 The app reads the Vietnamese titles from `plan.vi.md`: a task block `### <n>.<m> <title>` and a wave heading `## <wave word> <n> — <title>` per `## Wave <n>` of `tasks.md` (`plan-check` WARNs on a missing wave heading; the template shows the form).
 
 Use the project glossary's terms. Keep field names, endpoints, statuses and file names in English.
+
+When the brief carries `requirements_doc`, `design.yaml` holds `requirements_doc_version: <N>`, the `docs.yeu-cau.version` read from `docs.yaml` at intake. After plan-write, main thread runs `agent-hub docs build --docs-dir docs/ba/<slug> --doc ke-hoach --note "<one line>"`, which renders `plan.vi.md` into `ke-hoach.pdf` (L3 only; the user reads that PDF at the plan gate, `refs/docs-catalogue.md`). A plan edited after the gate is rebuilt with a new `--note`. Every L3 brief to brainstorm and implement carries `lane: L3`, `docs_dir:` and `plan_dir:` (`refs/docs-catalogue.md § Brief lines the gate reads`).
 
 Above the first task block, one line `Bản vẽ: <path>[, <path>…]`, `Bản vẽ: không có luồng thay đổi — <lý do>` or `Bản vẽ: bỏ qua — <lý do>` (`refs/diagram.md`).
 

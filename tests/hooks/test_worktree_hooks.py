@@ -317,6 +317,97 @@ class WorktreeHooksTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertFalse((self.base / '.a.complete').exists())
 
+    def _parent(self, repo):
+        """A registered parent project whose repo link points at repo; -> the parent folder."""
+        parent = self.tmp / 'parent'
+        (parent / '.agent-hub').mkdir(parents=True)
+        os.symlink(repo, parent / 'repo')
+        (parent / '.agent-hub' / 'project.json').write_text(json.dumps(
+            {'name': 'p', 'docs': 'required', 'repos': {'repo': {'path': str(repo), 'base_branch': 'main'}}}))
+        (self.cfg / 'agent-hub').mkdir(parents=True)
+        (self.cfg / 'agent-hub' / 'projects.json').write_text(json.dumps({'parents': [str(parent)]}))
+        return parent
+
+    def test_legacy_incomplete_target_refused_and_left(self):
+        r = self.repo()
+        t = self.base / 'a'
+        t.mkdir(parents=True)
+        (t / 'keep.txt').write_text('x')
+        calls = self.tmp / 'git-calls'
+        shim = self.tmp / 'bin'
+        shim.mkdir()
+        real_git = subprocess.run(['which', 'git'], capture_output=True, text=True).stdout.strip()
+        (shim / 'git').write_text('#!/bin/sh\necho "$@" >> %s\nexec %s "$@"\n' % (calls, real_git))
+        (shim / 'git').chmod(0o755)
+        p = self.create(r, 'a', PATH=str(shim) + os.pathsep + os.environ['PATH'])
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('worktree target exists and is incomplete: %s; remove it by hand after checking it '
+                      '(git worktree remove %s)' % (t, t), p.stderr)
+        self.assertEqual((t / 'keep.txt').read_text(), 'x')
+        self.assertNotIn('worktree remove', calls.read_text() if calls.exists() else '')
+
+    def test_remove_refuses_when_git_refuses(self):
+        r, t, _sha = self._detached_commit('a')
+        (t / 'untracked.txt').write_text('work')
+        p = run_hook(REMOVE, self.base / 'a', r, self.cfg)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertIn('git refused to remove', p.stderr)
+        self.assertEqual((t / 'untracked.txt').read_text(), 'work')
+        self.assertTrue((self.base / '.a.complete').exists())
+
+    def test_remove_refuses_non_git_dir(self):
+        r = self.repo()
+        t = self.base / 'a'
+        t.mkdir(parents=True)
+        (t / 'f').write_text('x')
+        p = run_hook(REMOVE, t, r, self.cfg)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertTrue((t / 'f').exists())
+
+    @unittest.skipUnless(POSIX, 'symlink needs privileges on Windows')
+    def test_project_worktree_in_parent_and_removal(self):
+        r = self.repo()
+        parent = self._parent(r)
+        p = self.create(r, 'a')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        t = parent / '.worktrees' / 'repo--a'
+        self.assertEqual(p.stdout.strip(), str(t))
+        marker = parent / '.agent-hub' / 'worktrees' / 'repo--a.json'
+        info = json.loads(marker.read_text())
+        self.assertEqual((info['repo'], info['base_branch'], info['path']), ('repo', 'main', str(t)))
+        self.assertEqual(info['created_head'], subprocess.run(['git', '-C', str(r), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip())
+        self.assertEqual(self.create(r, 'a').stdout.strip(), str(t))   # a complete target is reused
+        q = run_hook(REMOVE, t, r, self.cfg)
+        self.assertEqual(q.returncode, 0, q.stderr)
+        self.assertFalse(t.exists())
+        self.assertFalse(marker.exists())
+
+    @unittest.skipUnless(POSIX, 'symlink needs privileges on Windows')
+    def test_project_incomplete_target_refused(self):
+        r = self.repo()
+        parent = self._parent(r)
+        t = parent / '.worktrees' / 'repo--a'
+        t.mkdir(parents=True)
+        (t / 'keep.txt').write_text('x')
+        p = self.create(r, 'a')
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('worktree target exists and is incomplete: %s' % t, p.stderr)
+        self.assertTrue((t / 'keep.txt').exists())
+
+    def test_hooks_hold_no_force_and_no_worktree_rmtree(self):
+        scripts = HOOKS.parent / 'scripts'
+        for f in (CREATE, REMOVE, scripts / 'worktree-reap.py'):
+            if not f.exists():
+                continue
+            src = f.read_text()
+            self.assertNotIn('--force', src, f.name)
+            self.assertNotRegex(src, r'["\']-f["\']', f.name)
+            if f != CREATE:
+                self.assertNotIn('rmtree', src, f.name)
+        # create keeps one rmtree: the partial node_modules copy in clone_dir, never the worktree
+        self.assertEqual(CREATE.read_text().count('rmtree'), 1)
+        self.assertIn('shutil.rmtree(dst', CREATE.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()
