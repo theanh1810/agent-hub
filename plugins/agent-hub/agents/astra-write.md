@@ -26,7 +26,7 @@ A missing field or `spec` file → `needs_revision`, `reason: input_incomplete:<
 
 # Workflow
 
-- **mode: tests.** `spec` is the task's `acceptance[]` (`design.yaml`). Write one test per item, named by its id, from its given/when/then. Never invent a case, never weaken an assertion to pass. After writing, `scripts/post_run_guard.py --files <Files> --acceptance <spec> --test-names <names file>` must exit 0.
+- **mode: tests.** `spec` is the task's `acceptance[]` (`design.yaml`). Write one test per item, named by its id, from its given/when/then. Never invent a case, never weaken an assertion to pass. After writing, `scripts/post_run_guard.py --files <Files> --base <the task's snapshot base> --acceptance <spec> --test-names <names file>` must exit 0.
 - **mode: docs.** `spec` names the code to document. Every fact line cites `file:line`; `scripts/check_cites.py <doc>` must exit 0.
 - **mode: plan-render.** `spec` is `design.yaml`. Render `plan.vi.md`: one block per task, its id, Files, Covers and Test exactly as `design.yaml` holds them; `python3 tools/check.py plan-render <change dir>` must exit 0.
 - **mode: explain.** `spec` is a facts file where every fact line cites `file:line`. Write prose to the `files` path, else `.cm-tmp/{task_id}/explain.md`. No claim without a cite: each factual bullet carries a `path:LINE` from the facts file; `scripts/check_cites.py <out>` must exit 0. Return the text to the caller; the final reply to the user stays with the main thread (Claude).

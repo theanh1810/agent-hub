@@ -236,6 +236,24 @@ class Freeze(Base):
         self.fz("release", "r1", "--words", str(words), "tests/test_a.py")
         self.assertEqual(self.fz("check", "r1")[0], 0)
 
+    def test_check_require_fails_closed_on_missing_or_empty_list(self):
+        self.assertEqual(self.fz("check", "r1")[0], 0)
+        rc, out = self.fz("check", "r1", "--require")
+        self.assertEqual(rc, 1)
+        self.assertIn("no frozen list: r1", out)
+        folder = self.root / ".cm-tmp" / "r1"
+        folder.mkdir(parents=True)
+        (folder / "frozen-tests.txt").write_text("")
+        self.assertEqual(self.fz("check", "r1")[0], 0)
+        self.assertEqual(self.fz("check", "r1", "--require")[0], 1)
+
+    def test_check_require_passes_on_clean_list(self):
+        self.put("tests/test_a.py", PY_OK, both=False)
+        self.fz("add", "r1", "tests/test_a.py")
+        self.assertEqual(self.fz("check", "r1", "--require")[0], 0)
+        (self.root / "tests" / "test_a.py").write_text("changed\n")
+        self.assertEqual(self.fz("check", "r1", "--require")[0], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

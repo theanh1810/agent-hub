@@ -4,7 +4,7 @@ Mode routing: `refs/lanes.md` names one reviewer mode per lane; `agents/reviewer
 
 Roles, as on a dev team:
 
-- **implement** = author: creates the branch, commits locally. **devops** pushes and opens the MR at the plan's end. implement never reviews its own MR or merges.
+- **implement** = author: creates the branch. **devops** commits the change once after the final-gate `Approve`, then pushes and opens the MR at the plan's end. implement never reviews its own MR or merges.
 - **reviewer** = reviewer: pulls the branch, scans the diff and returns the verdict, findings and summary text; it writes nothing to GitLab.
 - **devops** = merge actor: posts the reviewer's notes, records the approval and merges on pass.
 - **Author identity** = the user's GitLab account (`gitlab.user` in project `AGENTS.md` or `~/.claude/gitlab-user.txt`); every commit, MR and note is authored as that user via MCP, never another.
@@ -15,10 +15,10 @@ Roles, as on a dev team:
 
 ### Phase A — devops opens the MR (author role)
 
-In a plan: branch once and a local commit per task; push and MR by devops at the plan's end, after the user's approval. With no plan: only when the user asks, through devops.
+In a plan: branch once and one local commit per change after `Approve`; push and MR by devops at the plan's end, after the user's approval. With no plan the commit follows the lane: `refs/closeout.md § End of a run` step 10 (L-cfg in git: one devops commit per batch after `Approve`; L2: devops, only when asked; L1 and L2-direct: main thread inline, only when asked).
 
 1. **Branch**: in a plan `feat/<change>`, made by the first implement spawn (`refs/roles/implement/close-task.md` § Branch); otherwise `git checkout -b <type>/<plan_id>-<slug>`, types `feat | fix | refactor | hotfix | chore | docs`, slug kebab ≤40 chars.
-2. **Commit**: one per task in a plan (a fix after merge review is its own commit, Phase B step 8), else one logical unit; the format is `refs/roles/implement/close-task.md` § Commit, the task named only in its `Refs: <change> / <task_id> / <ticket_id if any>` line.
+2. **Commit**: one per change in a plan (a fix after merge review is its own commit, Phase B step 8, squashed at merge), else one commit for the run when the lane makes one (`refs/closeout.md § End of a run` step 10); the format is `refs/roles/implement/close-task.md` § Commit, the task named only in its `Refs: <change> / <task ids> / <ticket_id if any>` line.
 3. **Push**: `git push -u origin <branch>`.
 4. **Open the MR** via `mcp__mcp_gitlab__save_merge_request` (in a plan once, at the plan's end after the final-gate Approve):
    - **title**: `<type>(<scope>): <clear imperative summary>`, ≤72 chars, never vague ("update code", "fixes", "wip"): intent from the title alone.
@@ -113,7 +113,7 @@ The reviewer's handback (verdict, `findings[]`, summary text) goes to one devops
      Reviewed-by: <gitlab user>
      Plan: <plan_id>
      ```
-   - **`needs_changes`**: leave the MR open, the notes and the summary note above posted by devops with `save_note`, route to `implement` with `fix_list[]`. Do NOT merge. In a plan, devops commits implement's fix as one small commit of its own on the plan branch, its message naming the review finding ids it resolves; a commit resolving a merge conflict is allowed the same way.
+   - **`needs_changes`**: leave the MR open, the notes and the summary note above posted by devops with `save_note`, route to `implement` with `fix_list[]`. Do NOT merge. In a plan, devops commits implement's fix as one small commit of its own on the plan branch, its message naming the review finding ids it resolves, squashed into one commit at merge (`merge.strategy` default `squash`); a commit resolving a merge conflict is allowed the same way.
    - **`blocking`**: as `needs_changes`, marked `blocking`; reroute to `brainstorm` if the root cause is unclear (architectural concern), else to `implement`.
 9. **After merge** (devops, after the merge): verify the target branch updated (`mcp__mcp_gitlab__list_commits`); the source branch is deleted (MR setting); trigger devops if `target=main` AND auto-deploy is configured (project `AGENTS.md`).
 

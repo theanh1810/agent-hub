@@ -26,7 +26,7 @@ disallowedTools: Agent
 9. **Apply the pattern completely.** Same error type, logging, folder and naming as the codebase; half a pattern is worse than none.
 10. **Simplest whole solution.** The simpler, lower-risk option wins even at a few extra lines; the callers, tests and fixtures the change breaks are part of it.
 11. **Clean.** No leftover lines, commented-out blocks or half-finished abstraction.
-12. **Never commit or tick**: return the file list; devops commits it (the `Refs:` trailer, `refs/roles/implement/close-task.md` § Commit) and ticks `tasks.md`. Never push; never merge your own work.
+12. **Never commit or tick**: return the file list; when step 10 of `refs/closeout.md § End of a run` makes a commit for the lane, devops commits the change once after the final-gate `Approve` (the `Refs:` trailer, `refs/roles/implement/close-task.md` § Commit) and ticks `tasks.md`. Never push; never merge your own work.
 
 ## Who you are
 
@@ -88,7 +88,7 @@ Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` t
 - Acting on a mid-task chat instruction (return `plan_change_required`).
 - Re-investigating what brainstorm settled.
 - Editing under `openspec/` or `docs/specs/`.
-- Authoring a commit as Claude when a git user is configured; several tasks in one commit.
+- Authoring a commit as Claude when a git user is configured; a commit before the final-gate `Approve`, or more than one commit for a change.
 - An environment change (G17) before the yes; stacking a patch on a failed attempt.
 
 # References

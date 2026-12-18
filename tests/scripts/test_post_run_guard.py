@@ -67,6 +67,61 @@ class PostRunGuard(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn('test_extra', out)
 
+    def wave_tree(self, *paths):
+        env = {'GIT_INDEX_FILE': str(self.d / '.git' / 'wave-idx'), 'PATH': '/usr/bin:/bin:/opt/homebrew/bin',
+               'HOME': str(self.d)}
+        out = []
+        for cmd in (['read-tree', 'HEAD'], ['add'] + list(paths), ['write-tree']):
+            p = subprocess.run(['git', '-C', str(self.d)] + cmd, check=True, capture_output=True, text=True, env=env)
+            out.append(p.stdout.strip())
+        return out[-1]
+
+    def test_base_ignores_earlier_wave_work(self):
+        (self.d / 'src' / 'b.py').write_text('2\n')
+        (self.d / 'new.py').write_text('x\n')
+        base = self.wave_tree('src/b.py', 'new.py')
+        self.assertEqual(self.run_guard('--files', 'src/a.py')[0], 1)
+        self.assertEqual(self.run_guard('--files', 'src/a.py', '--base', base)[0], 0)
+
+    def test_base_flags_work_after_the_base(self):
+        (self.d / 'src' / 'b.py').write_text('2\n')
+        (self.d / 'new.py').write_text('x\n')
+        base = self.wave_tree('src/b.py', 'new.py')
+        (self.d / 'src' / 'b.py').write_text('3\n')
+        (self.d / 'late.py').write_text('y\n')
+        (self.d / 'new.py').write_text('z\n')
+        rc, out = self.run_guard('--files', 'src/a.py', '--base', base)
+        self.assertEqual(rc, 1)
+        for path in ('src/b.py', 'late.py', 'new.py'):
+            self.assertIn('outside Files: ' + path, out)
+
+    def test_non_ascii_path_is_not_c_quoted(self):
+        (self.d / '\xe9.py').write_text('x\n')
+        self.assertEqual(self.run_guard('--files', '\xe9.py')[0], 0)
+        (self.d / 'src' / '\xfc.py').write_text('x\n')
+        rc, out = self.run_guard('--files', '\xe9.py')
+        self.assertEqual(rc, 1)
+        self.assertIn('outside Files: src/\xfc.py', out)
+
+    def test_non_ascii_path_of_an_earlier_wave_is_ignored_with_base(self):
+        (self.d / '\xe9.py').write_text('x\n')
+        base = self.wave_tree('\xe9.py')
+        self.assertEqual(self.run_guard('--files', 'src/a.py', '--base', base)[0], 0)
+
+    def test_base_head_is_the_default(self):
+        (self.d / 'src' / 'b.py').write_text('2\n')
+        (self.d / 'new.py').write_text('x\n')
+        for files in ('src/a.py', 'src/a.py, src/b.py, new.py'):
+            self.assertEqual(self.run_guard('--files', files), self.run_guard('--files', files, '--base', 'HEAD'))
+        self.assertEqual(self.run_guard('--files', 'src/a.py')[0], 1)
+        self.assertEqual(self.run_guard('--files', 'src/a.py, src/b.py, new.py')[0], 0)
+
+    def test_bad_base_exits_two(self):
+        rc, out = self.run_guard('--files', 'src/a.py', '--base', 'no-such-ref')
+        self.assertEqual(rc, 2)
+        self.assertIn('post_run_guard: ', out)
+        self.assertNotIn('unrecognized arguments', out)
+
     def test_usage_errors(self):
         self.assertEqual(self.run_guard()[0], 2)
         self.assertEqual(self.run_guard('--files', 'a', '--acceptance', 'x.json')[0], 2)

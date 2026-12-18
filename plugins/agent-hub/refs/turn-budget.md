@@ -28,7 +28,7 @@ progress:
   segment: 1
   baseline: {head: string, dirty_paths: [string]}   # the restore point of the run, the shape `agents/implement.md` returns as `extra.baseline`; written by segment 1 and copied unchanged by every resume
   red_before_fix: {cmd: string, exit: 1, evidence_path: string}|null   # a bug task's regression test run on the unfixed code, the shape `agents/implement.md` returns; written by the segment that ran it, null for a non-bug task, copied unchanged by every later rewrite
-  acceptance: {commit: string|null, files: [{path: string, sha256: string}], red: {cmd: string, exit: 1, evidence_path: string}}|null   # implement's `extra.acceptance` (`refs/roles/implement/sources.md § Acceptance tests`); written by the segment that recorded the acceptance run, null when no item applies, copied unchanged by every later rewrite
+  acceptance: {files: [{path: string, sha256: string}], red: {cmd: string, exit: 1, evidence_path: string}}|null   # implement's `extra.acceptance` (`refs/roles/implement/sources.md § Acceptance tests`); written by the segment that recorded the acceptance run, null when no item applies, copied unchanged by every later rewrite
   tree:                # the working tree as this checkpoint leaves it
     head: string
     dirty_paths: [string]

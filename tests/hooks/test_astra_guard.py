@@ -234,7 +234,7 @@ class FrozenTests(unittest.TestCase):
                 self.assertIsNone(self.call("Bash", {"command": cmd}, agent="agent-hub:devops"))
                 out = self.call("Bash", {"command": cmd})
                 self.assertEqual(decision(out), "deny")
-                self.assertIn("after_approve", out["hookSpecificOutput"]["permissionDecisionReason"])
+                self.assertIn("closeout step 10", out["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertEqual(decision(self.call("Bash", {"command": "rm -rf .cm-tmp"}, agent="agent-hub:devops")), "deny")
         self.assertEqual(decision(self.call("Bash", {"command": "echo > .cm-tmp/plan-1/frozen-tests.txt"}, agent="agent-hub:devops")), "deny")
 

@@ -338,7 +338,7 @@ def fenced(role, tool, ti, cwd):
         bad = named_in(cmd)
     if holder:
         if os.path.relpath(real(holder), base).replace(os.sep, "/").startswith(".cm-tmp/"):
-            return ("agent-hub frozen test: %s holds the frozen list; deleting `.cm-tmp/<id>` is the closeout sweep of the after_approve spawn (devops), "
+            return ("agent-hub frozen test: %s holds the frozen list; deleting `.cm-tmp/<id>` is the closeout sweep of closeout step 10, "
                     "not this task's." % holder)
         return ("agent-hub frozen test: %s holds frozen tests and this command can overwrite or delete them. Name only the files you changed; "
                 "restore frozen ones with `agent-hub freeze check <id> --restore`. Only the user's yes (G17) lets main run `agent-hub freeze release`." % holder)

@@ -63,8 +63,8 @@ MAX_GENERATIONS = 64   # compactions counted per spawn; past it the main thread'
 
 BASELINE_REFUSAL = ("agent-hub: this spawn has not run the baseline tests yet. `agents/implement.md` Workflow step 5: run `git status --porcelain`, "
                     "then the project's tests, before the first edit; a red baseline is `needs_user_input` quoting the first failure.")
-COMMIT_REFUSAL = ("agent-hub: this commit message has no `Refs:` line. End the message with `Refs: <change> / <task_id>` on its own line, "
-                  "then the `Co-Authored-By:` line (`refs/roles/implement/close-task.md § Commit`), and commit again.")
+COMMIT_REFUSAL = ("agent-hub: this commit message has no `Refs:` line, and an implement spawn never commits (`agents/implement.md` rule 12): return the file list. "
+                  "The change commit is closeout step 10's, its message ending `Refs: <change> / <task ids>` on its own line, then the `Co-Authored-By:` line.")
 BASELINE_WARNING = "agent-hub: an implement spawn edited code with no baseline test run (refused %d times, then let through)."
 COMMIT_WARNING = "agent-hub: an implement spawn committed with no `Refs:` line (refused %d times, then let through)."
 BASELINE_RISK = "agent-hub: this code edit went through without the baseline test run; state that under `## Risks` of your return."

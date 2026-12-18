@@ -6,7 +6,8 @@ lines) and each file's copy sits under `.cm-tmp/<id>/frozen/`. hooks/astra_guard
 to a listed path.
   add <id> <paths...>                       freeze these files as they are now
   list <id>                                 print the list
-  check <id> [--restore]                    exit 1 when a file differs or is gone; --restore copies the frozen copies back
+  check <id> [--restore] [--require]        exit 1 when a file differs or is gone; --restore copies the frozen copies back;
+                                            --require also exits 1 when the list is missing or empty
   release <id> --words FILE <paths...>      unfreeze with the user's words (kept in released-words.txt); the user's yes only
 `release` must be the first argument (`freeze release <id> ...`); anywhere else it is refused (exit 2), so the write
 guard can match the word. `release` is the main thread's: --words proves nothing alone, main passes the file holding the user's own words
@@ -54,6 +55,7 @@ def main(argv):
     ap.add_argument("--root", default=".")
     ap.add_argument("--words")
     ap.add_argument("--restore", action="store_true")
+    ap.add_argument("--require", action="store_true")
     try:
         a = ap.parse_intermixed_args(argv)
     except SystemExit as exc:
@@ -87,6 +89,9 @@ def main(argv):
         save(folder, [(h, p) for p, h in rows.items()])
         return 0
     if a.action == "check":
+        if a.require and not rows:
+            print("no frozen list: %s" % a.id)
+            return 1
         bad = 0
         for p, h in sorted(rows.items()):
             if os.path.isabs(p) or ".." in p.split("/"):
