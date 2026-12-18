@@ -19,10 +19,14 @@ fix(support-ticket): mail threading, label rendering, orchid menu collisions
 - forwardToLegal mail goes to legal mailbox (internal-only, no appeal link)
 - .gitignore: AI tooling artifacts (.claude, .gitnexus, .playwright-mcp, CLAUDE.md, AGENTS.md)
 
-Refs: plan-2026-06-fix-support-ticket / T7-W2
+Acceptance: 3f2a9c1e5b7d4a60c8e1f9b2d4a6c8e0f1b3d5a7c9e1f2a4b6c8d0e2f4a6b8c0 tests/test_ticket_mail.py
+Acceptance: 9b1d3f5a7c9e0b2d4f6a8c0e1b3d5f7a9c1e3b5d7f9a0c2e4b6d8f0a1c3e5b7d tests/test_ticket_labels.py
+Refs: plan-2026-06-fix-support-ticket / T1-W1, T2-W1, T3-W2
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
 ```
+
+The commit is the whole change, made once after the final-gate `Approve`: the subject is the change's intent (never a task), the bullets span every task, one `Acceptance: <sha256> <path>` line per frozen acceptance file follows them (`Acceptance: n/a` when the plan froze none), and `Refs:` lists the task ids.
 
 Properties this example demonstrates: subject names the area + 3 themes; bullets group by subsystem (mail → blade → orchid → ignore); each bullet names the exact class/method/blade/field; no paraphrase of code; no fluff.
 

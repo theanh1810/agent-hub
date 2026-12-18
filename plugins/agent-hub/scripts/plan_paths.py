@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # python3 -I leaves the script folder off sys.path
 import _paths
+import project_registry
 
 if _paths.lib_path().is_dir():
     sys.path.insert(0, str(_paths.lib_path()))
@@ -43,8 +44,11 @@ def read_yaml(path):
 
 
 def workspace_root(path):
-    """-> the folder holding openspec/ that contains path"""
+    """-> the folder holding openspec/ that contains path; a path inside a registered repo (physical or through its link) maps to the parent project when that holds openspec/"""
     p = os.path.abspath(path)
+    parent = project_registry.project_for(p)
+    if parent and os.path.isdir(os.path.join(parent, 'openspec')):
+        return parent
     while p != os.path.dirname(p):
         if os.path.isdir(os.path.join(p, 'openspec')) or os.path.basename(p) == 'openspec':
             return p if os.path.basename(p) != 'openspec' else os.path.dirname(p)

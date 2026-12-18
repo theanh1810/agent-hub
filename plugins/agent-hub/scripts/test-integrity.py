@@ -9,8 +9,8 @@ tree under --root. One line per problem, never file content:
 Languages: Python, JS/TS, Go, Dart, bats. A test file with only new tests passes. Code files under tests/, test/,
 __tests__/ or spec/ (helpers, fixtures) count as test files. A deleted file whose test names all reappear in another
 new or changed test file, whose assertions total at least the deleted file's, is `moved`, a notice, not a problem.
-The caller passes the run baseline (`extra.baseline`) as --base; HEAD is the default only when none is given, and then
-it holds the run's own commits, which hides a test weakened and committed during the run.
+The caller passes the run baseline (`extra.baseline`) as --base; HEAD is the default only when none is given. HEAD holds
+no run commits before the change commit (one commit per change, made after Approve), so --base stays the run baseline.
 Exit codes: 0 clean · 1 problems · 2 usage error, or a baseline that cannot be read.
 
 Known gaps (not checked here; the reviewer covers what it can):

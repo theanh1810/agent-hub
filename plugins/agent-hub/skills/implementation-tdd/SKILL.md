@@ -20,7 +20,7 @@ The test-first procedure for implement. Rules and gates stay in `agents/implemen
 - Integration cases hit a real store, never a mock; the layer follows the task's `Test:` key.
 - Find how this repo tests first (wrapper, single-test command, CI command); the vendored `npm` lines are examples.
 - Gate 6 (`refs/gates.md`): every `Test:` case green before the task leaves implement; a bug task also records `red_before_fix`.
-- The first failing tests of a task are its acceptance examples (`refs/roles/implement/sources.md § Acceptance tests`); refactor leaves them as committed.
+- The first failing tests of a task are its acceptance examples (`refs/roles/implement/sources.md § Acceptance tests`); refactor leaves them as frozen.
 - A fix that stays red after three attempts returns to the restore point and stops (`refs/error-loop.md`); close-out steps: `refs/closeout.md`.
 - Refactor, mobile and bug-fix procedures: `refs/roles/implement/modes.md`; the bug is root-caused by brainstorm, never here.
 - Term mapping for the vendored text ("your human partner" is the user; no install, fetch, clone, spawn or browser): `skills/implementation-tdd/references/vendor-reading.md`, read when the text below does not fit this repo.

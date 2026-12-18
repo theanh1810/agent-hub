@@ -27,7 +27,6 @@ Each optional plugin installs the same way: `/plugin install <name>@agent-hub`.
 | `agent-hub-integrations` | the `lark-task` skill and MCP launcher scripts |
 | `agent-hub-local-services` | the Docker preflight hook and the local-services reference |
 | `agent-hub-diagrams` | the `diagram-design` and `archify` skills the agents call for flow and architecture drawings, plus seven diagram slash commands |
-| `agent-hub-ba` | `/ba`: the requirements document at the start (input for brainstorm) and the hand-over document at the end, under `docs/ba/`; records only, no analysis |
 | `agent-hub-ui` | the `ui-ux-pro-max` skill (styles, palettes, font pairings, UX guidelines, stack guidance) the designer reads as its tier 3 source |
 
 Optional tools, and what happens without them:
@@ -39,6 +38,16 @@ Optional tools, and what happens without them:
 | Context7 | library questions are answered from the repository and its docs |
 | Playwright plugin | the test agent cannot drive a browser; it reports which cases it could not run |
 | context-mode (output filter; optional, user-installed, see `plugins/agent-hub/refs/toolset.md`) | terminal output is not shortened |
+
+## Human documents, project folders and worktree cleanup
+
+`agent-hub` declares `agent-hub-ba` as a dependency (`"dependencies": ["agent-hub-ba"]` in its `plugin.json`), so `/ba` and the requirements and hand-over documents come with it; install both from the same marketplace. The dependency uses the bare name, which should resolve inside the same marketplace; this is untested until an install. If a plugin manager rejects it, change the entry to `agent-hub-ba@agent-hub`.
+
+- **Human documents are PDF only.** A customer-facing set sits in `docs/ba/{slug}/`: `yeu-cau.pdf` (requirements), `ban-giao.pdf` (hand-over) and, for a full plan, `ke-hoach.pdf`. Each is Vietnamese, has a version and a history table, and has no `.md` copy. Everything the agents read (YAML sources, the manifest `docs.yaml`, plan files) stays in `.agent-hub/docs/{slug}/` and the plan folder. The PDF is rendered through Chrome; without Chrome the build fails and writes nothing. Layout and checks: `plugins/agent-hub/refs/docs-catalogue.md`.
+- **`agent-hub docs build|check|clean`.** `docs build --docs-dir DIR --doc yeu-cau|ban-giao|ke-hoach --note TEXT` renders one PDF and updates the manifest; `agent-hub check docs DIR --stage start|plan|pre-end|end` runs the gate checks; `docs clean` lists leftovers of the docs artefact area and removes them only with `--apply`; the separate `--whole-workspace` flag, for the user only, widens it to every file outside the allowlist; a tracked file is never removed.
+- **`agent-hub project init NAME --repo PATH [--repo PATH ...]`** creates a parent project folder of symlinked repos, with `.agent-hub/project.json`; `project add-repo` adds another repo later.
+- **Worktree reap.** At session start, in a parent project, a hook removes the worktrees whose branch is already merged, with a plain `git worktree remove` and local checks only; it keeps every worktree it is unsure of. Run `agent-hub worktree-reap` by hand to see the verdicts, and add `--apply` to remove.
+- **Brief lines.** The docs gate reads three lines of an agent brief: `lane:` (`L0`, `L1`, `L2-direct`, `L2`, `L-cfg`, `L3`, `L-inv` or `L-ops`; `hotfix: true` for a hotfix), `docs_dir:` (`docs/ba/{slug}`) and `plan_dir:` (`openspec/changes/{plan_id}`, L3 only). A brainstorm, implement or ba-user end spawn with no `lane:` line is denied.
 
 ## Reply language
 

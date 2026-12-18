@@ -19,8 +19,7 @@ A brief stands alone: the agent sees no conversation. Also the shape of a Lark t
 <every path, file:line, ref and prior output the agent needs; no "as discussed">
 
 ## Commit
-<single-agent wave: "commit per refs/roles/implement/close-task.md § Commit".
-multi-agent wave: "commit: no — devops commits"; return the file list.>
+commit: no — when step 10 of refs/closeout.md § End of a run makes one for the lane, devops makes the one change commit after the final-gate Approve; return the file list
 
 ## Tool tips
 <main thread fills; empty is a defect (write "none known" if so).
