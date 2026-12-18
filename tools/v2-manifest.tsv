@@ -173,7 +173,7 @@ plugins/agent-hub/scripts/plan_paths.py	PORT+EDIT	plugins/agent-hub/scripts/plan
 plugins/agent-hub/scripts/review-packet.py	PORT+EDIT	plugins/agent-hub/scripts/review-packet.py	I
 plugins/agent-hub/scripts/secret-scan.py	PORT	plugins/agent-hub/scripts/secret-scan.py	A
 plugins/agent-hub/scripts/store-match.py	NEW	blueprint 3.4	M1
-plugins/agent-hub/scripts/worktree-sweep.py	PORT	plugins/agent-hub/scripts/worktree-sweep.py	A
+plugins/agent-hub/scripts/worktree-sweep.py	PORT+EDIT	plugins/agent-hub/scripts/worktree-sweep.py	A
 plugins/agent-hub/skills/context-compression/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/context-compression/SKILL.md	F5
 plugins/agent-hub/skills/context-compression/references/per-agent.md	PORT+EDIT	plugins/agent-hub/skills/context-compression/references/per-agent.md	F6
 plugins/agent-hub/skills/context-memory/SKILL.md	PORT+EDIT	plugins/agent-hub/skills/context-memory/SKILL.md	F4
@@ -321,7 +321,7 @@ tests/scripts/test_plan_paths.py	PORT+EDIT	tests/scripts/test_plan_paths.py	I
 tests/scripts/test_review_packet.py	PORT+EDIT	tests/scripts/test_review_packet.py	I
 tests/scripts/test_secret_scan.py	PORT	tests/scripts/test_secret_scan.py	A
 tests/scripts/test_store_match.py	NEW	blueprint 2.3	M1
-tests/scripts/test_worktree_sweep.py	PORT	tests/scripts/test_worktree_sweep.py	A
+tests/scripts/test_worktree_sweep.py	PORT+EDIT	tests/scripts/test_worktree_sweep.py	A
 tests/tools/test_attribution_check.py	NEW	WP-D pinned upstream / attribution	D
 tests/tools/test_check_ruleset_pending.py	NEW	WP-B part 2	B
 tests/tools/test_context_mode_patch.py	PORT	tests/tools/test_context_mode_patch.py	A

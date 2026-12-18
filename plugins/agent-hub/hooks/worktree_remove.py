@@ -1,7 +1,7 @@
 """WorktreeRemove hook: remove a worktree this hook family created; refuse any path outside the worktree roots (exit 2).
 
 The roots are ~/.claude/worktrees and <parent>/.worktrees of a project with .agent-hub/project.json. Removal is a plain
-`git worktree remove`; when git refuses, the directory stays as it is (exit 1, one stderr line) and reap handles it after the merge."""
+`git worktree remove`; when git refuses, the directory stays as it is (exit 1, one stderr line); the closeout worktree sweep (refs/closeout.md step 10) removes it once its work is saved, and reap only a worktree under <parent>/.worktrees with a marker, after the merge."""
 import os
 import subprocess
 import sys
@@ -76,7 +76,7 @@ def main():
         pin_head(target, name)
         if git(target, "worktree", "remove", str(target)).returncode != 0:
             sys.stderr.write("worktree-remove: git refused to remove %s; it is left as it is, check it by hand "
-                             "(git worktree remove %s); reap removes it after the merge.\n" % (target, target))
+                             "(git worktree remove %s); the closeout worktree sweep removes it once its work is saved.\n" % (target, target))
             return 1
     else:
         sys.stderr.write("worktree-remove: %s is not a git worktree; it is left as it is, remove it by hand after checking it.\n" % target)

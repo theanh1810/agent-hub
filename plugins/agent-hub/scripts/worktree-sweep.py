@@ -2,13 +2,16 @@
 """worktree-sweep.py [--apply] [--repo PATH ...] [--orphans DIR] [--json]
 
 Judges every linked worktree of each --repo (git worktree list --porcelain, the first entry is the main worktree and is skipped)
-and every child folder of --orphans that has no .git file (those with a .git print one "KEEP <n> worktrees of <repo>" line per repository). Prints "PASS remove <path> (<KB> KB)" or "KEEP <path>: <reason>" per
+and every child folder of --orphans that has no .git file (those with a .git print one "KEEP <n> worktrees of <repo>" line per repository). Prints "PASS remove <path> (<KB> KB)", "PRUNE <path>: directory gone" or "KEEP <path>: <reason>" per
 path, then "removed N (X MB) | kept M". Removes only with --apply, only a path that passes all four conditions, with
 `git -C <repo> worktree remove <path>` and no force option of any kind; never deletes a branch. Exit 0, or 2 on bad arguments. On Windows it prints 'worktree-sweep: not supported on Windows' and exits 0 without judging or removing anything.
 
 Conditions, first failure wins: (1) every commit of the worktree is saved: none that the base branch lacks (git cherry), or HEAD reachable from a local branch or a refs/backup/wt ref, or, with --apply, pinned to refs/backup/wt/<name> first (a dry run prints PIN would and goes on as if pinned, writing no ref), (2) every changed, untracked or
 ignored path outside the regenerable list has identical bytes in the main worktree, (3) no process has its cwd inside, (4) git agrees
-to remove it. Every unknown keeps the path."""
+to remove it. Every unknown keeps the path. A worktree whose folder is already gone is not judged: with --apply one
+`git -C <repo> worktree prune --expire=@<epoch of one day ago>` per repository (one cutoff, computed once for the dry run and the prune) drops that metadata once it has been idle for a day (no force, nothing on disk is touched);
+git itself decides which entries count (`worktree prune --dry-run`), a younger one is KEEP, and a repository where git would also prune an entry this run did not
+report as PRUNE, or could not map to a path, is skipped whole; git is asked in the C locale."""
 import argparse
 import filecmp
 import json
@@ -17,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves the script folder off sys.path
@@ -27,6 +31,8 @@ TASK_DB = 'task-db.sh'   # looked up on PATH; WORKTREE_SWEEP_TASK_DB overrides i
 APPLY = False      # set by main(); read by judge_worktree
 JSON_OUT = False   # set by main(); keeps stdout valid JSON
 TIMEOUT = 30   # seconds per git, lsof or du call; a timeout is KEEP timeout:<cmd>
+PRUNE_WINDOW = 86400   # git prunes only metadata idle at least this long (seconds), so a worktree moved with mv can still be repaired
+C_LOCALE = dict(LC_ALL='C', LANG='C')   # git's `Removing worktrees/` line is parsed, so it must be English
 
 
 class Timeout(Exception):
@@ -38,9 +44,9 @@ def label(cmd):
     return f'{cmd[0]} {sub}'.strip()
 
 
-def run(cmd, cwd=None):
+def run(cmd, cwd=None, env=None):
     try:
-        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT)
+        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, env=env)
     except subprocess.TimeoutExpired:
         raise Timeout(label(cmd))
 
@@ -204,6 +210,30 @@ def linked_worktrees(repo):
     return (paths[0], paths[1:]) if paths else (None, [])
 
 
+def prunable_paths(repo, expire):
+    """The set of linked-worktree paths that `git worktree prune <expire>` would drop in `repo`, or None when git fails.
+    An entry whose path cannot be read from its gitdir file is listed as <unmapped:name>, so it still blocks the prune."""
+    env = dict(os.environ, **C_LOCALE)
+    common = run(['git', 'rev-parse', '--git-common-dir'], repo, env)
+    done = run(['git', 'worktree', 'prune', '--dry-run', expire, '-v'], repo, env)
+    if common.returncode != 0 or done.returncode != 0:
+        return None
+    meta_root = os.path.join(repo, common.stdout.strip(), 'worktrees')
+    paths = set()
+    for line in (done.stdout + done.stderr).splitlines():
+        if not line.startswith('Removing worktrees/'):
+            continue
+        name = line[len('Removing worktrees/'):].split(':', 1)[0]
+        try:
+            with open(os.path.join(meta_root, name, 'gitdir'), encoding='utf-8') as f:
+                content = f.read().strip()
+        except OSError:
+            content = ''
+        # a relative gitdir (worktree.useRelativePaths) is relative to its worktrees/<name> metadata dir; os.path.join keeps an absolute one
+        paths.add(os.path.realpath(os.path.dirname(os.path.join(meta_root, name, content))) if content else f'<unmapped:{name}>')
+    return paths
+
+
 def owner_repo(child):
     """The main worktree of the repository whose linked worktree `child` is, from its .git file; `child` itself when unknown."""
     try:
@@ -257,10 +287,23 @@ def main(argv=None):
     if args.orphans and args.apply:
         drop_orphan_markers(args.orphans)
     results = []
+    prunable = {}   # repo -> prunable_paths(repo, expire), asked once before anything is removed
+    expire = f'--expire=@{int(time.time()) - PRUNE_WINDOW}'   # one cutoff for the dry run and the real prune
     for kind, main_wt, path in candidates:
         kb = 0
         identical = []
         try:
+            if kind == 'worktree' and not os.path.isdir(path):
+                if main_wt not in prunable:
+                    prunable[main_wt] = prunable_paths(main_wt, expire)
+                if prunable[main_wt] is None:
+                    results.append({'path': path, 'verdict': 'KEEP', 'reason': 'directory gone, prune-check-failed', 'kb': 0})
+                elif path in prunable[main_wt]:
+                    results.append({'path': path, 'verdict': 'PRUNE', 'reason': 'directory gone', 'kb': 0, 'repo': main_wt})
+                else:
+                    results.append({'path': path, 'verdict': 'KEEP', 'kb': 0, 'reason': 'directory gone, younger than 1 day or locked '
+                                    '(git worktree repair, or it is pruned by a later sweep)'})
+                continue
             if kind == 'linked':
                 reason = 'has-git:pass its repository as --repo'
             else:
@@ -278,8 +321,31 @@ def main(argv=None):
             reason = f'error:{type(exc).__name__}'
         results.append({'path': path, 'verdict': 'PASS' if reason is None else 'KEEP', 'reason': reason, 'kb': kb if reason is None else 0})
 
+    pruning = [r for r in results if r['verdict'] == 'PRUNE']
+    for repo in sorted({r['repo'] for r in pruning}):   # git prunes every entry it counts, so one this run keeps would be lost too
+        extra = sorted(prunable[repo] - {r['path'] for r in pruning if r['repo'] == repo})
+        for r in pruning:
+            if r['repo'] == repo and extra:
+                r['verdict'], r['reason'] = 'KEEP', f'prune-skipped:{extra[0]} also prunable'
+    pruning = [r for r in pruning if r['verdict'] == 'PRUNE']
+    if args.apply:
+        for repo in sorted({r['repo'] for r in pruning}):
+            try:
+                done = run(['git', 'worktree', 'prune', expire], repo)
+                left = set(linked_worktrees(repo)[1]) if done.returncode == 0 else None
+            except Timeout as exc:
+                done, left = None, None
+                why = f'timeout:{exc}'
+            else:
+                why = f'prune-failed:{done.returncode}'
+            for r in pruning:
+                if r['repo'] == repo and (left is None or r['path'] in left):
+                    r['verdict'], r['reason'] = 'KEEP', why if left is None else 'prune-kept:locked'
+        pruning = [r for r in pruning if r['verdict'] == 'PRUNE']
+    for r in results:
+        r.pop('repo', None)
     passed = [r for r in results if r['verdict'] == 'PASS']
-    kept = len(results) - len(passed)
+    kept = len(results) - len(passed) - len(pruning)
     mb = sum(r['kb'] for r in passed) // 1024
     uncommitted = sum(1 for r in results if (r['reason'] or '').startswith('dirty:'))
     if args.apply and passed:
@@ -305,13 +371,18 @@ def main(argv=None):
     for r in results:
         if r['path'] in grouped:
             continue
-        print(f"PASS remove {r['path']} ({r['kb']} KB)" if r['verdict'] == 'PASS' else f"KEEP {r['path']}: {r['reason']}")
+        if r['verdict'] == 'PASS':
+            print(f"PASS remove {r['path']} ({r['kb']} KB)")
+        elif r['verdict'] == 'PRUNE':
+            print(f"PRUNE {r['path']}: {r['reason']}")
+        else:
+            print(f"KEEP {r['path']}: {r['reason']}")
     for owner in sorted(groups):
         print(f'KEEP {len(groups[owner])} worktrees of {owner}: not judged, pass that repository as --repo')
     if args.apply:
-        print(f'removed {len(passed)} ({mb} MB) | kept {kept} | kept-uncommitted {uncommitted}')
+        print(f'removed {len(passed)} ({mb} MB) | kept {kept} | kept-uncommitted {uncommitted}' + (f' | pruned {len(pruning)}' if pruning else ''))
     else:
-        print(f'removed 0 (0 MB) | kept {kept} | would remove {len(passed)} ({mb} MB), dry run: pass --apply | kept-uncommitted {uncommitted}')
+        print(f'removed 0 (0 MB) | kept {kept} | would remove {len(passed)} ({mb} MB), dry run: pass --apply | kept-uncommitted {uncommitted}' + (f' | would prune {len(pruning)}' if pruning else ''))
     return 0
 
 

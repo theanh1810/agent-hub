@@ -3,11 +3,13 @@ import atexit
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import shutil
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -25,9 +27,9 @@ os.chmod(STUB, 0o755)
 os.environ['WORKTREE_SWEEP_TASK_DB'] = STUB   # in-process tests too: no test reaches the real task-db.sh ledger
 
 
-def sweep(*args, task_db=STUB):
-    env = dict(os.environ, WORKTREE_SWEEP_TASK_DB=task_db)
-    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env)
+def sweep(*args, task_db=STUB, env=None, cwd=None):
+    env = dict(env if env is not None else os.environ, WORKTREE_SWEEP_TASK_DB=task_db)
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env, cwd=cwd)
 
 
 def git(cwd, *args):
@@ -65,6 +67,13 @@ class WorktreeSweepTest(unittest.TestCase):
 
     def listed(self, repo):
         return git(repo, 'worktree', 'list', '--porcelain').stdout
+
+    def age(self, repo, name, days=3):
+        """Backdate the metadata dir of a linked worktree so git counts the entry as idle for `days` days."""
+        meta = repo / '.git' / 'worktrees' / name
+        old = time.time() - days * 86400
+        for path in [meta, *meta.iterdir()]:
+            os.utime(path, (old, old))
 
     def test_merged_clean_worktree_removed(self):
         repo = self.repo()
@@ -374,6 +383,180 @@ class WorktreeSweepTest(unittest.TestCase):
         self.assertIn('KEEP task-db.sh sweep:', res.stdout)
         self.assertEqual(res.returncode, 0)
         self.assertFalse(wt2.exists())
+
+    def test_missing_directory_dry_run_reports_prune_and_keeps_metadata(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        shutil.rmtree(wt)
+        self.age(repo, 'wt1')
+        res = sweep('--repo', str(repo))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f'PRUNE {wt}', res.stdout)
+        self.assertNotIn('FileNotFoundError', res.stdout)
+        self.assertIn('would prune 1', res.stdout)
+        self.assertIn(str(wt), self.listed(repo))
+
+    def test_missing_directory_apply_prunes_metadata_only(self):
+        repo = self.repo()
+        gone = self.worktree(repo, 'gone')
+        live = self.worktree(repo, 'live')
+        shutil.rmtree(gone)
+        self.age(repo, 'gone')
+        res = sweep('--apply', '--repo', str(repo))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f'PRUNE {gone}', res.stdout)
+        self.assertIn('pruned 1', res.stdout)
+        listed = self.listed(repo)
+        self.assertNotIn(str(gone), listed)
+        self.assertNotIn('prunable', listed)
+        self.assertIn('gone', git(repo, 'branch', '--list', 'gone').stdout)   # metadata only: the branch stays
+        self.assertIn(f'PASS remove {live}', res.stdout)   # the live one still goes through its own conditions
+
+    def test_missing_directory_json_verdict_is_prune(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        shutil.rmtree(wt)
+        self.age(repo, 'wt1')
+        res = sweep('--json', '--repo', str(repo))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual([(r['path'], r['verdict']) for r in json.loads(res.stdout)], [(str(wt), 'PRUNE')])
+
+    def test_recently_moved_worktree_is_kept_and_stays_linked(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        (wt / 'work.txt').write_text('uncommitted\n')
+        moved = self.tmp / 'moved'
+        wt.rename(moved)
+        for flags in ((), ('--apply',)):
+            res = sweep(*flags, '--repo', str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn(f'KEEP {wt}: directory gone, younger than 1 day', res.stdout)
+            self.assertNotIn('PRUNE', res.stdout)
+            self.assertNotIn('prune', res.stdout.splitlines()[-1])
+            self.assertIn(str(wt), self.listed(repo))
+        self.assertEqual((moved / 'work.txt').read_text(), 'uncommitted\n')
+        self.assertEqual(git(repo, 'worktree', 'repair', str(moved)).returncode, 0)
+
+    def test_old_missing_directory_is_pruned(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        shutil.rmtree(wt)
+        self.age(repo, 'wt1', days=3)
+        res = sweep('--apply', '--repo', str(repo))
+        self.assertIn(f'PRUNE {wt}', res.stdout)
+        self.assertIn('pruned 1', res.stdout)
+        self.assertNotIn(str(wt), self.listed(repo))
+
+    def test_prunable_empty_directory_blocks_the_prune(self):
+        repo = self.repo()
+        gone = self.worktree(repo, 'gone')
+        empty = self.worktree(repo, 'empty')
+        shutil.rmtree(gone)
+        (empty / '.git').unlink()
+        for name in ('gone', 'empty'):
+            self.age(repo, name)
+        for flags in ((), ('--apply',)):
+            res = sweep(*flags, '--repo', str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn(f'KEEP {gone}: prune-skipped:{empty} also prunable', res.stdout)
+            self.assertIn(f'KEEP {empty}: base-unknown', res.stdout)
+            self.assertNotIn('PRUNE', res.stdout)
+            self.assertNotIn('prune', res.stdout.splitlines()[-1])
+            listed = self.listed(repo)
+            self.assertIn(str(gone), listed)
+            self.assertIn(str(empty), listed)
+
+    def test_locked_entry_stays_when_git_would_not_prune_it(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        git(repo, 'worktree', 'lock', str(wt))
+        shutil.rmtree(wt)
+        self.age(repo, 'wt1')
+        res = sweep('--apply', '--repo', str(repo))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f'KEEP {wt}: directory gone, younger than 1 day or locked', res.stdout)   # git's own dry run leaves a locked entry out
+        self.assertIn('kept 1', res.stdout)
+        self.assertNotIn('pruned', res.stdout.splitlines()[-1])
+        self.assertIn(str(wt), self.listed(repo))
+
+
+    def test_unreadable_gitdir_file_blocks_the_prune(self):
+        repo = self.repo()
+        live = self.worktree(repo, 'live')
+        gone = self.worktree(repo, 'g')
+        shutil.rmtree(gone)
+        (repo / '.git' / 'worktrees' / 'live' / 'gitdir').unlink()
+        for name in ('live', 'g'):
+            self.age(repo, name)
+        for flags in ((), ('--apply',)):
+            res = sweep(*flags, '--repo', str(repo))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn(f'KEEP {gone}: prune-skipped:<unmapped:live> also prunable', res.stdout)
+            self.assertNotIn('PRUNE', res.stdout)
+            self.assertNotIn('prune', res.stdout.splitlines()[-1])
+            self.assertTrue((repo / '.git' / 'worktrees' / 'live').is_dir())
+            self.assertTrue((repo / '.git' / 'worktrees' / 'g').is_dir())
+            self.assertTrue(live.is_dir())
+
+    def localized_git_env(self):
+        """An environment whose first PATH entry is a git wrapper that prints git's `Removing worktrees/` line in German unless LC_ALL=C."""
+        real = shutil.which('git')
+        bin_dir = self.tmp / 'fakebin'
+        bin_dir.mkdir()
+        wrapper = bin_dir / 'git'
+        wrapper.write_text(f"""#!{sys.executable}
+import os, subprocess, sys
+res = subprocess.run([{real!r}] + sys.argv[1:], capture_output=True, text=True)
+loc = os.environ.get('LC_ALL') != 'C'
+for stream, text in ((sys.stdout, res.stdout), (sys.stderr, res.stderr)):
+    stream.write(text.replace('Removing worktrees/', 'Entferne worktrees/') if loc else text)
+sys.exit(res.returncode)
+""")
+        wrapper.chmod(0o755)
+        return dict(os.environ, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}', LC_ALL='de_DE.UTF-8', LANG='de_DE.UTF-8')
+
+    def test_localized_git_output_still_prunes(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        shutil.rmtree(wt)
+        self.age(repo, 'wt1', days=3)
+        res = sweep('--apply', '--repo', str(repo), env=self.localized_git_env())
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f'PRUNE {wt}', res.stdout)
+        self.assertIn('pruned 1', res.stdout)
+        self.assertNotIn(str(wt), self.listed(repo))
+
+    def test_relative_gitdir_resolves_against_the_worktree_metadata_dir(self):
+        repo = self.repo()
+        path = self.tmp / 'rel'
+        git(repo, 'worktree', 'add', '--relative-paths', '-q', '-b', 'rel', str(path))
+        self.assertFalse(os.path.isabs((repo / '.git' / 'worktrees' / 'rel' / 'gitdir').read_text().strip()))
+        shutil.rmtree(path)
+        self.age(repo, 'rel', days=3)
+        elsewhere = self.tmp / 'elsewhere'
+        elsewhere.mkdir()
+        res = sweep('--apply', '--repo', str(repo), cwd=str(elsewhere))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn(f'PRUNE {path}', res.stdout)
+        self.assertIn('pruned 1', res.stdout)
+
+    def test_prune_cutoff_is_one_absolute_value_for_both_calls(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        shutil.rmtree(wt)
+        self.age(repo, 'wt1', days=3)
+        log = self.tmp / 'git.log'
+        bin_dir = self.tmp / 'logbin'
+        bin_dir.mkdir()
+        wrapper = bin_dir / 'git'
+        wrapper.write_text(f"#!/bin/sh\ncase \"$*\" in *'worktree prune'*) echo \"$*\" >> {log};; esac\nexec {shutil.which('git')} \"$@\"\n")
+        wrapper.chmod(0o755)
+        res = sweep('--apply', '--repo', str(repo), env=dict(os.environ, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}'))
+        self.assertIn('pruned 1', res.stdout, res.stderr)
+        flags = [part for line in log.read_text().splitlines() for part in line.split() if part.startswith('--expire=')]
+        self.assertEqual(len(flags), 2)
+        self.assertEqual(flags[0], flags[1])
+        self.assertRegex(flags[0], r'^--expire=@\d+$')
 
 
 @unittest.skipUnless(os.name == 'nt', 'Windows-only: worktree-sweep refusal')
