@@ -56,6 +56,26 @@ def workspace_root(path):
     raise ValueError(f'{path} is not inside an openspec/ workspace')
 
 
+def artifact_root(path):
+    """-> the workspace root artifacts resolve from (refs/artifact-layout.md § Where the workspace root is): the project parent, else
+    CODE_ROOT plus exactly one segment (never CODE_ROOT itself), else the folder holding openspec/, else path"""
+    p = os.path.abspath(path)
+    parent = project_registry.project_for(p)
+    if parent:
+        return parent
+    code_root = os.path.realpath(os.environ.get('CODE_ROOT') or os.path.expanduser('~/Code'))
+    try:
+        below = os.path.relpath(os.path.realpath(p), code_root)
+    except ValueError:   # another Windows drive
+        below = os.pardir
+    if below != os.curdir and below.split(os.sep)[0] != os.pardir:
+        return os.path.join(code_root, below.split(os.sep)[0])
+    try:
+        return workspace_root(p)
+    except ValueError:
+        return p
+
+
 def ephemeral_dir(root, plan_id):
     """-> Path of the throwaway folder of a change, root/.cm-tmp/{plan_id}; not created here."""
     return Path(root) / EPHEMERAL_DIR / plan_id

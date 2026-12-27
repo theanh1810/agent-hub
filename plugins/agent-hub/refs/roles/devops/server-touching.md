@@ -61,4 +61,4 @@ Infrastructure does **not** use Use Cases: it uses an ADR in the project's ADR f
 | Failure record | `docs/devops/{agent}-{task_id}-{YYYYMMDD-HHMMSS}.yaml` | on `status=failed`; `docs/devops/` is registered to devops as a whole folder |
 | Server info | `docs/devops/` — `SERVER-INFO.md` and what it references | from the template, only after the user answered; vault references only |
 
-Everything else is ephemeral under `.cm-tmp/{task_id}/`, deleted before the task is done. Nothing at a sub-repo root or at `{workspace_root}` outside the `refs/artifact-layout.md § Where writing is allowed` folders; nothing under `{plan_dir}`.
+Everything else is ephemeral under `.cm-tmp/{task_id}/`, kept until the step-10 sweep. Nothing at a sub-repo root or at `{workspace_root}` outside the `refs/artifact-layout.md § Where writing is allowed` folders; nothing under `{plan_dir}`.

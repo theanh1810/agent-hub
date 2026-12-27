@@ -152,6 +152,20 @@ class StageChecksTests(Fixture):
         write(self.root / ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.html", "x")
         self.failing("start", "D7")
 
+    def test_d7_ignores_dotfiles_in_both_folders(self):
+        write(self.docs / ".DS_Store", "x")
+        write(self.root / f".agent-hub/docs/{self.slug}/.DS_Store", "x")
+        self.assertEqual(self.check("start"), [])
+
+    def test_d7_ignores_the_build_temp_of_another_slug(self):
+        write(self.root / ".cm-tmp/docs-build-other-yeu-cau/yeu-cau.html", "x")
+        write(self.root / ".cm-tmp/docs-build-demo-two-yeu-cau/yeu-cau.html", "x")
+        self.assertEqual(self.check("start"), [])
+
+    def test_d7_an_unknown_pdf_beside_the_catalogue_ones(self):
+        write(self.docs / "extra.pdf", PDF)
+        self.failing("start", "D7")
+
     def test_end_stage_needs_ban_giao_but_start_does_not(self):
         (self.docs / "ban-giao.pdf").unlink()
         self.assertEqual(self.check("start"), [])

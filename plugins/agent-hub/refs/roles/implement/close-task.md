@@ -37,12 +37,13 @@ Co-Authored-By: <the session's model attribution line>
 - `type` ∈ `feat, fix, refactor, hotfix, chore, docs, test, perf, ci, build`; scope is the module; imperative present tense.
 - The subject states intent and stands alone ("fix mail Reply-To header", never "Fix bug", "Phase 1", "Update code"); the task is named by the `Refs:` line, never in the subject. The body says why, admits what is weak, carries no `TODO`, and any confirmed bug hypothesis.
 - **At most one commit per change**, when closeout step 10 makes one for the lane, made by devops (L1 and L2-direct: main thread inline, only when the user asked; `refs/closeout.md § End of a run` step 10) after the final-gate `Approve`, the archive and the bookkeeping (`refs/closeout.md § End of a run`), from the union of every task's returned files (`refs/gates.md § Gate procedures`); the subject states the change's intent, never a task. The body bullets group by subsystem across all tasks, then one `Acceptance: <sha256> <path>` line per frozen acceptance file (`Acceptance: n/a` when the plan froze none), then `Refs: <change> / <task ids comma-separated> / <ticket_id if any>`. There is no task, wave or restore commit; nothing is pushed. A fix or conflict-resolution commit after merge review is its own small commit.
+- **The commit is its own Bash call.** Run checks, `freeze check`, edits and restores in earlier calls; before `git commit` the call holds only `cd`, `git add` and read-only commands (`hooks/commit_tests_guard.py` refuses the rest). A conflict resolution that drops a test, even one the other side removed, is refused too: return `needs_user_input`, reason `test_change`.
 
 ## Branch
 
 - Never commit to `main` or `develop`.
 - A change has one branch: its first `implement` spawn creates `feat/<change>` off the target before any edit; the work stays uncommitted there until the change commit. Without a change folder: a feature branch; whether a commit follows is closeout step 10's per-lane call (`refs/closeout.md § End of a run`).
-- Push, MR and branch integration belong to `devops` on the user's word; never merge or review it.
+- Push, MR and branch integration belong to `devops` on the user's word; never merge or review it. `git push` runs alone, as the last step.
 
 ## Write the result
 
@@ -65,7 +66,7 @@ Before step 5, the drawing step of `refs/diagram.md` (L3: confirm or update; L2:
 
 ## Cleanup
 
-`rm -rf {workspace_root}/.cm-tmp/{task_id}`, except when that folder holds the frozen list of a run with no plan (the freeze id is the task id): keep it, step 10's `freeze check --require` reads it; every sweep beyond that runs at step 10, after the commit when one is due (`refs/closeout.md § End of a run`). Then `git status --short` in each sub-repo this task changed: remove or gitignore every `??` line this task created outside its `Files:` (a planned new file is `git add -N`, intent-to-add, shown ` A`). With no git, `~/.claude-backups/{plan_id}/{task_id}/` stays: the review packet diffs against it, and step 10 deletes it, after the commit when one is due.
+Keep `{workspace_root}/.cm-tmp/{task_id}` as it is: scratch is swept once, at step 10 (`refs/closeout.md § End of a run`). Then `git status --short` in each sub-repo this task changed: every `??` line this task created outside its `Files:` is gitignored, or named in `cleanup:` (a planned new file is `git add -N`, intent-to-add, shown ` A`). With no git, `~/.claude-backups/{plan_id}/{task_id}/` stays: the review packet diffs against it, and step 10 deletes it, after the commit when one is due.
 
 ## Freeze for review
 

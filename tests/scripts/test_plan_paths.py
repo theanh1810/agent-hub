@@ -119,6 +119,31 @@ class WorkspaceRootTests(RootCase):
             self.assertEqual(PP.live_specs(repo / 'openspec' / 'changes' / 'c1'), repo / 'openspec' / 'specs')
 
 
+class ArtifactRootTests(RootCase):
+    def setUp(self):
+        super().setUp()
+        self.code = self.root / 'code'
+        (self.code / 'openspec').mkdir(parents=True)
+        env = mock.patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(self.root / 'config'), 'CODE_ROOT': str(self.code)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_under_code_root_it_is_one_segment_below_never_code_root(self):
+        deep = self.code / 'app' / 'repo' / 'src'
+        put(deep, 'openspec/changes/c1/tasks.md')
+        self.assertEqual(PP.artifact_root(deep), str(self.code / 'app'))
+        self.assertEqual(PP.artifact_root(self.code / 'app'), str(self.code / 'app'))
+
+    def test_a_project_parent_wins(self):
+        put(self.code, 'app/repo/.agent-hub/project.json', '{}')
+        self.assertEqual(PP.artifact_root(self.code / 'app' / 'repo' / 'src'), str(self.code / 'app' / 'repo'))
+
+    def test_outside_code_root_the_openspec_folder_wins_else_the_path_itself(self):
+        put(self.root, 'elsewhere/openspec/changes/c1/tasks.md')
+        self.assertEqual(PP.artifact_root(self.root / 'elsewhere' / 'sub'), str(self.root / 'elsewhere'))
+        self.assertEqual(PP.artifact_root(self.root / 'bare'), str(self.root / 'bare'))
+
+
 class ProjectWorkspaceRootTests(RootCase):
     def setUp(self):
         super().setUp()

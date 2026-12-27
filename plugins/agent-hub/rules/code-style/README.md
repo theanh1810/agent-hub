@@ -73,7 +73,7 @@ The answer is written before the test as one line of the repo's `docs/CODE-STYLE
 
 The report goes to a file because a test printing while loading would break JSON on stdout; Playwright writes paths relative to `testDir`, so the last command makes them absolute. `comm -23 <(sort tests-before.txt) <(sort tests-after.txt)` prints nothing, the second list is longer by exactly the new test files, and the handoff's Validation quotes both counts. A runner not installed is a registry library: install it and report it in `new_dependency` (`rules/core.md` G18).
 
-**No migration**: existing test files stay (Q-TL-2). **Coverage** goes to `.cm-tmp/{task_id}/coverage/`, set on the command line (`--coverageDirectory`, `--coverage.reportsDirectory`, `--cov-report=html:`) leaving repo config untouched; pytest-cov's `.coverage` also needs `COVERAGE_FILE=<that folder>/.coverage`. It is runner output (`refs/artifact-layout.md` § 19.2).
+**No migration**: existing test files stay (Q-TL-2). **Coverage** goes to `.cm-tmp/{task_id}/coverage/`, set on the command line (`--coverageDirectory`, `--coverage.reportsDirectory`, `--cov-report=html:`) leaving repo config untouched; pytest-cov's `.coverage` also needs `COVERAGE_FILE=<that folder>/.coverage`. It is runner output (`refs/artifact-layout.md § Ephemeral output`).
 
 ## Adding a language
 

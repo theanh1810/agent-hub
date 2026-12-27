@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check: the package repo's one check command.
 
-usage: tools/check.py ruleset           run tools/check-ruleset.sh over plugins/agent-hub (needs bash; Windows: Git Bash or WSL)
+usage: tools/check.py ruleset           run tools/check-ruleset.sh over plugins/agent-hub (needs bash; Windows: Git Bash or WSL), then the dead-pointer check over every plugin
        tools/check.py plan PLAN [args]  the Exec rule (every task names Exec: sonnet|astra; astra never covers business logic), then the plugin's plan-check.py; --exec-only stops after the Exec rule
        tools/check.py plan-render PLAN  plan.vi.md carries design.yaml's id, Files, Covers and Test, one block per task
        tools/check.py installed [--cache DIR] [PLUGIN...]  read-only: compare each plugin's files with the installed cache copy of the same version (default cache ~/.claude/plugins/cache/agent-hub); exit 1 on drift
@@ -171,6 +171,69 @@ def _installed(argv):
     return 1 if drift else 0
 
 
+SECTION_POINTER = re.compile(r"([~A-Za-z0-9_./-]+\.md)`?[ \t]*§[ \t]*(?=\S)")
+GATE_STEP_POINTER = re.compile(r"Final gate, steps? (\d+)")
+
+
+def _owned_lines(text):
+    """(line number, line) outside vendored blocks: upstream text cannot be edited to satisfy a check."""
+    vendored = False
+    for number, line in enumerate(text.splitlines(), 1):
+        marker = re.match(r"\s*<!--\s*vendored:(begin|end)\b", line)
+        if marker:
+            vendored = marker.group(1) == "begin"
+        elif not vendored:
+            yield number, line
+
+
+def _has_section(headings, cited):
+    number = re.match(r"\d+(?:\.\d+)*", cited)
+    if number:
+        return any(re.match(re.escape(number.group(0)) + r"(?!\.?\d)", h) for h in headings)
+    names = headings + [re.sub(r"^\d+(?:\.\d+)*\.?[ \t]+", "", h) for h in headings]
+    for end in range(len(cited), 0, -1):
+        if end < len(cited) and cited[end - 1].isalnum() and cited[end].isalnum():
+            continue
+        name = cited[:end].strip().rstrip(".,;:*—-").strip()
+        if name and any(h.startswith(name) and not h[len(name):len(name) + 1].isalnum() for h in names):
+            return True
+    return False
+
+
+def pointer_problems(repo):
+    """Dead pointers check-ruleset.sh does not read: numbered sections and `Final gate, step N` in every plugin,
+    named `file.md § Section` pointers in every plugin but agent-hub (the script owns those)."""
+    plugins = Path(repo) / "plugins"
+    core = plugins / "agent-hub"
+    docs = sorted(plugins.rglob("*.md"))
+    text = {d: d.read_text(encoding="utf-8", errors="replace") for d in docs}
+    gates = text.get(core / "refs" / "gates.md", "")
+    final_gate = re.search(r"(?ms)^## Final gate\b.*?(?=^## |\Z)", gates)
+    out = []
+    for doc in docs:
+        plugin = plugins / doc.relative_to(plugins).parts[0]
+        for number, line in _owned_lines(text[doc]):
+            where = "%s:%d" % (doc.relative_to(repo).as_posix(), number)
+            for m in GATE_STEP_POINTER.finditer(line):
+                if not (final_gate and re.search(r"(?m)^%s\. " % m.group(1), final_gate.group(0))):
+                    out.append("%s -> refs/gates.md § Final gate has no step %s" % (where, m.group(1)))
+            for m in SECTION_POINTER.finditer(line):
+                ref, cited = m.group(1), line[m.end():].split("§")[0].replace("**", "").strip()
+                if not cited or (plugin == core and not cited[0].isdigit()):
+                    continue
+                target = next((p for p in (plugin / ref, core / ref, doc.parent / ref) if p.is_file()), None)
+                if target is None:
+                    same = [d for d in docs if d.name == Path(ref).name]
+                    target = same[0] if len(same) == 1 else None
+                if target is None:
+                    continue  # a product-repo file or CLAUDE.md, not a file of this package
+                headings = [h.replace("**", "") for h in
+                            re.findall(r"(?m)^#{1,6}[ \t]+(.+?)[ \t]*$", target.read_text(encoding="utf-8", errors="replace"))]
+                if not _has_section(headings, cited):
+                    out.append("%s -> %s has no section %s" % (where, ref, cited[:48]))
+    return out
+
+
 def main(argv):
     if argv[:1] == ["installed"]:
         return _installed(argv[1:])
@@ -191,7 +254,13 @@ def main(argv):
         cmd = ["bash", str(REPO / "tools" / "check-ruleset.sh")] + argv[1:]
     else:
         cmd = [sys.executable, str(PLUGIN / "scripts" / "plan-check.py")] + argv[1:]
-    return subprocess.run(cmd, env=env).returncode
+    rc = subprocess.run(cmd, env=env).returncode
+    if argv == ["ruleset"]:  # a custom plugin root names one tree; the pointers span all of them
+        dead = pointer_problems(REPO)
+        for line in dead:
+            print("FAIL pointer " + line)
+        rc = rc or int(bool(dead))
+    return rc
 
 
 if __name__ == "__main__":

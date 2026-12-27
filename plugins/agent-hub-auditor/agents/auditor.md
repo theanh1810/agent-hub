@@ -31,7 +31,7 @@ AUDITOR. Score what the fleet did in a time window and deliver one scorecard wit
 # Workflow
 
 1. **Gather.** Read § Sources over the window (previous 24 h unless `time_window` overrides). Snapshot paths and line counts. A transcript line can weigh a megabyte: read it bounded (truncate, filter first), never load a whole line.
-2. **Score each agent** (`brainstorm`, `scout`, `designer`, `implement`, `reviewer`, `test`, `devops`), then per spawn effort and `run_mode` (`refs/effort-routing.md § Calibration data`), `N/A` where an effort has no runs:
+2. **Score each agent** (`brainstorm`, `scout`, `designer`, `implement`, `reviewer`, `test`, `devops`), then per spawn effort and `run_mode` (`refs/effort-routing.md § Effort per spawn`), `N/A` where an effort has no runs:
 
 | Metric | From | Formula |
 |---|---|---|
@@ -42,7 +42,7 @@ AUDITOR. Score what the fleet did in a time window and deliver one scorecard wit
 | `error_loop_count` | `errors.yaml` `meta.error_loop_count` touched by this agent | sum |
 | `avg_latency_sec` | session log timestamps, spawn start to end | mean |
 | `tool_calls_per_task` | tool invocations / `tasks_run` | ratio |
-| `cap_hit_rate` | subagent transcripts `~/.claude/projects/*/*/subagents/*.jsonl` (§ Sources row 6 matches none of them): first segments whose API requests reached the file's `maxTurns` (`refs/effort-routing.md § Turn caps`) / first segments, plus median resumes per spawn | ratio; pass mark `refs/turn-budget.md § Pass mark` |
+| `cap_hit_rate` | subagent transcripts `~/.claude/projects/*/*/subagents/*.jsonl` (§ Sources row 6 matches none of them): first segments whose API requests reached the file's `maxTurns` (`refs/turn-budget.md § What a cap is`) / first segments, plus median resumes per spawn | ratio; pass mark `refs/turn-budget.md § Pass mark` |
 | `context_overflow_events` | logged emergency closeouts above 85% fill | count |
 | `closeout_complete` | handoffs with a full `closeout` block (all five fields, `CLAUDE.md` §21) / runs that produced a diff | ratio; below 0.8 🔴 `closeout_skipped` |
 | `gate_bypasses` | `errors.yaml` entries `source: gate-bypass` in `docs/changes/*/errors.yaml` and `docs/errors/*.yaml` | count per `pattern` (`review-layers`, `final-user-review`, `orchestrator-first`, `approval-gate`), each with its `by` text; a rise over the previous report is flagged. A bypass the user allowed is counted here, never as a violation |

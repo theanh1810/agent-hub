@@ -17,9 +17,9 @@ G08 A subagent sees none of this conversation, so each brief stands alone (goal,
 | L0 answer | nothing outside the conversation is touched | none | - |
 | L1 fast | the five conditions in G09 | on the user's direct override (G07), main thread edits | - |
 | L2-direct | the six direct-lane conditions (`refs/lanes.md`) | on the user's direct override (G07), main thread edits and runs the gate; reviewer + test in parallel | clarify (if fired), final gate |
-| L2 small | feature or bug, at most 6 files, no contract or shared-symbol change | ba-user start, brainstorm, implement (ends with simplify), reviewer + test in parallel, ba-user end | clarify (if fired), final gate |
-| L-cfg no-plan | any work inside `.claude` or the agent-hub repo | ba-user start, brainstorm, implement per batch, test, one reviewer pass per batch, the user, ba-user end | clarify, approval (structural only), batch gate |
-| L3 planned | every other project: more than 6 files, cross-system, contract/route/schema change | ba-user start, brainstorm (clarify, candidates, approval, plan), machine checks, plan gate, implement per wave, `implement mode=simplify`, test, one blind reviewer pass, final gate, ba-user end, archive | clarify, approval, plan gate, final gate |
+| L2 small | feature or bug, at most 6 files, no contract or shared-symbol change | ba-user start then docs build, brainstorm, implement (ends with simplify), reviewer + test in parallel, ba-user end | clarify (if fired), final gate |
+| L-cfg no-plan | any edit inside `.claude` or the agent-hub repo; a read-only audit is L-inv | ba-user start then docs build, brainstorm, implement per batch, test, one reviewer pass per batch, the user, ba-user end | clarify, approval (structural only), batch gate |
+| L3 planned | every other project: more than 6 files, cross-system, contract/route/schema change | ba-user start then docs build, brainstorm (clarify, candidates, approval, plan), machine checks, plan gate, implement per wave, `implement mode=simplify`, test, one blind reviewer pass, final gate, ba-user end, archive | clarify, approval, plan gate, final gate |
 | L-inv | question, lookup, root-cause only | brainstorm (+ scout / research) | - |
 | L-ops | anything leaving the working tree | devops | the user's yes per irreversible step |
 

@@ -1262,3 +1262,10 @@ plugins/agent-hub/hooks/docs_gate.py	NEW	docs-standard-2026-12-15	OFF
 plugins/agent-hub/hooks/worktree_reap.py	NEW	docs-standard-2026-12-15	OFF
 tests/hooks/test_docs_gate.py	NEW	docs-standard-2026-12-15	OFF
 tests/hooks/test_worktree_reap_hook.py	NEW	docs-standard-2026-12-15	OFF
+plugins/agent-hub/hooks/spawn_checks.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/hooks/test_spawn_checks.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/hooks/commit_tests_guard.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/hooks/test_commit_tests_guard.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/scripts/test_run.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_test_run.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_freeze.py	NEW	tang-toc-quy-trinh-hub	OFF

@@ -6,9 +6,8 @@ maxTurns: 70
 autoCompactWindow: 200000
 color: orange
 skills:
-  - gitnexus-flow
   - implementation-tdd
-tools: Read, Edit, Write, Bash, Grep, Glob, ToolSearch, LSP, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__list_repos, mcp__gitnexus__impact, mcp__gitnexus__api_impact, mcp__gitnexus__detect_changes, mcp__plugin_context7_context7
+tools: Read, Edit, Write, Bash, Grep, Glob, ToolSearch, LSP, mcp__plugin_claude-mem_mcp-search__search, mcp__plugin_claude-mem_mcp-search__save_memory, mcp__gitnexus__list_repos, mcp__gitnexus__impact, mcp__gitnexus__api_impact, mcp__gitnexus__detect_changes
 disallowedTools: Agent
 ---
 # Role
@@ -18,7 +17,7 @@ disallowedTools: Agent
 1. **Honour `binding_scope`.** Edit only `files_allowed[]`. A file outside is `needs_revision`, `reason: scope_extension_needed`. No `binding_scope`: scope it yourself, flag `binding_scope_missing: true`.
 2. **A red baseline stops the task.** Run `git status --porcelain` and the baseline tests before the first edit; a path outside `Files:` or a red test is `needs_user_input`, quoting the first failure. A bug task runs its regression test on the unfixed code first (`red_before_fix`).
 3. **`pattern_reference: <file:line>`** from 2-3 neighbouring files, cited before the first edit.
-4. **Blast radius, once.** `mcp__gitnexus__impact` (`d=1` breaks) before saving a shared or exported symbol; `api_impact` for a route or handler file; both for a symbol reached over a route. A private symbol needs neither: the graph runs only when impact risk is real (`rules/core.md` G13, `skills/gitnexus-flow/SKILL.md`).
+4. **Blast radius, once.** `mcp__gitnexus__impact` (`d=1` breaks) before saving a shared or exported symbol; `api_impact` for a route or handler file; both for a symbol reached over a route. A private symbol needs neither: the graph runs only when impact risk is real (`rules/core.md` G13). Touching a shared symbol: Read `skills/gitnexus-flow/SKILL.md` first.
 5. **A business rule no scenario states is `blocked_needs_spec`**; never guess (`refs/roles/implement/sources.md § Spec layer (SDD)`).
 6. **Every `Test:` case passes before the task leaves implement, and no result is claimed untested.** Exit codes come from the run, never inferred. A browser- or device-only case: say which and why, run lint, type check, build, smoke, state the limit.
 7. **Smallest diff.** Exactly the task: a neighbouring problem goes to `extra.findings[]`, untouched. No speculative generality, unasked config knob, magic value, dead code or reformatted untouched line.
@@ -58,7 +57,7 @@ Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/tur
 4. **Blast radius** per gate 4, on the symbols about to change.
 5. **Start check** (gate 2): `refs/roles/implement/sources.md § Start check`, which records the restore point and covers a `resume: true` spawn.
 6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. The first code writes bring, by hook, craft's § Priorities, § Cases and security, § Naming and § Function and file shape; with `moment_hooks` off, read them before writing. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
-7. **Test.** Every `Test:` case green (gate 6). Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`. Read each exit code from the command itself (`cmd > log 2>&1; echo exit=$?`), never after a pipe (zsh `$pipestatus`, bash `${PIPESTATUS[0]}`); leave no background job at handback, stopping only yours by task id.
+7. **Test.** Every `Test:` case green (gate 6): `agent-hub test related <files>` while working, `agent-hub test full` as the last spawn's gate. Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`. Read each exit code from the command itself (`cmd > log 2>&1; echo exit=$?`), never after a pipe (zsh `$pipestatus`, bash `${PIPESTATUS[0]}`); leave no background job at handback, stopping only yours by task id.
 8. **Close** in the order of `refs/roles/implement/close-task.md § Close sequence`, then write-back.
 
 # Gates
@@ -72,7 +71,7 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 
 ## Stop, do not push through
 
-- `needs_revision` by `reason`: `task_schema_incomplete` · `scope_extension_needed` · `plan_change_required` (plan gap, or the user changed the ask) · `plan_internal_conflict` (a step contradicts a `Done when:`) · `root_cause_unconfirmed` (red after three attempts; quote each) · `acceptance_test_change` (an acceptance test is wrong, `refs/roles/implement/sources.md § Acceptance tests`).
+- `needs_revision` by `reason`: `task_schema_incomplete` · `scope_extension_needed` · `plan_change_required` (plan gap, or the user changed the ask) · `plan_internal_conflict` (a step contradicts a `Done when:`) · `root_cause_unconfirmed` (red after three attempts; quote each) · `library_behaviour_unconfirmed` (`refs/roles/implement/sources.md § Sources`) · `acceptance_test_change` (an acceptance test is wrong, `refs/roles/implement/sources.md § Acceptance tests`).
 - `needs_user_input`: dirty tree, red baseline, an environment change, two conflicting house patterns, a first test file in a repo with no recorded layout (`rules/code-style/README.md § Test layout`).
 - Design brief and requirement disagree: `needs_design_clarification`.
 - Out of your depth: `refs/roles/implement/craft.md § Reporting`. Questions: `refs/option-explanation.md`.

@@ -267,6 +267,98 @@ class FrozenTests(unittest.TestCase):
         self.assertIsNone(self.call("Bash", {"command": "git apply other.diff"}))
 
 
+class ReleaseRecords(unittest.TestCase):
+    """implement and devops may not write the release records of scripts/freeze.py, with or without a frozen list."""
+
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.cwd = self._d.name
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def call(self, tool, ti, agent="agent-hub:implement"):
+        payload = {"tool_name": tool, "tool_input": ti, "cwd": self.cwd}
+        if agent:
+            payload["agent_type"] = agent
+        return decision(run(payload, self.cwd)[1])
+
+    def test_file_tools_denied(self):
+        for name in ("released-words.txt", "stores.txt"):
+            for path in (".cm-tmp/t1/" + name, os.path.join(self.cwd, "other", ".cm-tmp", "t1", name)):
+                for tool in ("Write", "Edit", "MultiEdit"):
+                    for agent in ("agent-hub:implement", "devops"):
+                        with self.subTest(path=path, tool=tool, agent=agent):
+                            self.assertEqual(self.call(tool, {"file_path": path}, agent=agent), "deny")
+
+    def test_bash_writes_denied(self):
+        for cmd in ("printf '## tests/a.py\\n' > .cm-tmp/t1/released-words.txt", "echo x >>.cm-tmp/t1/released-words.txt",
+                    "cat w | tee -a .cm-tmp/t1/released-words.txt", "cp w .cm-tmp/t1/released-words.txt",
+                    "cd .cm-tmp/t1 && echo x >> released-words.txt", "echo %s/repo > .cm-tmp/t1/stores.txt" % self.cwd,
+                    "sed -i s/a/b/ .cm-tmp/t1/stores.txt"):
+            for agent in ("agent-hub:implement", "agent-hub:devops"):
+                with self.subTest(cmd=cmd, agent=agent):
+                    self.assertEqual(self.call("Bash", {"command": cmd}, agent=agent), "deny")
+
+    def test_reads_other_files_and_freeze_commands_allowed(self):
+        for cmd in ("cat .cm-tmp/t1/released-words.txt", "echo x > .cm-tmp/t1/notes.txt", "echo x > data/stores.txt",
+                    "agent-hub freeze add t1 tests/a.py", "agent-hub freeze check t1 --restore"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call("Bash", {"command": cmd}))
+        self.assertIsNone(self.call("Write", {"file_path": "src/stores.txt"}))
+
+    def test_main_thread_release_allowed(self):
+        cmd = "agent-hub freeze release t1 --words .cm-tmp/t1/words.txt tests/a.py"
+        self.assertIsNone(self.call("Bash", {"command": cmd}, agent=None))
+
+
+class FrozenInAnotherRepo(unittest.TestCase):
+    """The frozen list is found from the edited file's repo or worktree upward, not only from the session cwd."""
+
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.cwd = self._d.name
+        self.repo = Path(self.cwd, "repo")
+        self.tree = self.repo / ".claude" / "worktrees" / "w1"
+        for base in (self.repo, self.tree):
+            (base / "tests").mkdir(parents=True)
+        self.freeze(self.repo)
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def freeze(self, base):
+        folder = base / ".cm-tmp" / "plan-1"
+        folder.mkdir(parents=True)
+        (folder / "frozen-tests.txt").write_text("%s  tests/test_a.py\n" % ("0" * 64))
+
+    def call(self, tool, ti, agent="agent-hub:implement"):
+        return decision(run({"tool_name": tool, "agent_type": agent, "cwd": self.cwd, "tool_input": ti}, self.cwd)[1])
+
+    def test_edit_of_a_file_frozen_in_its_repo_is_denied(self):
+        self.assertEqual(self.call("Edit", {"file_path": str(self.repo / "tests" / "test_a.py")}), "deny")
+        self.assertEqual(self.call("Write", {"file_path": "repo/tests/test_a.py"}, agent="agent-hub:devops"), "deny")
+        self.assertIsNone(self.call("Edit", {"file_path": str(self.repo / "tests" / "test_b.py")}))
+
+    def test_bash_write_into_the_repo_is_denied(self):
+        for cmd in ("echo x > repo/tests/test_a.py", "echo x >repo/tests/test_a.py", "rm -r %s" % (self.repo / "tests"),
+                    "find repo -name test_a.py -delete", "echo x > repo/.cm-tmp/plan-1/frozen-tests.txt"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.call("Bash", {"command": cmd}), "deny")
+        self.assertIsNone(self.call("Bash", {"command": "echo x > repo/tests/test_b.py"}))
+
+    def test_worktree_file_uses_the_worktree_list_and_the_repo_list_above(self):
+        target = str(self.tree / "tests" / "test_a.py")
+        self.assertIsNone(self.call("Edit", {"file_path": target}))
+        self.freeze(self.tree)
+        self.assertEqual(self.call("Edit", {"file_path": target}), "deny")
+
+    def test_devops_sweep_of_a_repo_run_folder_allowed(self):
+        cmd = "rm -rf %s" % (self.repo / ".cm-tmp" / "plan-1")
+        self.assertIsNone(self.call("Bash", {"command": cmd}, agent="agent-hub:devops"))
+        self.assertEqual(self.call("Bash", {"command": cmd}), "deny")
+
+
 class ReviewerRow(unittest.TestCase):
     """The reviewer writes only under .cm-tmp/ and its review files; a gate command with a log redirect runs."""
 
@@ -345,6 +437,102 @@ class ReviewerRow(unittest.TestCase):
         self.assertIsNone(go(str(ws / ".cm-tmp" / "t1" / "review-1.log")))
         self.assertIsNone(go(str(ws / "docs" / "changes" / "p" / "review.md")))
         self.assertEqual(go(str(ws / "src" / "app.py")), "deny")
+
+
+class CurrentFolder(unittest.TestCase):
+    """`cd`, subshells and `git -C` move the folder a relative write target resolves from."""
+
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.cwd = self._d.name
+        folder = Path(self.cwd, "app", ".cm-tmp", "plan-1")
+        folder.mkdir(parents=True)
+        Path(self.cwd, "app", "tests").mkdir()
+        (folder / "frozen-tests.txt").write_text("%s  tests/test_a.py\n" % ("0" * 64))
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def call(self, cmd, agent="agent-hub:implement"):
+        return decision(run({"tool_name": "Bash", "agent_type": agent, "cwd": self.cwd, "tool_input": {"command": cmd}}, self.cwd)[1])
+
+    def test_write_after_cd_or_git_dash_c_denied(self):
+        for cmd in ("cd app && rm tests/test_a.py", "cd app && echo x > tests/test_a.py", "cd app && sed -i s/a/b/ tests/test_a.py",
+                    "cd app/tests; rm test_a.py", "git -C app checkout -- tests/test_a.py", "git -C app rm tests/test_a.py",
+                    "git -c a=b -C app restore tests/test_a.py", 'cd app && cd "$X" && rm tests/test_a.py'):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.call(cmd), "deny")
+
+    def test_subshell_folder_is_left_at_its_end(self):
+        self.assertIsNone(self.call("(cd app && ls); rm tests/other.py"))
+        self.assertIsNone(self.call("(cd app && ls); rm tests/test_a.py"))
+        self.assertIsNone(self.call("cd .cm-tmp/x && echo y > f", agent="agent-hub:reviewer"))
+
+
+class EveryAgentButMain(unittest.TestCase):
+    """The release records and `freeze release` are fenced for every agent type; only the main thread passes."""
+
+    ROLES = ("agent-hub:implement", "agent-hub:test", "agent-hub:reviewer", "agent-hub:brainstorm", "agent-hub:astra-run")
+
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.cwd = self._d.name
+        Path(self.cwd, ".cm-tmp", "t1").mkdir(parents=True)
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def call(self, cmd, agent="agent-hub:implement"):
+        payload = {"tool_name": "Bash", "cwd": self.cwd, "tool_input": {"command": cmd}}
+        if agent:
+            payload["agent_type"] = agent
+        return decision(run(payload, self.cwd)[1])
+
+    def test_record_and_release_forms_denied_for_each_role(self):
+        for cmd in ("echo x > .cm-tmp/t1/released-words.txt", "echo x >| .cm-tmp/t1/released-words.txt",
+                    "python3 -c \"open('.cm-tmp/t1/released-words.txt','w').write('x')\"",
+                    "node -e \"require('fs').writeFileSync('.cm-tmp/t1/stores.txt','')\"",
+                    "cp m/released-words.txt .cm-tmp/t1/", "mv m/stores.txt .cm-tmp/t1", "agent-hub freeze \\\nrelease t1 --words w x",
+                    "agent-hub freeze release t1 --words w x", "cat w | agent-hub freeze release t1 --words w x",
+                    'cat "$(agent-hub freeze release t1 --words w x)"', "# don't\nagent-hub freeze release t1 --words w x"):
+            for agent in self.ROLES:
+                with self.subTest(cmd=cmd, agent=agent):
+                    self.assertEqual(self.call(cmd, agent), "deny")
+
+    def test_reading_about_a_release_allowed(self):
+        for cmd in ('grep "agent-hub freeze release"', 'rg -n "a|agent-hub freeze release" docs'):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call(cmd, agent="agent-hub:brainstorm"))
+
+    def test_commit_messages_and_searches_about_a_release_allowed(self):
+        Path(self.cwd, ".cm-tmp", "t1", "frozen-tests.txt").write_text("%s  tests/test_a.py\n" % ("0" * 64))
+        for cmd in ("git commit -m 'feat: agent-hub freeze binds a release'",
+                    "git commit -m \"$(cat <<'EOF'\nfix\n\n`agent-hub freeze release` records blobs\nEOF\n)\"",
+                    "git commit -F - <<'EOF'\nfix\n\n`agent-hub freeze release` records blobs\nEOF",
+                    "git commit -F - <<'EOF'\nfix\n\nrm tests/test_a.py was considered\nEOF",
+                    "git -C . grep -n 'agent-hub freeze release'", "git log --grep 'agent-hub freeze release'"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call(cmd, agent="agent-hub:devops"))
+
+    def test_commit_text_that_runs_is_still_denied(self):
+        Path(self.cwd, ".cm-tmp", "t1", "frozen-tests.txt").write_text("%s  tests/test_a.py\n" % ("0" * 64))
+        release = "agent-hub freeze release t1 --words w x"
+        for cmd in ('git commit -m "$(%s)"' % release, "git commit -m x && " + release,
+                    "git bisect run " + release, "bash <<'EOF'\nrm tests/test_a.py\nEOF",
+                    "git commit -m \"$(cat <<'EOF' | bash\nrm tests/test_a.py\nEOF\n)\""):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.call(cmd, agent="agent-hub:devops"), "deny")
+
+    def test_reading_a_record_through_an_interpreter_names_the_way_to_read_it(self):
+        payload = {"tool_name": "Bash", "cwd": self.cwd, "agent_type": "agent-hub:devops",
+                   "tool_input": {"command": "python3 -c \"print(open('.cm-tmp/t1/released-words.txt').read())\""}}
+        out = run(payload, self.cwd)[1]
+        self.assertIn("use `cat` or `grep` without an interpreter", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_main_thread_passes(self):
+        for cmd in ("agent-hub freeze release t1 --words w x", "echo x > .cm-tmp/t1/released-words.txt"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNone(self.call(cmd, agent=None))
 
 
 if __name__ == "__main__":

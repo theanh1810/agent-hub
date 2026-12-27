@@ -123,6 +123,13 @@ class Baseline(MomentCase):
         for command in ("cat > .cm-tmp/t1/probe.py <<'EOF'\nx\nEOF", "echo done > notes.md", "grep -c 'a > b' src/app.py", "ls 2>/dev/null"):
             self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Bash", agent="b2", command=command))), "", command)
 
+    def test_a_variable_set_in_the_command_is_resolved_before_the_temporary_check(self):
+        for n, command in enumerate(("S=/private/tmp/c/scratchpad; echo x > $S/a.py", "export S=\"/x/scratchpad\" && echo x > \"$S\"/a.py",
+                                     "S=/x/scratchpad\nD=${S}/sub\ncat > ${D}/a.py <<'EOF'\nx\nEOF", "S=$TMPDIR/run; echo x | tee $S/a.py")):
+            self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Bash", agent="v%d" % n, command=command))), "", command)
+        for n, command in enumerate(("R=/repo; echo x > $R/src/app.py", "echo x > $R/src/app.py")):   # an unknown folder may still hold code
+            self.assertNotEqual(self.denied(self.hook("PreToolUse", self.call("Bash", agent="u%d" % n, command=command))), "", command)
+
     def test_only_implement_is_held_to_it(self):
         for role in ("main", "reviewer", "test", "devops"):
             self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Edit", role, file_path="src/app.py"))), "", role)
@@ -241,6 +248,15 @@ class Advisory(MomentCase):
         self.assertIn("undo this write", spec_edit)
         self.assertNotIn("undo this write", self.context(self.hook("PreToolUse", self.call("Edit", "implement", agent="a10", file_path="openspec/changes/x/tasks.md"))))
 
+    def test_the_layout_table_stays_off_scratch_and_unknown_variable_writes(self):
+        commands = ("S=/private/tmp/c/scratchpad; echo x > $S/a.txt", "S=/private/tmp/c/scratchpad; echo x > \"${S}/a.txt\"",
+                    "echo x > $OUT/a.txt", "echo x > \"$(mktemp -d)/a.txt\"", "D=$(mktemp -d); echo x > $D/a.txt")
+        for n, command in enumerate(commands):
+            self.assertEqual(self.hook("PreToolUse", self.call("Bash", "devops", agent="q%d" % n, command=command)), {}, command)
+        for n, command in enumerate(("echo x > docs/x.md", "D=docs; echo x > $D/x.md", "echo 'S=/private/tmp/' && echo x > docs/x.md")):
+            got = self.hook("PreToolUse", self.call("Bash", "devops", agent="k%d" % n, command=command))
+            self.assertIn("§ Where writing is allowed]", self.context(got), command)
+
     def test_red_results(self):
         fail = self.call("Bash", "test", command="npx playwright test")
         self.assertIn("§ Evidence", self.context(self.hook("PostToolUseFailure", fail)))
@@ -319,7 +335,7 @@ class Runners(MomentCase):
         "mvn test", "./mvnw verify", "dotnet test", "rspec", "bundle exec rspec", "bundle exec rake", "rake test", "swift test",
         "xcodebuild -scheme App test", "flutter test", "dart test", "mix test", "php artisan test", "phpunit", "composer test", "make test",
         "make check", "make -j4 test", "ctest", "bazel test //...", "./scripts/test-all.sh", "bash scripts/run-tests.sh", "FOO=1 poetry run pytest",
-        "uv run pytest", "cd sub && pytest", "PYTHONPATH=. python3 -m pytest",
+        "uv run pytest", "cd sub && pytest", "PYTHONPATH=. python3 -m pytest", "agent-hub test full", "agent-hub test related lib/a.dart src/b.ts",
     )
     WRAPPED = (
         "timeout 600 pytest", "gtimeout 60 pytest", "nice pytest", "nice -n 10 pytest", "ionice -c3 pytest", "stdbuf -oL pytest", "env -i pytest",
@@ -335,6 +351,7 @@ class Runners(MomentCase):
         "python3 tools/check.py ruleset", "cargo check", "cargo clippy", "make", "make -j4", "make build", "make -n test", "pytest --version",
         "pytest -V", "pytest --help", "pytest -h", "pytest --collect-only", "cargo test --list-tests", "npm test --dry-run", "npx jest --version",
         "ls tests", "nice -n 10 ls", "if grep pytest x; then echo ok; fi", "just build", "turbo run build", "nx run app:build", "python manage.py migrate",
+        "agent-hub test", "agent-hub test --help", "agent-hub test full --help", "agent-hub test related -h",
     )
 
     def test_every_runner_family_opens_the_gate(self):

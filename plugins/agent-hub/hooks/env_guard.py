@@ -76,6 +76,8 @@ LSOF_KILL = re.compile(r"\bkill\b[^|;&\n]*(\$\(|`)\s*(lsof|pgrep)\b|\b(lsof|pgre
 REMOTE_PIPE = re.compile(r"\b(curl|wget)\b[^|;&\n]*\|\s*(sudo\s+(-\S+\s+)*)?(ba|z|da|k)?sh\b")
 WHICH_SUB = re.compile(r"\$\(\s*(?:which|command\s+-v|type\s+-p)\s+([\w./-]+)\s*\)")
 CTX = {"cwd": "", "devops": False, "venv": False}
+N_FUNC = re.compile(r"(?:^|[\n;])[ \t]*(?:function[ \t]+n(?:[ \t]*\([ \t]*\))?|n[ \t]*\([ \t]*\))\s*\{")   # a top-level `n() {` or `function n {`
+N_WORD = re.compile(r"(?<![\w$./-])n(?![\w.(/-])")   # the bare word n
 PROFILE_WRITE = re.compile(
     r">>?\s*[\"']?(~|\$HOME|/Users/[^/\s]+|/home/[^/\s]+)/\.(zshrc|zprofile|zshenv|bashrc|bash_profile|profile|npmrc|gitconfig|ssh/)")
 REDIRECT = re.compile(r">>?\|?\s*([^\s;&|<>()]+)")
@@ -280,7 +282,7 @@ def check_seg(prog, rest, seg):
             return "%s %s starts, stops or removes containers or images" % (prog, verb)
         if verb == "compose" and any(a in COMPOSE_VERBS for a in rest):
             return None if test_stack(rest) else "%s compose starts, stops or removes containers, images or volumes" % prog
-        if verb in CONTAINER_VERBS:
+        if verb in CONTAINER_VERBS and positional(rest)[:2] not in (["volume", "ls"], ["volume", "list"]):
             return "%s %s starts, stops or removes containers, images or volumes" % (prog, verb)
     if prog in {"docker-compose", "podman-compose"} and any(a in COMPOSE_VERBS for a in rest):
         return None if test_stack(rest) else "%s starts, stops or removes containers" % prog
@@ -352,7 +354,17 @@ def plain(line):
     return "".join(out)
 
 
-def scan(text, depth=0):
+def defines_n(code):
+    """True when the command defines its own shell function `n` before any other use of the word, so a bare `n` is not the version manager."""
+    m = N_FUNC.search(code)
+    if not m:
+        return False
+    head = code[:m.start()]
+    return (unquoted(code, m.start()) and head.count("(") == head.count(")") and not N_WORD.search(head)
+            and not re.search(r"\bunset\b[^;\n]*[ \t]n\b", code))
+
+
+def scan(text, depth=0, own_n=False):
     if depth > 3:
         return None
     for m in SHELL_HEREDOC.finditer(text):
@@ -360,8 +372,9 @@ def scan(text, depth=0):
         if why:
             return why
     lines, subs = git_guard.split_lines(text)
+    own_n = own_n or defines_n("\n".join(lines))
     for sub in subs:
-        why = scan(sub, depth + 1)
+        why = scan(sub, depth + 1, own_n)   # a substitution sees the functions of its shell; `bash -c` does not
         if why:
             return why
     for line in lines:
@@ -410,6 +423,8 @@ def scan(text, depth=0):
                 continue
             prog = os.path.basename(seg[j])
             rest = seg[j + 1:]
+            if own_n and seg[j] == "n" and all(t in SHELL_KW for t in seg[:j]):
+                continue   # the command's own function; `command n`, `sudo n` or a path still reach the real one
             if prog in git_guard.SHELLS:
                 k = next((x for x, a in enumerate(rest) if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", a)), None)
                 h = next((x for x, a in enumerate(rest) if a.startswith("<<<")), None)

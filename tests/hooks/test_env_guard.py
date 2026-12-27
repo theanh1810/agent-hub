@@ -380,6 +380,27 @@ class EnvGuard(unittest.TestCase):
                     self.assertEqual(run(cmd, cwd=d).stdout, "")
             self.assertIn("deny", run("npx unknowntool run", cwd=d).stdout)
 
+    def test_listing_docker_volumes_and_a_shell_function_named_n_pass(self):
+        for cmd in ["docker volume ls", "docker volume list -q", "docker volume ls --format '{{.Name}}' | head",
+                    "podman volume ls",
+                    'n() { echo "$1"; }; n hello',
+                    "function n { echo x; }; n 20",
+                    'n () {\n  wc -l "$1"\n}\nfor f in a b; do n "$f"; done',
+                    'n() { echo "$1"; }; echo "count: $(n dir)"']:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run(cmd).stdout, "", cmd)
+
+    def test_volume_changes_and_the_real_n_are_still_denied(self):
+        for cmd in ["docker volume rm data", "docker volume prune -f", "docker volume create data", "docker volume rm ls",
+                    "docker volume ls -q | xargs docker volume rm", "docker volume rm $(docker volume ls -q)",
+                    "docker volume ls; docker volume rm data",
+                    "n 20", "n lts", "n 20; n() { :; }", "x=$(n 20); n() { :; }", "(n() { :; }); n 20",
+                    "n() { :; }; command n 20", 'n() { command n "$@"; }; n 20', "n() { :; }; /usr/local/bin/n 20",
+                    "n() { :; }; sudo n 20", "n() { :; }; env n 20", "n() { :; }; bash -c 'n 20'",
+                    "n() { :; }; unset -f n; n 20", 'echo "; n() {"; n 20', "cat <<EOF\nn() {\nEOF\nn 20"]:
+            with self.subTest(cmd=cmd):
+                self.assertIn("deny", run(cmd).stdout, cmd)
+
     def test_devops_agent_is_not_asked_for_docker_or_pkill(self):
         for cmd in ["docker compose up -d", "docker rm -f x", "docker-compose down -v", "pkill -f vite", "killall node"]:
             for kind in ("agent-hub:devops", "devops"):

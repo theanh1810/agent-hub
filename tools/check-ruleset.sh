@@ -1336,6 +1336,7 @@ def tree_matches_manifest():
         for dp, ds, fs in os.walk(REPO):
             ds[:] = [d for d in ds if d != '.git']
             present |= {os.path.relpath(os.path.join(dp, f), REPO).replace(os.sep, '/') for f in fs}
+    present = {p for p in present if not p.startswith(('.agent-hub/', 'docs/ba/'))}
     real = ["extra: " + p for p in sorted(present - paths)]
     pend, missing = set(), []
     for p in sorted(paths - present):

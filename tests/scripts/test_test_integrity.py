@@ -124,6 +124,54 @@ class TestIntegrity(Base):
         self.assertEqual(rc, 1)
         self.assertIn("deleted: tests/test_a.py", out)
 
+    def repo(self, files):
+        for rel, text in files.items():
+            self.put(rel, text, both=False)
+        g = ["git", "-c", "user.email=a@b", "-c", "user.name=n"]
+        for cmd in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"]):
+            subprocess.run(g + cmd, cwd=self.root, check=True, capture_output=True)
+
+    def against_head(self, *extra):
+        return run("test-integrity.py", "--base", "HEAD", "--root", str(self.root), *extra)
+
+    def mv(self, old, new):
+        (self.root / new).parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "mv", old, new], cwd=self.root, check=True, capture_output=True)
+
+    def test_moved_file_without_test_names_is_not_a_delete(self):
+        each = "test.each([1])('v %s', (v) => { expect(v).toBeTruthy() })\n"
+        self.repo({"tests/helpers.py": "x = 1\n", "tests/util.py": "y = 2\n", "src/t.test.js": each})
+        self.mv("tests/helpers.py", "tests/test_utils.py")
+        self.mv("tests/util.py", "tests/sub/util.py")
+        (self.root / "tests" / "sub" / "util.py").write_text("y = 3\n")
+        self.mv("src/t.test.js", "src/u.test.js")
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True, capture_output=True)
+        for extra in ((), ("--index",)):
+            with self.subTest(extra=extra):
+                rc, out = self.against_head(*extra)
+                self.assertEqual(rc, 0, out)
+        (self.root / "tests" / "sub" / "util.py").rename(self.root / "tests" / "sub" / "other.py")
+        (self.root / "tests" / "sub" / "other.py").write_text("y = 4\n")
+        self.assertIn("deleted: tests/util.py", self.against_head()[1])
+
+    def test_unchanged_non_ascii_test_file_is_clean(self):
+        self.repo({"tests/test_\u00e9t\u00e9.py": PY_OK})
+        for extra in ((), ("--index",)):
+            with self.subTest(extra=extra):
+                rc, out = self.against_head(*extra)
+                self.assertEqual(rc, 0, out)
+
+    def test_index_flag_judges_what_is_staged(self):
+        self.repo({"tests/test_a.py": PY_OK})
+        (self.root / "tests" / "test_a.py").write_text("def test_a():\n    assert 1\n")
+        self.assertEqual(self.against_head("--index")[0], 0)
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True, capture_output=True)
+        (self.root / "tests" / "test_a.py").write_text(PY_OK)
+        self.assertEqual(self.against_head()[0], 0)
+        rc, out = self.against_head("--index")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("fewer tests: tests/test_a.py", out)
+
     def test_missing_baseline_exits_two(self):
         self.assertEqual(run("test-integrity.py", "--base", "no-such-ref-zz", "--root", str(self.root))[0], 2)
         self.assertEqual(run("test-integrity.py", "--base-dir", str(self.tmp / "nope"), "--root", str(self.root))[0], 2)
@@ -150,6 +198,28 @@ class TestIntegrity(Base):
         self.assertEqual(rc, 1, out)
         self.assertIn("deleted: tests/test_old.py", out)
 
+    def test_names_a_file_already_had_do_not_make_a_delete_a_move(self):
+        self.put("web/Foo.test.js", JS_OK, base_only=True)
+        self.put("web/Bar.test.js", JS_OK, base_only=True)
+        self.put("web/Bar.test.js", "// touched\n" + JS_OK, both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("deleted: web/Foo.test.js", out)
+
+    def test_tests_merged_into_a_file_with_one_same_title_are_moved(self):
+        self.put("web/Foo.test.js", JS_OK, base_only=True)
+        own = "it('a', () => { expect(9).toBe(9); });\n"
+        self.put("web/Bar.test.js", own, base_only=True)
+        self.put("web/Bar.test.js", own + JS_OK, both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("moved: web/Foo.test.js", out)
+
+    def test_deleting_a_blank_file_is_not_a_problem(self):
+        self.put("tests/unit/__init__.py", "", base_only=True)
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+
     def test_freeze_release_must_be_first_argument(self):
         words = self.tmp / "w.txt"
         words.write_text("the user said yes\n")
@@ -173,6 +243,40 @@ class TestIntegrity(Base):
 
     def test_usage_error_exits_two(self):
         self.assertEqual(run("test-integrity.py")[0], 2)
+
+    def test_dart_widget_bloc_and_golden_tests_are_counted(self):
+        for n, opening in enumerate(("testWidgets(", "blocTest(", "blocTest<CounterBloc, List<int>>(", "testGoldens(")):
+            with self.subTest(opening=opening):
+                rel = "test/w%d_test.dart" % n
+                self.put(rel, "%s'a', f);\n%s'b', f);\n" % (opening, opening), base_only=True)
+                self.put(rel, "%s'a', f);\n" % opening, both=False)
+                rc, out = self.check()
+                self.assertEqual(rc, 1, out)
+                self.assertIn("fewer tests: %s (2 -> 1)" % rel, out)
+                (self.base / rel).unlink()
+                (self.root / rel).unlink()
+
+    def test_dart_expect_later_and_verify_are_assertions(self):
+        rel = "test/a_test.dart"
+        self.put(rel, "test('a', () { expectLater(s, emits(1)); verify(() => m.f()); });\n", base_only=True)
+        self.put(rel, "test('a', () {});\n", both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("fewer assertions: %s (2 -> 0)" % rel, out)
+
+    def test_moved_dart_widget_tests_are_recognised_by_name(self):
+        body = "testWidgets('shows the list', (t) async { expect(1, 1); });\nblocTest<B, int>('emits one', verify: (b) {});\n"
+        self.put("test/old_test.dart", body, base_only=True)
+        self.put("test/sub/new_test.dart", body, both=False)
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("moved: test/old_test.dart", out)
+
+    def test_agent_hub_subcommand_runs_the_script(self):
+        self.put("tests/test_a.py", PY_OK, base_only=True)
+        rc, out = run("../bin/agent-hub", "test-integrity", "--base-dir", str(self.base), "--root", str(self.root))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("deleted: tests/test_a.py", out)
 
 
 class Freeze(Base):

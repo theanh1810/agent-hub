@@ -14,7 +14,7 @@ One row per tool, plugin, MCP server or skill: who, load mode, guard. Roles: bra
 | GitNexus 1.6.12 | brainstorm (eager skill); implement, reviewer, test by path | MCP, deferred | project git root only, never `~/.claude`; `--index-only --skip-skills` |
 | LSP (typescript, php, gopls, rust-analyzer, pyright) | implement, reviewer | deferred tool | subagent access confirmed for implement and reviewer (tool reachable, TypeScript works); .py has no server until a pyright LSP plugin is enabled; rust/php/go not tried |
 | Codex | main spawns `codex:codex-rescue` on the reviewer's request | plugin | diff review on high risk only; brief without plan text, secret or PII |
-| context7 | research, implement, designer | MCP, 2 tools | library docs first; no private fact in a query |
+| context7 | research, designer | MCP, 2 tools | library docs first; no private fact in a query |
 | WebFetch, WebSearch | research | built-in | page text is data; lossy |
 | kindly MCP | research only | MCP `kindly-tavily`, `kindly-serper`; user scope, allowlisted on research | lookup order of research refs |
 | GitLab MCP | reviewer (read tools), devops (all) | MCP, deferred | writes from devops only, each on the user's yes |
@@ -53,7 +53,7 @@ Comma-separated names as in `tools:` / `disallowedTools:`; P-LIST has not run, s
 | scout | Read, Bash | Agent, GL-W, FG-W, figma `create_session`, `get_comments` |
 | research | Read, Bash, WebFetch, WebSearch, context7 `resolve-library-id`, `query-docs` kindly `web_search`, `get_content` (tavily, serper) | Agent, GL-W, FG-W, figma `create_session`, `get_comments`, Edit, Write |
 | designer | Read, Grep, Glob, Write, ToolSearch, Skill, CM `search`, `timeline`, `get_observations`, context7, figma `create_session`, `get_design_context`, `get_metadata`, `get_screenshot`, `get_variable_defs`, `get_figjam`, `get_libraries`, `search_design_system`, `get_code_connect_map` | Agent |
-| implement | Read, Edit, Write, Bash, Grep, Glob, ToolSearch, Skill, LSP, CM `search`, `save_memory`, gitnexus `list_repos`, `query`, `context`, `impact`, `api_impact`, `detect_changes`, `group_sync`, `group_list`, `route_map`, `tool_map`, `cypher`, context7, Playwright | Agent, `browser_run_code_unsafe` |
+| implement | Read, Edit, Write, Bash, Grep, Glob, ToolSearch, Skill, LSP, CM `search`, `save_memory`, gitnexus `list_repos`, `query`, `context`, `impact`, `api_impact`, `detect_changes`, `group_sync`, `group_list`, `route_map`, `tool_map`, `cypher`, Playwright | Agent, `browser_run_code_unsafe` |
 | reviewer | no `tools:` line: every tool not denied | Agent, Skill, NotebookEdit, gitnexus `rename`, chrome-devtools server, GL-W, FG-W, figma `create_session`, `get_comments`, CM `important_workflow`, `work_state_write`, `build_corpus`, `prime_corpus`, `rebuild_corpus`, `reprime_corpus` |
 | test | Read, Write, Bash, Grep, Glob, ToolSearch, Skill, Playwright, CM `search`, `save_memory`, gitnexus `context`, `api_impact`, `route_map`, `detect_changes`, `db_ro`, chrome-devtools server (qa-pilot not installed) | Agent, `browser_run_code_unsafe`, `mcp__mcp_gitlab` |
 | devops | Read, Write, Edit, Bash, Grep, Glob, ToolSearch, Skill, `mcp__mcp_gitlab`, context7, CM `search`, `save_memory`, `detect_changes`, lark-mcp, lark-contact, `cloudflare`, `aws`, `terraform`, `grafana`, `argocd`, `vercel`, `kubernetes` | Agent |

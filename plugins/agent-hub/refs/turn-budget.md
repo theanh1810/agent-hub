@@ -61,7 +61,7 @@ Main thread continues a ceiling stop with one fresh spawn of the same agent carr
 - `baseline` stays the restore point of the whole run; a resume reports it unchanged and never replaces it with its own start.
 - Reviewer and test continue the round section the earlier segment left half-written (`## Round {n} · {kind}`), appending to it; a new section is opened only for a new round.
 
-**Loops as one command.** Three or more similar reads, greps or checks are written as one script or one shell command that prints only the summary (`refs/context-policy.md`, Think-in-code); each counts as a tool call otherwise, and this shape measured 37% fewer tokens.
+**Loops as one command.** Three or more similar greps, counts or checks are written as one script or one shell command that prints only the summary; each counts as a tool call otherwise. File content is read, not bundled (`refs/context-policy.md`, Think-in-code).
 
 ## The context backstop
 

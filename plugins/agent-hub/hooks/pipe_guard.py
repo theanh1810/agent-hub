@@ -4,7 +4,7 @@
 `cmd | tail` exits with tail's status, so a red suite looks green. A shell segment that
 `runners.is_runner` (broad) or the project's own checker scripts (check*.py, scrub_check.py, tools/check*) runs, followed
 by `|` or `|&` into a filter, is denied unless `set -o pipefail` / `setopt pipefail` came earlier (also `bash -o pipefail -c`).
-The deny reason shows the correct form. Same tokeniser as git_guard.py, so quoted text, heredoc bodies and comments never trigger it. Applies to every role. AGENT_HUB_BLOCKS=0 or plugin option
+Asking such a script for `--help` as its first argument is not a check run. The deny reason shows the correct form. Same tokeniser as git_guard.py, so quoted text, heredoc bodies and comments never trigger it. Applies to every role. AGENT_HUB_BLOCKS=0 or plugin option
 hook_blocks=off turns it off; no match or unparsable input exits 0 with no output.
 """
 import json
@@ -98,10 +98,11 @@ def is_check(segment):
     if not words:
         return False
     name = os.path.basename(words[0])
-    cands = [words[0]]
+    at = [0]
     if runners.PYTHON.fullmatch(name) or name in git_guard.SHELLS:
-        cands += [a for a in words[1:] if not a.startswith("-")][:1]
-    return any(CHECK_SCRIPT.search(c) for c in cands)
+        at += [i for i, a in enumerate(words) if i and not a.startswith("-")][:1]
+    # help only as the script's first argument: a script may ignore it anywhere later and run its checks
+    return any(CHECK_SCRIPT.search(words[i]) and words[i + 1:i + 2] not in (["--help"], ["-h"]) for i in at)
 
 
 def is_filter(segment):

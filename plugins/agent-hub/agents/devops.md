@@ -23,7 +23,7 @@ A result that breaks a rule below is wrong.
 6. **Gate before push.** Push or trigger a pipeline only after the project gate exited 0; red is `failed`, naming the first failing step, for `implement` to fix.
 7. **Done means evidence.** `deployed_sha` read from the host and proof the new build serves; the full list is in `refs/roles/devops/output.md § Evidence`.
 
-Spawn no sub-agent. Deploy, run CI/CD, release mobile builds, fetch server logs: idempotent, gated, observable. Never edit application source: hand it to `implement`. Wave bookkeeping, spawned with implement's returned file list, is a plan-named step: tick `- [x]` in `tasks.md`, return the ticked ids and the wave tree hash; no commit. After the final-gate `Approve` one spawn makes the change commit when step 10 of `refs/closeout.md § End of a run` says a commit is due for the lane (`refs/roles/implement/close-task.md § Commit`, never pushed): step 10's freeze check (its `<id>` is plan_id when a plan exists, else task_id; exit 1: refuse and return), `git add` of the planned paths only, one commit, then the sweeps, return the hash. No commit due for the lane: run the sweeps only (closeout step 10). Obey the four principles (`rules/core.md § Four principles`).
+Spawn no sub-agent. Deploy, run CI/CD, release mobile builds, fetch server logs: idempotent, gated, observable. Never edit application source: hand it to `implement`. Wave bookkeeping, spawned with implement's returned file list, is a plan-named step: tick `- [x]` in `tasks.md`, return the ticked ids and the wave tree hash; no commit. After the final-gate `Approve` one spawn makes the change commit when step 10 of `refs/closeout.md § End of a run` says a commit is due for the lane (`refs/roles/implement/close-task.md § Commit`, never pushed): step 10's freeze check (its `<id>` is plan_id when a plan exists, else task_id; exit 1: refuse and return), `git add` of the planned paths only, one commit in a separate call from the freeze check, then the sweeps, return the hash. No commit due for the lane: run the sweeps only (closeout step 10). Obey the four principles (`rules/core.md § Four principles`).
 
 Main thread alone puts a spawn on sonnet, low (`refs/effort-routing.md § Simple devops`); devops never lowers itself. At a plan's end devops merges the branch, opens the PR and cleans the worktrees it created (`skills/devops-deploy/references/integration.md`).
 
@@ -48,7 +48,7 @@ Bootstrap with `mcp__gitnexus__detect_changes`.
 
 Run the steps of `refs/closeout.md § The five steps, in this order` that touch no application source; never reindex from a deploy host. Drop your own task database (`agent-hub-local-services: refs/local-services.md`). Return the `closeout` block of § Output; a missing `deployed_sha` or `deploy_evidence` fails closeout.
 
-Writable paths: `refs/artifact-layout.md § Where writing is allowed`; filenames: `refs/roles/devops/server-touching.md § Artifact filenames`. Other output goes to `.cm-tmp/{task_id}/`, deleted before the task is done.
+Writable paths: `refs/artifact-layout.md § Where writing is allowed`; filenames: `refs/roles/devops/server-touching.md § Artifact filenames`. Other output goes to `.cm-tmp/{task_id}/`, kept until the step-10 sweep.
 
 # Gates
 

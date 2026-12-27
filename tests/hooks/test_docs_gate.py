@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "agent-hub"
 SCRIPT = PLUGIN / "hooks" / "docs_gate.py"
@@ -40,7 +41,7 @@ class GateCase(unittest.TestCase):
             (self.ws / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.ws / rel).write_bytes(PDF)
             M.bump(manifest, doc, file=rel, source=f".agent-hub/docs/{slug}/{doc}.yaml", pdf_sha=hashlib.sha256(PDF).hexdigest(),
-                   source_sha="s", note="first", date="2026-12-01", answers=None)
+                   source_sha="s", note="first", date="2026-12-01", answers=None if doc == "yeu-cau" else {"yeu-cau": 1})
         M.save(self.ws, slug, manifest)
 
     def run_hook(self, payload, raw=None):
@@ -49,7 +50,8 @@ class GateCase(unittest.TestCase):
                            input=raw if raw is not None else json.dumps(payload))
         out = p.stdout.strip()
         res = json.loads(out)["hookSpecificOutput"] if out else None
-        return p.returncode, (res["permissionDecision"] if res else None), (res["permissionDecisionReason"] if res else "")
+        res = res or {}
+        return p.returncode, res.get("permissionDecision"), res.get("permissionDecisionReason") or res.get("additionalContext", "")
 
     def spawn(self, agent, prompt):
         return self.run_hook({"tool_name": "Agent", "tool_input": {"subagent_type": agent, "description": "d", "prompt": prompt},
@@ -143,6 +145,107 @@ class DocsCheckTests(GateCase):
         self.assertIn("not a docs folder", why)
 
 
+class RootAndSpellingTests(GateCase):
+    """The F1 table (cwd x path form) and the lane spellings, with CODE_ROOT set to the temporary folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.code = self.root / "code"
+        (self.code / "openspec").mkdir(parents=True)   # CODE_ROOT itself holds openspec/, as on the reported machine
+        self.ws = self.code / "app"
+        (self.ws / "openspec" / "changes" / "c").mkdir(parents=True)
+        (self.ws / "openspec" / "changes" / "c" / "design.yaml").write_text("requirements_doc_version: 1\n")
+        self.outside = self.root / "outside"
+        self.outside.mkdir()
+        self.build_docs(("yeu-cau", "ke-hoach"))
+        env = mock.patch.dict(os.environ, {"CODE_ROOT": str(self.code)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def gate(self, cwd, docs_dir, plan_dir=None, agent=BRAINSTORM, lane_line="lane: L3"):
+        brief = "%s\ndocs_dir: %s\n%sDo it." % (lane_line, docs_dir, "plan_dir: %s\n" % plan_dir if plan_dir else "")
+        return self.run_hook({"tool_name": "Agent", "cwd": str(cwd), "tool_input": {"subagent_type": agent, "description": "d", "prompt": brief}})
+
+    def test_relative_docs_dir_from_a_repo_without_openspec_resolves_to_that_repo(self):
+        plain = self.code / "hub"
+        plain.mkdir()
+        self.ws = plain
+        self.build_docs()
+        self.assertEqual(self.gate(plain, "docs/ba/demo")[:2], (0, None))
+
+    def test_relative_docs_dir_from_a_repo_with_openspec_is_allowed(self):
+        self.assertEqual(self.gate(self.ws, "docs/ba/demo", "openspec/changes/c", IMPLEMENT)[:2], (0, None))
+
+    def test_absolute_docs_dir_from_outside_is_allowed(self):
+        self.assertEqual(self.gate(self.outside, self.ws / "docs/ba/demo")[:2], (0, None))
+
+    def test_relative_plan_dir_resolves_from_the_session_root_not_the_docs_root(self):
+        docs = self.ws / "docs/ba/demo"
+        self.ws = self.code / "other"
+        (self.ws / "openspec" / "changes" / "d").mkdir(parents=True)
+        (self.ws / "openspec" / "changes" / "d" / "design.yaml").write_text("requirements_doc_version: 1\n")
+        self.assertEqual(self.gate(self.ws, docs, "openspec/changes/d", IMPLEMENT)[:2], (0, None))
+
+    def test_relative_plan_dir_falls_back_to_the_docs_root(self):
+        self.assertEqual(self.gate(self.outside, self.ws / "docs/ba/demo", "openspec/changes/c", IMPLEMENT)[:2], (0, None))
+
+    def test_both_absolute_paths_are_allowed(self):
+        self.assertEqual(self.gate(self.outside, self.ws / "docs/ba/demo", self.ws / "openspec/changes/c", IMPLEMENT)[:2], (0, None))
+
+    def test_a_refusal_prints_the_absolute_folder_searched(self):
+        rc, dec, why = self.gate(self.outside, "docs/ba/demo")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn(str(self.outside / "docs" / "ba" / "demo"), why)
+
+    def test_lane_spellings_are_accepted(self):
+        for line in ("lane: `L2`", "**lane:** L2", '"lane": "L2",'):
+            with self.subTest(line=line):
+                self.assertEqual(self.gate(self.ws, "docs/ba/demo", lane_line=line)[:2], (0, None))
+
+
+class NestedWorkspaceTests(GateCase):
+    """A repo below the artifact root keeps its own docs manifest."""
+
+    def setUp(self):
+        super().setUp()
+        self.code = self.root / "code"
+        self.outer = self.code / "ws"
+        self.app = self.outer / "app"
+        self.app.mkdir(parents=True)
+        env = mock.patch.dict(os.environ, {"CODE_ROOT": str(self.code)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def from_app(self, tool, tool_input):
+        return self.run_hook({"tool_name": tool, "cwd": str(self.app), "tool_input": tool_input})
+
+    def spawn_from_app(self):
+        return self.from_app("Agent", {"subagent_type": BRAINSTORM, "description": "d",
+                                       "prompt": "lane: L2\ndocs_dir: docs/ba/demo\nDo it."})
+
+    def test_docs_beside_the_manifest_in_the_nested_repo_are_allowed(self):
+        self.ws = self.app
+        self.build_docs()
+        self.assertEqual(self.spawn_from_app()[:2], (0, None))
+
+    def test_no_manifest_anywhere_is_denied_at_the_artifact_root(self):
+        rc, dec, why = self.spawn_from_app()
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn(str(self.outer / "docs" / "ba" / "demo"), why)
+
+    def test_docs_at_the_artifact_root_are_allowed_from_the_nested_repo(self):
+        self.ws = self.outer
+        self.build_docs()
+        self.assertEqual(self.spawn_from_app()[:2], (0, None))
+
+    def test_archive_checks_the_manifest_of_the_nested_repo(self):
+        self.ws = self.app
+        self.build_docs(slug="chg")
+        rc, dec, why = self.from_app("Bash", {"command": "openspec archive chg --yes"})
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("ban-giao", why)
+
+
 class ArchiveTests(GateCase):
     def test_archive_denied_when_ban_giao_missing(self):
         self.build_docs(slug="chg")
@@ -150,9 +253,11 @@ class ArchiveTests(GateCase):
         self.assertEqual((rc, dec), (0, "deny"))
         self.assertIn("ban-giao", why)
 
-    def test_archive_without_a_manifest_for_the_change_is_allowed(self):
-        self.assertEqual(self.bash("openspec archive other --yes")[:2], (0, None))
-        self.assertEqual(self.bash("openspec archive")[:2], (0, None))
+    def test_archive_without_a_manifest_for_the_change_is_allowed_with_a_warning(self):
+        rc, dec, warning = self.bash("openspec archive other --yes")
+        self.assertEqual((rc, dec), (0, None))
+        self.assertIn(str(self.ws / ".agent-hub" / "docs" / "other" / "docs.yaml"), warning)
+        self.assertEqual(self.bash("openspec archive"), (0, None, ""))
 
     def test_other_bash_commands_pass(self):
         self.assertEqual(self.bash("ls; openspec validate chg")[:2], (0, None))

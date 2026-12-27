@@ -4,6 +4,7 @@
 In flight = subagent transcripts of the session written in the last ACTIVE_S seconds and not ended by a SubagentHandback
 call (`<session>/subagents/agent-*.jsonl` beside the main transcript), plus spawns this hook let through in the last PENDING_S seconds whose transcript does not
 exist yet (marker files in the hooks state directory). Nothing needs a stop event, so a missed stop never locks the session.
+hooks/spawn_checks.py calls decide() after the route check and the docs gate allow, so a spawn they refuse leaves no marker.
 The cap is AGENT_HUB_SPAWN_CAP (default 3, below 1 or unparsable = default). A spawn over the cap is denied with a message;
 any fault, and AGENT_HUB_BLOCKS=0, allow the call.
 """
@@ -78,9 +79,9 @@ def active_transcripts(payload, now):
     return active, fresh
 
 
-def main():
+def decide(payload):
+    """-> the deny output for a spawn over the cap, else None after leaving its pending marker"""
     try:
-        payload = json.loads(sys.stdin.read() or "null")
         if not isinstance(payload, dict) or payload.get("tool_name") != "Agent" or _state.blocks_off():
             return
         session = payload.get("session_id")
@@ -103,14 +104,24 @@ def main():
             except OSError:
                 continue
         active, fresh = active_transcripts(payload, now)
-        if active + max(0, pending - fresh) + 1 > limit:
+        running = active + max(0, pending - fresh)
+        if running >= limit:
             os.unlink(mine)
             reason = ("agent-hub: %d subagents are already running in this session (cap %d, set by AGENT_HUB_SPAWN_CAP) to keep "
-                      "RAM in check. Wait for one to finish before spawning the next; raise it with AGENT_HUB_SPAWN_CAP in the env block of ~/.claude/settings.json." % (limit, limit))
-            sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                                 "permissionDecisionReason": reason}}, ensure_ascii=False) + "\n")
+                      "RAM in check. Wait for one to finish before spawning the next; raise it with AGENT_HUB_SPAWN_CAP in the env block of ~/.claude/settings.json." % (running, limit))
+            return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                      "permissionDecisionReason": reason}}, ensure_ascii=False)
     except Exception:  # a fault here must never block or change a tool call
         return
+
+
+def main():
+    try:
+        out = decide(json.loads(sys.stdin.read() or "null"))
+    except Exception:  # a fault here must never block or change a tool call
+        return
+    if out:
+        sys.stdout.write(out + "\n")
 
 
 if __name__ == "__main__":

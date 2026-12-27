@@ -2,6 +2,7 @@
 
 The script is copied into a temp repo whose manifest names one package (Q) that has not landed, so no real tree is
 read. Check `test_modes_in_description` declares package H as a need and fails on an empty plugin."""
+import importlib.util
 import os
 import re
 import shutil
@@ -76,6 +77,36 @@ class DeletedFile(unittest.TestCase):
         line = line_of(out, "tree_matches_manifest")
         self.assertRegex(line, r"^FAIL\b")
         self.assertIn("missing: plugins/agent-hub/refs/gates.md", out)
+
+
+class PluginPointers(unittest.TestCase):
+    """`check.pointer_problems`: the pointers check-ruleset.sh does not read (other plugins, numbered sections, gate steps)."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("agent_hub_check_pointers", REPO / "tools" / "check.py")
+        self.check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.check)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.put("agent-hub/refs/gates.md", "## Final gate\n\nOne paragraph, no steps.\n")
+        self.put("agent-hub/refs/layout.md", "## 2. Output\n\n## Turn budget (HARD)\n")
+
+    def put(self, name, text):
+        path = self.root / "plugins" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_dead_pointers_are_reported(self):
+        self.put("other/agents/a.md", "see `refs/layout.md § Gone`\nsee `refs/layout.md` § 19.2\n"
+                                      "(`refs/gates.md`, Final gate, steps 1-2)\n")
+        out = self.check.pointer_problems(self.root)
+        self.assertEqual([line.split(" ")[0] for line in out], ["plugins/other/agents/a.md:%d" % n for n in (1, 2, 3)])
+
+    def test_live_and_vendored_pointers_pass(self):
+        self.put("other/agents/a.md", "see `refs/layout.md § Turn budget` and `refs/layout.md § 2`\nsee `gates.md § Final gate`\n"
+                                      "<!-- vendored:begin id=x -->\n`refs/layout.md § Gone`\n<!-- vendored:end id=x -->\n")
+        self.assertEqual(self.check.pointer_problems(self.root), [])
 
 
 if __name__ == "__main__":
