@@ -10,7 +10,7 @@ Spawn cap (RAM): at most 3 subagents or `claude -p` runs at once; wait for one t
 
 ## Docs lanes
 
-L2 small, L-cfg and L3 produce the docs set of `refs/docs-catalogue.md`: they start with `agent-hub-ba:ba-user` mode start, every later brief carries `lane:` and `docs_dir:` (L3 also `plan_dir:`), and after the final-gate `Approve` `ba-user` mode end runs before the archive (`refs/closeout.md § End of a run`, step 8). L0, L1, L-inv, L-ops and a hotfix are exempt.
+L2 small, L-cfg and L3 produce the docs set of `refs/docs-catalogue.md`: they start with `agent-hub-ba:ba-user` mode start, every later brief carries `lane:` and `docs_dir:` (L3 also `plan_dir:`), and after the final-gate `Approve` `ba-user` mode end runs before the archive (`refs/closeout.md § End of a run`, step 8). Exempt lanes: `refs/docs-catalogue.md § Lanes and steps`.
 
 ## L0 answer
 
@@ -44,7 +44,7 @@ Every other project: complex, more than 6 files, cross-system, or a contract, ro
 
 ## L-inv
 
-A question, lookup or root-cause only; no file edit. Brainstorm, with `scout` or `research` per `recommend_scan[]` entry; the synthesising brainstorm runs in a later wave than the scan wave.
+A question, lookup, root-cause or read-only audit (in `.claude` or the agent-hub repo too); no file edit. Brainstorm, with `scout` or `research` per `recommend_scan[]` entry; the synthesising brainstorm runs in a later wave than the scan wave.
 
 ## L-ops
 

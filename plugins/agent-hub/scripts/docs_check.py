@@ -2,13 +2,13 @@
 """docs_check: the docs gate checks D1-D7 and `clean` (refs/docs-catalogue.md, refs/artifact-layout.md).
 
 usage: docs_check.py check DOCS_DIR --stage start|plan|pre-end|end [--plan-dir DIR]
-       docs_check.py clean ROOT [--apply]
+       docs_check.py clean ROOT [--apply] [--whole-workspace]
   DOCS_DIR  the folder of one docs set, `<workspace root>/docs/ba/<slug>`; --plan-dir `openspec/changes/<id>` (L3) turns on D5 and H3
   check     one `FAIL <id> <reason>` line per failure; exit 0 only when none, 1 otherwise
   clean     lists `WOULD REMOVE <path>` for each removable path and removes nothing; with --apply it removes exactly those.
-            Outside a git work tree and a parent project: each file outside the artifact-layout allowlist. Inside one: only
-            `.cm-tmp/docs-build-*` and the non-allowlisted files of `docs/ba/<managed slug>/` and `.agent-hub/docs/<slug>/`; an
-            untracked or ignored file elsewhere (source, .env, .venv) is never touched. A git-tracked file prints
+            By default, in any folder: only `.cm-tmp/docs-build-*` and the non-allowlisted files of `docs/ba/<managed slug>/`
+            and `.agent-hub/docs/<slug>/`; a file elsewhere (source, .env, .venv) is never touched. --whole-workspace widens it
+            to each file outside the artifact-layout allowlist. A git-tracked file prints
             `KEEP tracked <path>`, a docs/ba folder with no manifest `KEEP unmanaged <path>`, a git state that cannot be read
             `KEEP unknown` with nothing removed; a symlink to a folder, `.worktrees/` and `.git` are never entered."""
 import argparse
@@ -149,14 +149,16 @@ def check_allowlist(root, slug):
     root, out = Path(root), []
     shown = root / 'docs' / 'ba' / slug
     if shown.is_dir():
-        out += [('D7', f'docs/ba/{slug}/{p.name} is not a catalogue PDF') for p in sorted(shown.iterdir()) if p.name not in PDFS]
+        out += [('D7', f'docs/ba/{slug}/{p.name} is not a catalogue PDF') for p in sorted(shown.iterdir())
+                if not p.name.startswith('.') and p.name not in PDFS]
     ai = root / '.agent-hub' / 'docs' / slug
     if ai.is_dir():
         out += [('D7', f'.agent-hub/docs/{slug}/{p.name} is not the manifest or a source')
-                for p in sorted(ai.iterdir()) if p.name != 'docs.yaml' and p.name not in SOURCES.values()]
-    tmp = root / '.cm-tmp'
-    if tmp.is_dir():
-        out += [('D7', f'.cm-tmp/{p.name} is a leftover of a docs build') for p in sorted(tmp.glob('docs-build-*'))]
+                for p in sorted(ai.iterdir())
+                if not p.name.startswith('.') and p.name != 'docs.yaml' and p.name not in SOURCES.values()]
+    # the exact folders docs_build makes: a `docs-build-{slug}-*` glob would also take the build of slug `{slug}-x`
+    out += [('D7', f'.cm-tmp/docs-build-{slug}-{doc} is a leftover of a docs build')
+            for doc in M.DOCS if (root / '.cm-tmp' / f'docs-build-{slug}-{doc}').exists()]
     return out
 
 

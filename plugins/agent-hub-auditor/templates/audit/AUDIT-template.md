@@ -19,7 +19,7 @@
 
 ## 1a. By tier and run_mode
 
-> Group each spawn by `tier` (L0-L4) and `run_mode` (`refs/effort-routing.md § Calibration data`). A spawn with no recorded `tier` (every spawn before effort routing existed) is left out of 1a, NOT folded into L2 by the fallback, and still counts in section 1. A tier with no runs prints `N/A`, NOT `0%`.
+> Group each spawn by `tier` (L0-L4) and `run_mode` (`refs/effort-routing.md § Tier`). A spawn with no recorded `tier` (every spawn before effort routing existed) is left out of 1a, NOT folded into L2 by the fallback, and still counts in section 1. A tier with no runs prints `N/A`, NOT `0%`.
 
 | Tier | Run mode | Tasks | Done% | Loop | Tools/task | Latency avg | Token | Reviewer returned on first pass |
 |---|---|---|---|---|---|---|---|---|

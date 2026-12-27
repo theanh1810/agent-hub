@@ -168,7 +168,7 @@ def is_runner(words, depth=0, broad=False, names=None):
     if name == "tsc":
         return broad and any(a in ("--noEmit", "-p", "--build") for a in args)
     if name == "agent-hub":
-        return broad and sub == "check"
+        return (sub == "test" and pos[1:2] in (["related"], ["full"])) or (broad and sub == "check")
     if name == "node":
         return "--test" in args
     if name == "cargo":

@@ -33,7 +33,7 @@ English or machine format, never shown to the customer as a deliverable.
 ## Version scheme
 
 - Each document has an integer `version`, starting at 1; a build whose source and template bytes differ from the last build adds 1, and a build with the same `source_sha256` changes nothing (a Chrome PDF carries a creation time, so the PDF hash cannot decide).
-- Each version has `date` (`YYYY-MM-DD`) and `note`, one non-empty line given to `docs build --note`; a build with no `--note` exits 2.
+- Each version has `date` (`YYYY-MM-DD`) and `note`, one non-empty line given to `docs build --note`; only a changed source of a doc that already has a version needs it (exit 2 without), the first build has a default note.
 - The PDF prints its version and date under the title and ends with a version-history table (version, date, note) rendered from the manifest history.
 - H2 and H3 record `answers: {yeu-cau: N}` and print the requirements version they answer; `design.yaml` carries `requirements_doc_version: N`.
 - A change updates the same file in place: source, `docs build --note`, no copy and no version suffix in a file name.
@@ -50,11 +50,11 @@ English or machine format, never shown to the customer as a deliverable.
 | D4 | `answers.yeu-cau` of H2 or H3 equals H1's `version` | plan (H3), end |
 | D5 | `design.yaml requirements_doc_version` equals H1's `version`; checked only when the brief names `plan_dir:` | plan |
 | D6 | every `R<n>` and `A<n>` id of H1's current version has a row in H2 | end |
-| D7 | the allowlist of `refs/artifact-layout.md` holds: `docs/ba/{slug}/` has only the catalogue PDFs of the stage reached, `.agent-hub/docs/{slug}/` only the manifest and sources, no `.cm-tmp/docs-build-*` is left | all |
+| D7 | the allowlist of `refs/artifact-layout.md` holds: `docs/ba/{slug}/` has only catalogue PDFs, `.agent-hub/docs/{slug}/` only the manifest and sources (dotfiles ignored in both), no `.cm-tmp/docs-build-{slug}-{doc}` folder of this slug is left | all |
 
 ## Lanes and steps
 
-Docs are required in L2 small, L-cfg and L3. L0, L1, L-inv, L-ops and a hotfix (`lane: hotfix` or `hotfix: true`) are exempt and skip every check. L2-direct has no spawn the gate sees (main thread stands in for brainstorm and implement), so no check fires there.
+Docs are required in L2 small, L-cfg and L3. L0, L1, L2-direct, L-inv, L-ops and a hotfix (`lane: hotfix` or `hotfix: true`) are exempt and skip every check.
 
 | Step | Before | Requires (stage) |
 |---|---|---|
@@ -74,8 +74,8 @@ Same parsing style as `hooks/route_guard.py` (one `key: value` per line of the s
 | Line | Value |
 |---|---|
 | `lane:` | `L0`, `L1`, `L2-direct`, `L2`, `L-cfg`, `L3`, `L-inv` or `L-ops`; `hotfix` also as `hotfix: true` |
-| `docs_dir:` | `docs/ba/{slug}` |
-| `plan_dir:` | `openspec/changes/{plan_id}` (L3) |
+| `docs_dir:` | `{workspace_root}/docs/ba/{slug}`, written absolute |
+| `plan_dir:` | `{workspace_root}/openspec/changes/{plan_id}`, written absolute (L3) |
 | `mode:` | the spawn's mode, `end` for ba-user end |
 
 A brainstorm, implement or ba-user end spawn whose brief lacks a `lane:` line, exempt lanes included, is denied by the docs gate (`hooks/docs_gate.py`), as is a value outside the list above.

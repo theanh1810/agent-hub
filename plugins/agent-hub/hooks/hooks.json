@@ -114,18 +114,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/route_guard.py\"",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/docs_gate.py\"",
-            "timeout": 10
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/spawn_checks.py\"",
+            "timeout": 30
           }
         ]
       },
@@ -150,12 +140,13 @@
         ]
       },
       {
-        "matcher": "Agent",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/spawn_cap.py\" PreToolUse",
-            "timeout": 10
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/git_guard.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking git safety..."
           }
         ]
       },
@@ -164,9 +155,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/git_guard.py\"",
-            "timeout": 10,
-            "statusMessage": "Checking git safety..."
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/commit_tests_guard.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking tests before commit..."
           }
         ]
       },

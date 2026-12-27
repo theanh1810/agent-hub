@@ -34,7 +34,7 @@ The plan (the change folder: `tasks.md`, `design.md` and the spec deltas, read p
 | 5c | `refs/code-standards.md` § Coding Principles, read before the first edit | think first, simplicity, surgical changes, goal-driven checks |
 | 6 | Neighbouring code: `mcp__gitnexus__query` then 2-3 files that already do this | the pattern to copy (`refs/roles/implement/craft.md` § Priorities rule 2) |
 | 7 | `mcp__gitnexus__impact` / `api_impact`, only as `agents/implement.md` Hard gate 4 says | who breaks if a shared signature moves |
-| 8 | Context7 | only when a library's exact behaviour decides the code |
+| 8 | The repo's own call sites, tests and lockfile version of a library | only when its exact behaviour decides the code; still unsettled: `needs_revision`, `reason: library_behaviour_unconfirmed`, naming library, version and question for a `research` spawn |
 
 Reading order, not rank: where style sources disagree `rules/code-style/README.md` § Precedence decides (the only statement of that ladder); the repo's style file beats a neighbour, and their disagreement is a finding.
 
@@ -47,6 +47,7 @@ Not sources: broad repo scans outside `binding_scope`, web search, anything on a
 Run once at intake, after the pattern is found (Hard gate 2 holds the stop rules).
 
 - `git status --porcelain`: a path outside the task's `Files:` is `needs_user_input`. Run the baseline tests; red is `needs_user_input` quoting the first failure.
+- The baseline on a clean tree is `agent-hub test full`: a green run stored for that tree prints `reused` and starts no runner. On a tree that already carries the run's earlier work it is `agent-hub test related <Files paths>`.
 - Record `baseline: {head, dirty_paths}` as the restore point; a failed fix returns to it, never stacks.
 - A spawn carrying `resume: true` runs the start check of `refs/turn-budget.md § The ceiling` (Resuming from a ceiling stop) in place of this one and keeps the checkpoint's `baseline`.
 - A bug task first runs its regression test on the unfixed code (`red_before_fix`). A resume reports `red_before_fix` and `extra.acceptance` from the checkpoint's keys of those names and never re-runs either run.
@@ -66,8 +67,9 @@ A fix-round spawn reads the round's `fix_list[]` from `errors.yaml` (`errors_pat
 
 ## Running the checks
 
-- **Checks by kind, once before the spawn's first edit and once after its last, never between.** A code task lints its changed files, type-checks, runs the tests related to them (`vitest related --run --passWithNoTests=false <files>`, or the runner's own mode; the full suite when that finds 0 tests); the run's last spawn before review (L3: the `mode=simplify` spawn) and every fix-round spawn run the gate of the next line at their end, after simplify; a ceiling stop runs none (`refs/turn-budget.md § The ceiling`). A docs-only task runs the check its `Done when:` names and, in `~/.claude`, `python3 tools/check.py ruleset` (agent-hub repo only).
-- **The gate is the definition of done.** It runs once, last, after simplify and before the closeout, in a spawn the line above names, with its output in `.cm-tmp/{task_id}/gate.log`, and its exit 0 is the done criterion: the project's gate script (`scripts/gate.sh` in the sub-repo, or the path its `CLAUDE.md` or `AGENTS.md` names) when one exists, else the commands the brief names as the gate, else full lint, type check and suite. A gate script runs the commands CI runs with the tool versions CI pins (`templates/gate/gate.sh`); a difference from the CI file goes into `extra.findings[]`. Before that point run targeted tests only.
+- **Checks by kind, once before the spawn's first edit and once after its last, never between.** A code task lints its changed files, type-checks and runs `agent-hub test related <files>`, which finds tests by mirrored path and by import (Dart, JS/TS); the run's last spawn before review (L3: the `mode=simplify` spawn) and every fix-round spawn run the gate of the next line at their end, after simplify; a ceiling stop runs none (`refs/turn-budget.md § The ceiling`). A docs-only task runs the check its `Done when:` names and, in `~/.claude`, `python3 tools/check.py ruleset` (agent-hub repo only).
+- **`agent-hub test` contract.** Exit 0 is green or reused; the runner's own code is red. Exit 2 means no supported runner (it covers Dart/Flutter and JS/TS; `related` on JS needs vitest): run the project's own test command. Exit 3 means `related` found no test, which is not red: list those files as `no related test` under `## Risks` and leave the full suite to the last spawn's gate, which covers them. Run `full` from the package folder, with `--fresh` after an in-place SDK or dependency change or when a wholly ignored generated folder changed. Start both in the background, since a lock can queue them; their logs are `<repo>/.cm-tmp/test-<time>-*.log`.
+- **The gate is the definition of done.** It runs once, last, after simplify and before the closeout, in a spawn the line above names, with its output in a new `.cm-tmp/{task_id}/gate-{HHMMSS}.log`, and its exit 0 is the done criterion: the project's gate script (`scripts/gate.sh` in the sub-repo, or the path its `CLAUDE.md` or `AGENTS.md` names) when one exists, else the commands the brief names as the gate, else full lint, type check and `agent-hub test full`. A gate script runs the commands CI runs with the tool versions CI pins (`templates/gate/gate.sh`); a difference from the CI file goes into `extra.findings[]`. The full suite belongs to this gate, on the merged tree; before it, run related and targeted tests.
 - Every command goes into `extra.test_results.commands` with its real exit code read from the run, never inferred, and `tc_id` (TC-<task>-<n>, null if no case names it).
 - Return the gate's verdict lines (`ok`, `FAIL`, `SKIP`, one per step) verbatim in `extra.gate.lines[]` with `extra.gate.exit` and the log path; a `SKIP` line is named under `Risks`. With no gate script, write one line per gate command in the script's form (`ok   <name> (<n>s)`, `FAIL <name> (exit <n>)`).
 - A red check of your own is fixed in place and re-run (outside the error-loop cap; the Three-Fail Rule caps it).
@@ -98,6 +100,6 @@ Rules in `rules/SDD.md`. Implement never edits behaviour specs (brainstorm owns 
 
 ## Artifact layout
 
-Files go only to paths in `refs/artifact-layout.md` § Where writing is allowed. Ephemeral output (logs, dumps, screenshots, scratch scripts) goes to `{workspace_root}/.cm-tmp/{task_id}/` and is deleted before the task is done.
+Files go only to paths in `refs/artifact-layout.md` § Where writing is allowed. Ephemeral output (logs, dumps, screenshots, scratch scripts) goes to `{workspace_root}/.cm-tmp/{task_id}/` and stays there until the step 10 sweep.
 
 Compressing a handoff or log: read `skills/context-compression/SKILL.md` first; never trim `file:line` citations, `pattern_reference`, the first root-cause error, test commands and numbers, `impact` / `api_impact` results, the handoff's per-change fields, blockers.

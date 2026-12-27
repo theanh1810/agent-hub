@@ -24,6 +24,8 @@ Put the task's most important material last and standing rules and spec first: t
 | Operation | Do | Do not |
 |---|---|---|
 | Analyse, count, parse | a small script printing ≤20 lines; more → a file | read whole files and compute mentally |
+| File content | `Read` with a line range, several files in one turn | `cat`, `sed -n` or several files bundled into one shell call: the output is cut and read again |
+| A command expected to run over 2 minutes | start it in the background with its output to a file; read the file once, when the completion notice arrives | a `sleep` or `until` wait loop; a foreground run the harness cuts off |
 | Build, lint, test and other large CLI output | a subagent redirects it to a file under `.cm-tmp/` and prints the exit code and the failing lines (`grep -n -m 20`); main thread may run it bare (the context-mode PostToolUse hook compresses main-thread output; subagents pass through, R19) | raw `Bash` with the full dump; opening the whole log of a green run |
 | Independent commands | one call, each followed by `; echo "exit=$?"` so every exit code stays visible; a command whose result decides the next one runs alone | one call per command |
 | MCP tools behind `ToolSearch` | one `ToolSearch` call naming every tool the step needs, before the first use | one search per tool |

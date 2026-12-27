@@ -57,6 +57,8 @@ QUOTED_HEREDOC = re.compile(r"\$\(\s*cat\s+<<-?\s*(['\"])\w+\1")
 WEB_TOOL = re.compile(r"WebSearch|WebFetch|mcp__kindly|mcp__plugin_context7")
 WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+ASSIGNMENT = re.compile(r"(?m)(?:^|[;&|]|\b(?:export|local)[ \t])[ \t]*([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|[^\s;&|<>()]*)")
 MESSAGE_ELSEWHERE = {"-F", "--file", "-C", "-c", "--reuse-message", "--reedit-message", "--fixup", "--squash", "-t", "--template", "--no-edit"}
 REFS_LINE = re.compile(r"(?m)^\s*Refs:[ \t]*\S")
 MAX_GENERATIONS = 64   # compactions counted per spawn; past it the main thread's notes stop re-arming
@@ -82,8 +84,28 @@ def load_slicer():
     return module
 
 
+def expand(text, values):
+    """`text` with each `$name` or `${name}` found in `values` replaced; the others stay as written."""
+    return VARIABLE.sub(lambda found: values.get(found.group(1) or found.group(2), found.group(0)), text)
+
+
+def assigned_values(shell):
+    """{name: value} of the plain `NAME=value` assignments of a command (heredoc bodies blanked), quoted text skipped."""
+    quoted = quoted_spans(shell)
+    values = {}
+    for found in ASSIGNMENT.finditer(shell):
+        if not any(a < found.start(1) < b for a, b in quoted):
+            values[found.group(1)] = expand(found.group(2).strip("\"'"), values)
+    return values
+
+
+def quoted_spans(shell):
+    return [(q.start(), q.end()) for q in re.finditer(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", shell)]
+
+
 def bash_write_targets(command):
-    """Paths a shell command writes, as far as its text shows: redirects, tee, sed -i, and a python heredoc's open(..., 'w') or write_text."""
+    """Paths a shell command writes, as far as its text shows: redirects, tee, sed -i, and a python heredoc's open(..., 'w') or write_text.
+    A variable the command itself assigns is resolved; any other stays in the path."""
     shell, targets = command, []
     for found in HEREDOC.finditer(command):
         head = command[command.rfind("\n", 0, found.start()) + 1:found.start()]
@@ -93,13 +115,15 @@ def bash_write_targets(command):
             targets += re.findall(r"Path\(\s*[rf]?['\"]([^'\"]+)['\"]\s*\)\.write_(?:text|bytes)\(", body)
             targets += re.findall(r"writeFileSync\(\s*['\"]([^'\"]+)['\"]", body)
         shell = shell[:found.start(3)] + " " * len(body) + shell[found.end(3):]
-    quoted = [(q.start(), q.end()) for q in re.finditer(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", shell)]
+    quoted = quoted_spans(shell)
     for found in re.finditer(r"(?<![0-9&>=-])>>?\s*([^\s&|;<>()]+)", shell):
         if not any(a < found.start() < b for a, b in quoted):
             targets.append(found.group(1))
     targets += re.findall(r"\btee\s+(?:-a\s+)?([^\s|;&]+)", shell)
     targets += re.findall(r"\bsed\s+(?:-[a-zA-Z]*\s+)*-i[^\n|;&]*?([^\s|;&]+)\s*(?=$|\n|;|&&|\|)", shell)
-    return [t.strip("\"'") for t in targets if t.strip("\"'") not in ("/dev/null", "/dev/stderr", "/dev/stdout") and not t.startswith("&")]
+    values = assigned_values(shell)
+    paths = [expand(t.replace('"', "").replace("'", ""), values) for t in targets if not t.startswith("&")]
+    return [p for p in paths if p and p not in ("/dev/null", "/dev/stderr", "/dev/stdout")]
 
 
 def git_calls(command, depth=0):
@@ -234,7 +258,7 @@ def applies(moment, event, payload, role, facts):
         if kind == "write":
             paths = facts["targets"]
             if moment.get("match") == "DOC":
-                paths = [p for p in paths if not re.search(CODE, p)]
+                paths = [p for p in paths if not re.search(CODE, p) and not p.startswith(("$", "`"))]   # an unknown folder is mostly scratch
                 return bool(paths)
             return any(match.search(p) and not (excluded and excluded.search(p)) for p in paths)
         if kind == "touch":
