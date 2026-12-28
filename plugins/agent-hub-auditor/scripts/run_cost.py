@@ -15,7 +15,7 @@ from pathlib import Path
 DEFAULT_GLOBS = ("~/.claude/projects/*/*.jsonl", "~/.claude/projects/*/*/subagents/*.jsonl")
 WASTE = re.compile(r"^\s*(grep|sed\s+-n|cat|find)\b")
 HOOK_ERR = re.compile(r'PreToolUse:\w+ hook error:(?:\s+(?:\[(?:\w+ ")?(?:[^\]"]*/)?([\w.\-]+)"?\]|([A-Za-z][\w.\-]*):))?')
-CAP_DENY = re.compile(r"subagents are already running in this session \(cap")
+CAP_DENY = re.compile(r"subagents are already running (?:in this session|on this machine) \(cap")
 TASK_ID = re.compile(r"task_id:\s*[\"']?(\d+\.\d+)\b")
 FENCE = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
 

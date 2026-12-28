@@ -12,7 +12,8 @@ Keys of the operation result a devops spawn returns:
   "failure_type": "transient|fixable|needs_replan|escalate|null",
   "reason": "plan_change_required|devops_op_not_simple|null",
   "closeout": { "deployed_sha": "read from the host", "deploy_evidence": "check output",
-    "rollback_verified": "boolean", "adr_path": "string|null", "host_state_changed": ["string"] },
+    "rollback_verified": "boolean", "adr_path": "string|null", "host_state_changed": ["string"],
+    "schema_check": { "state": "confirmed|not_confirmed|no_migrations", "evidence": "string" } },   // owed whenever deployed_sha is set
   "extra": { "health_checks": [{ "service_name": "string", "status": "healthy|unhealthy", "details": "string" }],
     "deployment_details": { "environment": "string", "version": "string" },
     "mobile_release": { "platform": "ios|android", "track": "string", "build_number": "string", "rollout_percent": "number" },
@@ -27,6 +28,7 @@ Keys of the operation result a devops spawn returns:
 
 - **Health**: the probe and its output.
 - **Deploy**: SHA from the host, host, path, proof the new build serves (build marker or version endpoint); `rsync` exit 0 is no proof.
+- **Schema**: the read command and its exit code, the shipped migration list and the applied list (`refs/roles/devops/server-touching.md § Schema check`); `confirmed` with no evidence is incomplete.
 - **Log**: lines verbatim with timestamps, saved to a file, cited by path; at most 200 inline.
 - **Rollback**: the exact command and whether it ever ran here; staged-rollout triggers: `refs/thresholds.md`.
 - **Secret**: the vault reference, never the value.

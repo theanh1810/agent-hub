@@ -16,7 +16,7 @@ The steps are in `rules/core.md § Start`. This file keeps the skip table, the w
 
 **Read order.** The error or request, the relevant `AGENTS.md`, the targeted config, route, component or service, tests, docs; search by symbol, route or error first. A repo's `AGENTS.md` / `CLAUDE.md` holds its workspace rules; read it once when the harness did not load it.
 
-**Isolated work in a worktree.** `node_modules` is cloned by the create hook; when the hook printed `node_modules not cloned`, run the repo's lockfile install (`npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`) and never copy `.next` or other build output in. Run the baseline tests first; a red baseline is reported and asked about. Never implement on `main` without the user's yes.
+**Isolated work in a worktree.** `node_modules` is cloned by the create hook; when the hook printed `node_modules not cloned`, run the repo's lockfile install (`npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`) and never copy `.next` or other build output in. Run the baseline tests first; a red baseline is reported and asked about. Never implement on `main` without the user's yes. A worktree slot (`agent-hub worktree new`) is released, never removed: by devops after a merge and at session start once merged, clean and unused.
 
 **Blast radius before saving any exported or shared symbol:** `skills/gitnexus-flow/SKILL.md` steps 4-5. A stale graph is refreshed by whoever hit it (`skills/gitnexus-flow/SKILL.md` § Stale index). Session notes stay in the scratchpad and die with the session.
 

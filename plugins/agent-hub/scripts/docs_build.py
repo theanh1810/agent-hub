@@ -6,7 +6,7 @@ usage: docs_build.py ROOT SLUG DOC [--note TEXT] [--source REL_PATH]
   --note  the changelog line of a new version (required when the doc already has a version and its source changed)
   --source  source path relative to ROOT (default .agent-hub/docs/SLUG/DOC.yaml; ke-hoach: the plan.vi.md path, required)
 Output PDF: ROOT/docs/ba/SLUG/DOC.pdf. Same source and template bytes -> `NOOP`, nothing touched.
-Exit: 0 built or no-op; 1 no Chrome or the PDF was not produced; 2 bad usage or source."""
+Exit: 0 built or no-op; 1 no Chrome or the PDF was not produced; 2 bad usage or source, a PDF with no manifest entry is in the way, or the temp folder is a symlink."""
 import argparse
 import datetime
 import html
@@ -196,6 +196,14 @@ def read_source(doc, path):
         raise Usage(f'source misses a field ({e!r}): {path}')
 
 
+def remove_work_files(work, doc):
+    """remove the two files of one build, then the folder only when that left it empty; a person's file there stays"""
+    for name in (f'{doc}.html', f'{doc}.pdf'):
+        (work / name).unlink(missing_ok=True)
+    if work.is_dir() and not any(work.iterdir()):
+        work.rmdir()
+
+
 def build(root, slug, doc, note, source_rel):
     root = Path(root)
     template = Path(__file__).resolve().parents[1] / 'templates' / 'docs' / f'{doc}.html'
@@ -214,6 +222,8 @@ def build(root, slug, doc, note, source_rel):
     if M.unchanged(entry, source_sha) and pdf.is_file():
         print(f'NOOP {doc} version {entry["version"]}')
         return 0
+    if not entry and pdf.exists():
+        raise Usage(f'{pdf_rel} exists with no manifest entry, the hub will not overwrite it: move or rename it, then build again')
     if entry and not note:
         raise Usage('--note is required: the source changed and the doc already has a version')
     note = note or 'Bản đầu tiên'
@@ -231,9 +241,13 @@ def build(root, slug, doc, note, source_rel):
                      ('{{history}}', history_table(history))):
         page = page.replace(key, val)
     work = root / '.cm-tmp' / f'docs-build-{slug}-{doc}'
+    if work.is_symlink():
+        raise Usage(f'.cm-tmp/{work.name} is a symlink, the hub will not write through it: remove the link, then build again')
     try:
-        shutil.rmtree(work, ignore_errors=True)
-        work.mkdir(parents=True)
+        work.mkdir(parents=True, exist_ok=True)
+        # a stale temp PDF must not pass as this build's output, and a link left here must not be written through
+        for name in (f'{doc}.html', f'{doc}.pdf'):
+            (work / name).unlink(missing_ok=True)
         (work / f'{doc}.html').write_text(page, encoding='utf-8')
         if not print_pdf(chrome, work / f'{doc}.html', work / f'{doc}.pdf'):
             print('FAIL Chrome did not produce a PDF')
@@ -241,7 +255,7 @@ def build(root, slug, doc, note, source_rel):
         pdf.parent.mkdir(parents=True, exist_ok=True)
         os.replace(work / f'{doc}.pdf', pdf)
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        remove_work_files(work, doc)
     M.bump(manifest, doc, file=pdf_rel, source=source_rel, pdf_sha=M.sha256_file(pdf),
            source_sha=source_sha, note=note, date=today, answers=answers)
     M.save(root, slug, manifest)

@@ -15,6 +15,8 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "locate": "plan-locate.py",
     "review-packet": "review-packet.py",
     "secret-scan": "secret-scan.py",
+    "worktree": "worktree_slots.py",  # worktree <new <branch> | release [slot] | list> [--repo PATH]: at most 3 reused worktrees per repo
+    "env-names": "env_names.py",  # env-names --base <ref> --plan <file>: env names added against the base must be listed in the plan
     "worktree-sweep": "worktree-sweep.py",
     "worktree-reap": "worktree-reap.py",  # worktree-reap [--apply] [--local-only] [--budget S] [--project DIR]: remove the merged worktrees of a parent project
     "lesson": "lesson-ledger.py",

@@ -4,15 +4,19 @@
 Reads hooks/moments.json. Each moment fires once per spawn and injects one or more rule slices
 (scripts/rule-slice.py) or a one-line note as additionalContext.
 
-Two points may refuse a call, for an agent-hub:implement spawn only, each at most `max_blocks` times per spawn,
+Three points may refuse a call, for an agent-hub:implement spawn only, each at most `max_blocks` times per spawn,
 after which the call goes through with a warning (a systemMessage for the user, one line for the model):
-  baseline  a write to a code file before a test runner finished in this spawn. A runner counts as the command
+  baseline  a write to a code file of the session's project (`CLAUDE_PROJECT_DIR` and the call's `cwd`: their git root
+            and its worktrees; a registered hub adds its repos and theirs) before a test runner finished in this spawn. A certain
+            write: a write tool, or in a shell command a redirect, tee, `sed -i` or a script's write call. A runner counts as the command
             word of a shell segment (`runners.runs_tests`), not as text, and only a test run: lint, build, type
             check, `agent-hub check`, `--version` and `--collect-only` calls do not open it. One that never ran (the
             shell's own `command not found` for the runner, a launch failure, exit 126/127 with no test summary) does
             not count; a red run does. A spawn that read `.cm-tmp/*/progress.yaml` (the Read tool, or `cat`, `head`,
             `less`, `sed -n` of it: a resume from a ceiling stop) is exempt: it gets
             the text once as a note.
+  baseline-guess  as baseline, with its own count, for a shell command that only may write: not known as read-only and
+            naming such a file (of `cp`, only its destination counts).
   commit    `git commit` whose message has no `Refs:` line (a message built by the shell is unread, not missing)
 AGENT_HUB_BLOCKS=0 or plugin option hook_blocks=off turns both into notes; AGENT_HUB_MOMENTS=0 or plugin
 option moment_hooks=off turns this hook off.
@@ -42,6 +46,7 @@ if sys.version_info < (3, 11):  # the doctor hook reports it; stay silent here
     sys.exit(0)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import _common  # noqa: E402
 import _state  # noqa: E402
 import git_guard  # noqa: E402
@@ -62,6 +67,19 @@ ASSIGNMENT = re.compile(r"(?m)(?:^|[;&|]|\b(?:export|local)[ \t])[ \t]*([A-Za-z_
 MESSAGE_ELSEWHERE = {"-F", "--file", "-C", "-c", "--reuse-message", "--reedit-message", "--fixup", "--squash", "-t", "--template", "--no-edit"}
 REFS_LINE = re.compile(r"(?m)^\s*Refs:[ \t]*\S")
 MAX_GENERATIONS = 64   # compactions counted per spawn; past it the main thread's notes stop re-arming
+# For the baseline point: a command outside these lists that names a code file of the project counts as writing it.
+READERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "ag", "fd", "bat", "ls", "tree", "stat", "file", "du", "wc", "nl",
+           "cut", "tr", "uniq", "column", "comm", "paste", "diff", "cmp", "jq", "echo", "printf", "pwd", "which", "type", "basename", "dirname",
+           "realpath", "readlink", "md5", "md5sum", "shasum", "sha256sum", "od", "xxd", "hexdump", "strings", "test", "[", "[[", "true", "false",
+           "for", "case", "done", "fi", "esac", "read", "export", "set", "local", "unset", "wait", "sleep", "mypy", "flake8", "pylint",
+           "agent-hub", "gitnexus", "tac", "sha1sum", "sha512sum", "cksum", "codegraph"}
+GIT_READERS = {"status", "diff", "log", "show", "blame", "grep", "ls-files", "ls-tree", "rev-parse", "rev-list", "cat-file", "merge-base", "branch",
+               "describe", "shortlog", "reflog", "config", "remote", "check-ignore", "check-attr", "name-rev", "for-each-ref", "worktree", "add",
+               "commit", "tag", "fetch", "push", "hash-object"}
+GH_READERS = {"diff", "view", "list", "status", "checks"}   # `gh <noun> <one of these>`
+FIXING = {"--fix", "--unsafe-fixes", "--write", "format"}   # a linter or checker given one of these rewrites files
+QUOTED_OR_COMMENT = re.compile(r"\\.|'[^']*'|\"(?:[^\"\\]|\\.)*\"|(?<![^\s;&|(])#[^\n]*", re.S)
+SEPARATOR = re.compile(r"(\|\||&&|(?<!>)\||(?<![<>|&])&(?![>&])|[;\n()])")
 
 BASELINE_REFUSAL = ("agent-hub: this spawn has not run the baseline tests yet. `agents/implement.md` Workflow step 5: run `git status --porcelain`, "
                     "then the project's tests, before the first edit; a red baseline is `needs_user_input` quoting the first failure.")
@@ -70,6 +88,9 @@ COMMIT_REFUSAL = ("agent-hub: this commit message has no `Refs:` line, and an im
 BASELINE_WARNING = "agent-hub: an implement spawn edited code with no baseline test run (refused %d times, then let through)."
 COMMIT_WARNING = "agent-hub: an implement spawn committed with no `Refs:` line (refused %d times, then let through)."
 BASELINE_RISK = "agent-hub: this code edit went through without the baseline test run; state that under `## Risks` of your return."
+GUESS_WARNING = ("agent-hub: an implement spawn may have edited code with no baseline test run (a command naming a code file was refused %d times, "
+                 "then let through).")
+GUESS_RISK = "agent-hub: this command may have edited code without the baseline test run; if it did, state that under `## Risks` of your return."
 COMMIT_RISK = "agent-hub: this commit went through with no `Refs:` line; state that under `## Risks` of your return."
 
 def load_config():
@@ -103,18 +124,30 @@ def quoted_spans(shell):
     return [(q.start(), q.end()) for q in re.finditer(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", shell)]
 
 
-def bash_write_targets(command):
-    """Paths a shell command writes, as far as its text shows: redirects, tee, sed -i, and a python heredoc's open(..., 'w') or write_text.
-    A variable the command itself assigns is resolved; any other stays in the path."""
-    shell, targets = command, []
+def script_writes(code):
+    """Paths the text of a python or node script opens for writing."""
+    return (re.findall(r"open\(\s*[rf]?['\"]([^'\"]+)['\"]\s*,\s*['\"][wa]b?\+?['\"]", code)
+            + re.findall(r"Path\(\s*[rf]?['\"]([^'\"]+)['\"]\s*\)\.write_(?:text|bytes)\(", code)
+            + re.findall(r"writeFileSync\(\s*['\"]([^'\"]+)['\"]", code))
+
+
+def blank_heredocs(command):
+    """(`command` with each heredoc body blanked, same length; [(position, paths written)] of its python or node bodies)."""
+    shell, scripts = command, []
     for found in HEREDOC.finditer(command):
         head = command[command.rfind("\n", 0, found.start()) + 1:found.start()]
         body = found.group(3)
         if re.search(r"\b(?:python3?|node)\b", head):
-            targets += re.findall(r"open\(\s*[rf]?['\"]([^'\"]+)['\"]\s*,\s*['\"][wa]b?\+?['\"]", body)
-            targets += re.findall(r"Path\(\s*[rf]?['\"]([^'\"]+)['\"]\s*\)\.write_(?:text|bytes)\(", body)
-            targets += re.findall(r"writeFileSync\(\s*['\"]([^'\"]+)['\"]", body)
+            scripts.append((found.start(), script_writes(body)))
         shell = shell[:found.start(3)] + " " * len(body) + shell[found.end(3):]
+    return shell, scripts
+
+
+def bash_write_targets(command):
+    """Paths a shell command writes, as far as its text shows: redirects, tee, sed -i, and a python heredoc's open(..., 'w') or write_text.
+    A variable the command itself assigns is resolved; any other stays in the path."""
+    shell, scripts = blank_heredocs(command)
+    targets = [path for _, paths in scripts for path in paths]
     quoted = quoted_spans(shell)
     for found in re.finditer(r"(?<![0-9&>=-])>>?\s*([^\s&|;<>()]+)", shell):
         if not any(a < found.start() < b for a, b in quoted):
@@ -124,6 +157,213 @@ def bash_write_targets(command):
     values = assigned_values(shell)
     paths = [expand(t.replace('"', "").replace("'", ""), values) for t in targets if not t.startswith("&")]
     return [p for p in paths if p and p not in ("/dev/null", "/dev/stderr", "/dev/stdout")]
+
+
+def only_reads(words):
+    """True when this command is known not to rewrite a file it names. A test or check run is one of them."""
+    name, args = os.path.basename(words[0]), words[1:]
+    if runners.INERT.intersection(args):
+        return True
+    if name == "git":
+        at = 0
+        while at < len(args) and args[at].startswith("-"):
+            at += 2 if args[at] in git_guard.GOPT_ARG else 1
+        return args[at:at + 1] != [] and args[at] in GIT_READERS and not any(a.startswith("--output") for a in args)
+    if name == "find":
+        if any(a == "-delete" or a.startswith("-fprint") for a in args):
+            return False
+        return all(only_reads(args[at + 1:]) for at, a in enumerate(args[:-1]) if a in ("-exec", "-execdir", "-ok", "-okdir"))
+    if name == "sed":
+        return not any(re.match(r"-[nErsz]*i|--in-place", a) for a in args)
+    if name == "sort":
+        return not any(a.startswith(("-o", "--output")) or re.fullmatch(r"-[a-zA-Z]*o", a) for a in args)
+    if name in ("ast-grep", "sg"):
+        return not any(a in ("--update-all", "--interactive") or re.fullmatch(r"-[a-zA-Z]*[Ui][a-zA-Z]*", a) for a in args)
+    if name == "gh":
+        return args[1:2] != [] and args[1] in GH_READERS
+    if name == "tar":
+        return tar_only_reads(args)
+    if runners.PYTHON.fullmatch(name) and runners.python_module(args) in ("py_compile", "compileall"):
+        return True
+    if name in ("awk", "yq"):
+        return not {"-i", "--inplace"}.intersection(args)
+    if (name in git_guard.SHELLS and "-n" in args) or ("--check" in args and not {"--fix", "--write"}.intersection(args)):
+        return True
+    return name in READERS or (runners.is_runner(words, broad=True) and not FIXING.intersection(args))
+
+
+def tar_only_reads(args):
+    """True for a tar create or list: the files it names are read. Extracting or `--remove-files` changes them."""
+    modes = "".join(a.lstrip("-") for at, a in enumerate(args) if re.fullmatch(r"-[a-zA-Z]+", a) or (at == 0 and not a.startswith("-")))
+    if "x" in modes or {"--extract", "--get", "--remove-files"}.intersection(args):
+        return False
+    return bool(set(modes) & set("ct") or {"--create", "--list"}.intersection(args))
+
+
+def command_words(words):
+    """The command of a shell segment behind wrappers and `rtk [proxy]`; [] for a `command -v` or `-V` lookup."""
+    rest = runners.unwrap(words)
+    if rest[:1] in (["-v"], ["-V"]) and len(rest) < len(words) and words[-len(rest) - 1] == "command":
+        return []
+    if rest and os.path.basename(rest[0]) == "rtk":
+        return command_words(rest[2 if rest[1:2] == ["proxy"] else 1:])
+    return rest
+
+
+def copy_destinations(folder, args):
+    """The paths a `cp` writes: its destination, or, into a folder, the destination joined with each source's name."""
+    operands, target, rest = [], None, iter(args)
+    for arg in rest:
+        option = re.match(r"(?:-[a-su-zA-SU-Z]*t|--target-directory(?:=|$))(.*)", arg)
+        if re.match(r"\d*[<>]", arg):   # a redirect, taken by `bash_write_targets`; a bare `>` takes the next word
+            if re.fullmatch(r"\d*[<>]+", arg):
+                next(rest, None)
+        elif option:
+            target = option.group(1) or next(rest, None)
+        elif not arg.startswith("-"):
+            operands.append(arg)
+    if target is None:
+        if len(operands) < 2:
+            return []
+        *operands, target = operands
+        where = resolve(folder, target)
+        unknown = "$" in target and not re.search(BASELINE_CODE, target)
+        if not (len(operands) > 1 or target.endswith("/") or unknown or (where and os.path.isdir(where))):
+            return [target]
+    return [os.path.join(target, os.path.basename(source.rstrip("/"))) for source in operands]
+
+
+def resolve(base, path):
+    """`path` as an absolute path seen from `base`, or None when the text does not say where it is."""
+    path = os.path.expanduser(path)
+    if "$" in path or "`" in path or not (os.path.isabs(path) or base):
+        return None
+    return os.path.normpath(os.path.join(base or os.sep, path))
+
+
+def shell_writes(command, cwd, depth=0):
+    """[(folder it is relative to, path, certain)] a shell command may write. Certain: what `bash_write_targets` sees, a
+    script's write call and the files of `sed -i` or `tee`. Guessed: each file named by another command not known as
+    read-only. `cd`, `git -C` and subshells move the folder; None is a folder the text does not show."""
+    shell, scripts = blank_heredocs(command)
+    shell = QUOTED_OR_COMMENT.sub(lambda m: " " * len(m.group(0)) if m.group(0).startswith("#") else m.group(0), shell)
+    mask = QUOTED_OR_COMMENT.sub(lambda m: "q" * len(m.group(0)), shell)
+    values = {"HOME": os.path.expanduser("~"), **assigned_values(shell)}
+    cuts = [(0, 0, "")] + [(m.start(), m.end(), m.group(1)) for m in SEPARATOR.finditer(mask)]
+    folders, writes = [cwd], []
+    for (_, start, separator), (end, _, _) in zip(cuts, cuts[1:] + [(len(shell), 0, "")]):
+        if separator == "(":
+            folders.append(folders[-1])
+        elif separator == ")" and len(folders) > 1:
+            folders.pop()
+        piece = shell[start:end]
+        writes += [(folders[-1], expand(path, values), True) for path in bash_write_targets(piece)]
+        writes += [(folders[-1], path, True) for at, paths in scripts if start <= at < end for path in paths]
+        for words in git_guard.segments(re.sub(r"\$\{(\w+)\}", r"$\1", expand(piece, values))):
+            words = command_words(words)
+            while words and words[0].startswith("-"):   # options of a wrapper such as `xargs -0`
+                words = words[1:]
+            if not words:
+                continue
+            name, args, folder = os.path.basename(words[0]), words[1:], folders[-1]
+            if name in ("cd", "pushd", "popd"):
+                where = [a for a in args if a == "-" or not a.startswith("-")]
+                folders[-1] = None if name == "popd" or where[:1] == ["-"] else resolve(folder, where[0] if where else "~")
+                continue
+            if depth < 3 and name in git_guard.SHELLS:
+                for at, arg in enumerate(args[:-1]):
+                    if re.fullmatch(r"-[a-z]*c", arg):
+                        writes += shell_writes(args[at + 1], folder, depth + 1)
+            for at, arg in enumerate(args[:-1]):
+                if arg in ("-c", "-e") and (runners.PYTHON.fullmatch(name) or name == "node"):
+                    writes += [(folder, path, True) for path in script_writes(args[at + 1])]
+                elif arg == "-C" and name == "git":
+                    folder = resolve(folder, args[at + 1])
+            if only_reads(words):
+                continue
+            if name == "cp":
+                writes += [(folder, path, False) for path in copy_destinations(folder, args)]
+                continue
+            for word in args:
+                value = re.sub(r"^\d*[<>]+", "", word).split("=", 1)[-1]
+                if value and "://" not in value and not re.search(r"\s", value):
+                    writes.append((folder, value, name in ("sed", "tee")))
+    if depth < 3:
+        for inner in git_guard.split_lines(command)[1]:   # `$( )` inside double quotes is run too
+            writes += shell_writes(inner, cwd, depth + 1)
+    return writes
+
+
+def git_place(folder):
+    """(working tree root, shared git folder) of the repository holding `folder`, read from disk, or None."""
+    from project_registry import real
+    while True:
+        marker = os.path.join(folder, ".git")
+        if os.path.isdir(marker):
+            return folder, real(marker)
+        if os.path.isfile(marker):   # a worktree or submodule
+            with open(marker, encoding="utf-8") as handle:
+                store = os.path.normpath(os.path.join(folder, handle.readline().partition("gitdir:")[2].strip()))
+            if os.path.basename(os.path.dirname(store)) == "worktrees":
+                store = os.path.dirname(os.path.dirname(store))
+            return folder, real(store)
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return None
+        folder = parent
+
+
+def session_project(cwd):
+    """([root folders], {shared git folders}) of the session: `CLAUDE_PROJECT_DIR`, and the repository `cwd` is in.
+    A root that is a registered hub brings in the repos the hub lists."""
+    import project_registry   # loaded only for a call that writes code
+    declared = os.environ.get("CLAUDE_PROJECT_DIR")
+    roots, stores = [], set()
+    for folder, primary in ((declared, True), (cwd, not declared)):
+        if not folder:
+            continue
+        place = git_place(folder)
+        if place:
+            stores.add(place[1])
+        if place or primary:
+            root = place[0] if place else folder
+            roots += [os.path.normpath(root), project_registry.real(root)]
+    hubs = {project_registry.real(root) for root in roots}
+    for hub, repo in project_registry.registered_repos():
+        if project_registry.real(hub) in hubs:
+            roots.append(repo)
+            place = git_place(repo)
+            if place and place[0] == repo:   # not the whole repository around a listed subfolder
+                stores.add(place[1])
+    return roots, stores
+
+
+def in_project(path, project):
+    """True when `path` is under a root of the session or in a worktree of its repository; True too when either is unknown."""
+    roots, stores = project
+    if path is None or not roots:
+        return True
+    from project_registry import real
+    physical = real(path)
+    if any(p == root or p.startswith(os.path.join(root, "")) for root in roots for p in (path, physical)):
+        return True
+    place = git_place(os.path.dirname(physical))
+    return bool(place) and place[1] in stores
+
+
+def baseline_point(payload, targets):
+    """'baseline' when the call writes a code file of the session's project, 'baseline-guess' when it only may, else None."""
+    cwd = payload.get("cwd") or None
+    if payload.get("tool_name") == "Bash":
+        writes = shell_writes((payload.get("tool_input") or {}).get("command") or "", cwd)
+    else:
+        writes = [(cwd, path, True) for path in targets]
+    code = [(base, path, certain) for base, path, certain in writes if re.search(BASELINE_CODE, path) and not is_temporary(path)]
+    if not code:
+        return None
+    project = session_project(cwd)
+    found = {certain for base, path, certain in code if in_project(resolve(base, path), project)}
+    return ("baseline" if True in found else "baseline-guess") if found else None
 
 
 def git_calls(command, depth=0):
@@ -328,13 +568,16 @@ def refusal(payload, role, facts, limit):
     if role != "implement":
         return None, None, None
     checks = []
-    if any(re.search(BASELINE_CODE, p) for p in facts["targets"]) and not _state.claimed(payload, "tests-ran"):
-        checks.append(("baseline", BASELINE_REFUSAL + " Then repeat this call.", BASELINE_WARNING, BASELINE_RISK))
+    point = None if _state.claimed(payload, "tests-ran") else baseline_point(payload, facts["targets"])
+    if point:
+        texts = (BASELINE_WARNING, BASELINE_RISK) if point == "baseline" else (GUESS_WARNING, GUESS_RISK)
+        checks.append((point, BASELINE_REFUSAL + " Then repeat this call.", *texts))
     if facts["commit"] == "no-refs":
         checks.append(("commit", COMMIT_REFUSAL, COMMIT_WARNING, COMMIT_RISK))
     for point, reason, warning, risk in checks:
-        if _state.blocks_off() or (point == "baseline" and _state.claimed(payload, "exempt")):
-            return None, (reason.replace(" Then repeat this call.", "") if _state.claim_once(payload, "note-" + point) else None), None
+        if _state.blocks_off() or (point != "commit" and _state.claimed(payload, "exempt")):
+            note = "note-" + point.removesuffix("-guess")   # both baseline points say the same text: once
+            return None, (reason.replace(" Then repeat this call.", "") if _state.claim_once(payload, note) else None), None
         if _state.take_block(payload, point, limit):
             return reason, None, None
         if _state.claim_once(payload, "warned-" + point):

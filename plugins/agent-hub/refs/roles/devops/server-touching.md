@@ -15,6 +15,22 @@ Every project devops **deploys to, or fetches logs from** MUST have `{workspace_
 - **Update** it when an environment is added, a host changes, a vault path moves or a rollback is refined. Vault references only, never a secret value. It also declares alert owners, channels and short runbooks (`skills/devops-deploy/references/observability.md`).
 - Stack bring-up lives in §3; a first infra escalation on a project whose file has no §3 is an automatic `needs_user_input`.
 
+## Schema check
+
+After every deploy, a rollback included, read only:
+
+1. **Shipped**: the migration files in the tree at `deployed_sha`, not in the local working copy.
+2. **Applied**: what the target database of the deployed environment records as applied, read with a status command or `SELECT` that changes nothing, run the way SERVER-INFO names. A command that can apply or create anything is not a read. Never print a connection string or credential.
+3. **Compare** and set `closeout.schema_check.state`; several target databases are each compared, and one gap makes the whole result `not_confirmed`.
+
+| State | Only when |
+|---|---|
+| `confirmed` | every shipped migration is applied and none is marked failed or dirty; a tool that records only a current version: that version is at or past the newest shipped one |
+| `no_migrations` | the project ships none; the evidence says where you looked |
+| `not_confirmed` | anything else: one is missing, or the list could not be read (no command in SERVER-INFO, no access, an error); the evidence says which |
+
+A missing migration is not applied by this check: return `needs_approval` naming each one, with both lists; applying needs the user's yes, then the check runs again. A list that could not be read for lack of a fact → `needs_user_input` with that question, the state staying `not_confirmed`.
+
 ## Infra escalation
 
 On a test return with `needs_devops: true` and `failure_type: transient` (`agents/test.md § Infra escalation`):

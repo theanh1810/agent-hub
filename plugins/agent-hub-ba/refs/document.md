@@ -15,16 +15,18 @@ Read by `ba-user` at workflow steps 2 and 3, by brainstorm when the brief carrie
 
 ## Files and versions
 
+`{docs_dir}` is `{workspace_root}/docs/ba/{slug}`, written absolute.
+
 | File | Folder | PDF |
 |---|---|---|
-| `yeu-cau.yaml` (mode `start`) | `{workspace_root}/.agent-hub/docs/{slug}/` | `docs/ba/{slug}/yeu-cau.pdf` |
-| `ban-giao.yaml` (mode `end`) | same | `docs/ba/{slug}/ban-giao.pdf` |
+| `yeu-cau.yaml` (mode `start`) | `{workspace_root}/.agent-hub/docs/{slug}/` | `{docs_dir}/yeu-cau.pdf` |
+| `ban-giao.yaml` (mode `end`) | same | `{docs_dir}/ban-giao.pdf` |
 
 `{slug}` has no date. A change is the same file edited in place with ids kept, then a build with a new `--note`; the build adds the version (1, 2, ...) and prints it with the history table in the PDF. ba-user never writes a version, a date or the manifest `docs.yaml`.
 
 ## Build
 
-Main thread runs `agent-hub docs build --docs-dir docs/ba/{slug} --doc <yeu-cau|ban-giao> --note "<one line>"` after each ba-user write, then `agent-hub docs clean`. No Chrome: the build exits 1, writes nothing, and the run stops there; there is no `.md` or HTML fallback.
+Main thread runs `agent-hub docs build --docs-dir {docs_dir} --doc <yeu-cau|ban-giao> --note "<one line>"` after each ba-user write, then `agent-hub docs clean --docs-dir {docs_dir}`. No Chrome: the build exits 1, writes nothing, and the run stops there; there is no `.md` or HTML fallback.
 
 ## 1. What ba-user writes at the start: `yeu-cau.yaml`
 
@@ -51,7 +53,7 @@ A deadline, budget, rule or named system the customer gave is a requirement line
 
 ## 2. What brainstorm reads (`requirements_doc`)
 
-The brief's `requirements_doc` is `docs/ba/{slug}/yeu-cau.pdf`; its source is `.agent-hub/docs/{slug}/yeu-cau.yaml` and its version is `docs.yeu-cau.version` of `.agent-hub/docs/{slug}/docs.yaml`. Brainstorm reads the source in Intake and takes, by field:
+The brief's `requirements_doc` is `{docs_dir}/yeu-cau.pdf`; its source is `{workspace_root}/.agent-hub/docs/{slug}/yeu-cau.yaml` and its version is `docs.yeu-cau.version` of `docs.yaml` in the same folder. Brainstorm reads the source in Intake and takes, by field:
 
 | Field | Brainstorm uses it as |
 |---|---|

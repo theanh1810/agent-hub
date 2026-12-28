@@ -54,6 +54,7 @@ Read the task's `what`, `purpose` and `files[].why` first; unanswerable is a fin
 |---|---|
 | An abstraction with one caller (interface, strategy, hook, factory) | grep the symbol in the diff, count call sites |
 | A config knob, env var or feature flag the task never mentions | compare with `what` + `purpose` |
+| A new env variable outside the uses `refs/code-standards.md § Env variables` allows (a tuning number, a limit, a timeout), listed in the plan or not; with the plan in hand, also a name it does not list | grep the diff for env reads; the command of that section sees only names in tracked env templates and compose files |
 | A branch no call site reaches | read `files[]`, trace callers |
 | A business number or string with no named constant and no source | grep literals in the diff |
 | Dead code, commented-out blocks, `_unused` parameters | read the diff |

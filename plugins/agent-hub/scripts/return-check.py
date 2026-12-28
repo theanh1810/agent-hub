@@ -33,6 +33,7 @@ FENCE_CLOSE = re.compile(r"```[ \t]*\r?")
 FAMILY = re.compile(r"haiku|sonnet|opus")
 KINDS = "happy|edge|error|fallback|timeout|retry|security|partial_failure|concurrency|migration"   # = cases.md § Kinds
 VERDICTS = ("pass", "needs_changes", "blocking")
+SCHEMA_STATES = ("confirmed", "not_confirmed", "no_migrations")   # = refs/roles/devops/output.md § Output object
 
 
 def plugin_root():
@@ -274,6 +275,20 @@ def finding_problems(findings, cwd):
     return out
 
 
+def deploy_problems(obj):
+    """A devops return with `closeout.deployed_sha` says whether the shipped schema was confirmed on the target database."""
+    closeout = obj.get("closeout") if isinstance(obj.get("closeout"), dict) else {}
+    if not closeout.get("deployed_sha"):
+        return []
+    check = closeout.get("schema_check") if isinstance(closeout.get("schema_check"), dict) else {}
+    state = check.get("state")
+    if state not in SCHEMA_STATES:
+        return ["a deploy needs `closeout.schema_check.state`: one of %s" % ", ".join(SCHEMA_STATES)]
+    if state == "confirmed" and not str(check.get("evidence") or "").strip():
+        return ["`closeout.schema_check` is `confirmed` with no `evidence`: cite the applied list you read, or report `not_confirmed`"]
+    return []
+
+
 def role_problems(role, obj, cwd, na=()):
     """Problems of a `completed` return that only its role's rules define."""
     out = []
@@ -375,6 +390,8 @@ def problems(text, role, cwd=None, model=None, root=None, na=()):
                 and plan_id and not re.search(r"[/\\]|\.\.", plan_id):   # the hook passes no `na`: read the task's own `kinds: n/a` line
             na = na_kinds(os.path.join(cwd, "openspec", "changes", plan_id, "tasks.md"), task_id)
         out += role_problems(role, obj, cwd, na)
+    if role == "devops":   # any status: a run that failed after the deploy still shipped it
+        out += deploy_problems(obj)
     extra = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
     if role == "implement" and obj.get("status") == "in_progress" and obj.get("reason") in ("soft_ceiling", "hard_ceiling") and extra.get("test_results") not in (None, {}):
         out.append("ceiling stop runs no gate: set extra.test_results to null; main thread re-runs the gates")

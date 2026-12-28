@@ -5,9 +5,11 @@ Agent spawns it reads: `agent-hub:brainstorm` (docs check stage start), `agent-h
 `after_approve: true`) and `agent-hub-ba:ba-user` with `mode: end` (stage pre-end). Bash: `openspec archive <id>` (stage end,
 only when `.agent-hub/docs/<id>/docs.yaml` exists for that change id). Brief lines: `lane:`, `docs_dir:`, `plan_dir:`, `mode:`,
 `after_approve:`, `hotfix:` (one `key: value` per line, as hooks/route_guard.py; bold, backticked and JSON forms are read too).
-A relative `docs_dir` and the archive's docs folder sit under the nearest folder, from cwd up to plan_paths.artifact_root(cwd), that
-holds their .agent-hub/docs/<slug>/docs.yaml, else under artifact_root. A relative `plan_dir` resolves from artifact_root, else from
-the folder holding docs_dir. `openspec archive` of a change with no manifest is allowed with a warning.
+In a registered project a relative `docs_dir` and the archive's docs folder sit under the project folder only; a set of the same name in
+one of its repos is named, not used. Elsewhere they sit under the nearest folder, from cwd up to plan_paths.artifact_root(cwd), that holds
+their .agent-hub/docs/<slug>/docs.yaml, else under artifact_root. A repo nobody has given a place for documents is refused with the
+commands that decide it, unless an absolute `docs_dir` passes. A relative `plan_dir` resolves from artifact_root, else from the folder
+holding docs_dir. `openspec archive` of a change with no manifest is allowed with a warning.
 
 Every such brief carries a `lane:` line (L0, L1, L2-direct, L2, L-cfg, L3, L-inv, L-ops or hotfix); a missing or unknown value is
 denied. L0, L1, L2-direct, L-inv, L-ops, hotfix and `hotfix: true` skip the docs check. L2, L-cfg and L3 run `docs_check.check_docs`
@@ -45,17 +47,61 @@ def workspace(cwd):
     return plan_paths.artifact_root(cwd)
 
 
+def has_manifest(docs_dir):
+    """-> True when the docs folder has its manifest; ValueError for any other shape than <root>/docs/ba/<slug>"""
+    import docs_check
+    base, slug = docs_check.split_docs_dir(docs_dir)
+    return (base / ".agent-hub" / "docs" / slug / "docs.yaml").is_file()
+
+
 def nearest_docs(cwd, root, docs_dir):
     """-> docs_dir under the nearest folder from cwd up to root that holds its manifest, else under root"""
-    import docs_check
-    start, stop = Path(os.path.realpath(cwd)), Path(os.path.realpath(root))
+    import project_registry
+    start, stop = Path(project_registry.real(cwd)), Path(project_registry.real(root))
     chain = [start, *start.parents]
     for folder in chain[:chain.index(stop)] if stop in chain else [start]:
         candidate = os.path.join(folder, docs_dir)
-        base, slug = docs_check.split_docs_dir(candidate)
-        if (base / ".agent-hub" / "docs" / slug / "docs.yaml").is_file():
+        if has_manifest(candidate):
             return candidate
     return os.path.join(root, docs_dir)
+
+
+def stray_sets(cwd, hub, docs_dir):
+    """-> the folders of this docs set that have a manifest outside the project folder: in one of its repos, or from cwd up to the
+    top of its checkout (a worktree)"""
+    import docs_check
+    import project_registry
+    chosen, slug = docs_check.split_docs_dir(os.path.join(hub, docs_dir))
+    here = project_registry.real(cwd)
+    checkout = project_registry.git_folders(here)
+    top = checkout[0] if checkout else here
+    folders = [str(f) for f in (Path(here), *Path(here).parents) if project_registry.inside(str(f), top)]
+    folders += [repo for parent, repo in project_registry.registered_repos() if project_registry.real(parent) == project_registry.real(hub)]
+    skip = {project_registry.real(hub), project_registry.real(chosen)}
+    found = [os.path.join(f, "docs", "ba", slug) for f in dict.fromkeys(folders) if project_registry.real(f) not in skip]
+    return [f for f in found if has_manifest(f)]
+
+
+def place_docs(cwd, root, docs_dir):
+    """-> (the docs folder to check, a note naming the stray sets of a registered project, or "")"""
+    import project_registry
+    if project_registry.project_for(cwd) is None:
+        return (docs_dir if os.path.isabs(docs_dir) else nearest_docs(cwd, root, docs_dir)), ""
+    chosen = os.path.join(root, docs_dir)
+    strays = stray_sets(cwd, root, chosen)
+    note = "stray docs set not used (documents of this project live in %s): %s" % (root, ", ".join(strays)) if strays else ""
+    return chosen, note
+
+
+def undecided_repo(cwd):
+    """-> (top folder of the checkout, the deny text naming the commands that give this repo a place for documents)"""
+    import project_registry
+    folders = project_registry.git_folders(cwd)
+    repo = project_registry.main_checkout(folders)
+    return folders[0], (
+        "no place for documents yet: %s is in no project. Ask the user once, then run either "
+        "`agent-hub project add-repo <name> --repo %s` (`agent-hub project init` for a new project) or `agent-hub project own %s` "
+        "(the repo keeps its documents); the answer is remembered" % (repo, repo, repo))
 
 
 def run_check(root, docs_dir, stage, plan_dir):
@@ -79,35 +125,48 @@ def resolve_plan_dir(plan_dir, root, docs_dir):
 
 
 def decide_agent(ti, cwd):
+    """-> the deny reason of a spawn, else None"""
+    return check_agent(ti, cwd)[0]
+
+
+def check_agent(ti, cwd):
+    """-> (the deny reason or None, a note for a spawn that passes)"""
     sub = ti.get("subagent_type")
     stage = GATED.get(sub)
     prompt = ti.get("prompt") if isinstance(ti.get("prompt"), str) else ""
     if stage is None or (sub == "agent-hub-ba:ba-user" and line_value(prompt, "mode") != "end"):
-        return None
+        return None, ""
     lane = line_value(prompt, "lane")
     if lane is None:
-        return "brief has no lane: line (every brainstorm/implement/ba-user end brief declares its lane)"
+        return "brief has no lane: line (every brainstorm/implement/ba-user end brief declares its lane)", ""
     if lane not in LANES:
-        return "unknown lane '%s' (allowed: %s)" % (lane, ", ".join(LANES))
+        return "unknown lane '%s' (allowed: %s)" % (lane, ", ".join(LANES)), ""
     if lane not in CHECKED or (line_value(prompt, "hotfix") or "").lower() == "true":
-        return None
+        return None, ""
     docs_dir = line_value(prompt, "docs_dir")
     if docs_dir is None:
-        return "lane %s requires docs but the brief has no docs_dir: line (docs/ba/{slug})" % lane
+        return "lane %s requires docs but the brief has no docs_dir: line (docs/ba/{slug})" % lane, ""
     if sub == "agent-hub:implement" and (line_value(prompt, "after_approve") or "").lower() == "true":
         stage = "end"
     plan_dir = line_value(prompt, "plan_dir") if stage == "plan" else None
     if stage == "plan" and lane == "L3" and plan_dir is None:
-        return "lane L3 at stage plan requires the plan_dir: line (openspec/changes/{id}); its ke-hoach is required"
+        return "lane L3 at stage plan requires the plan_dir: line (openspec/changes/{id}); its ke-hoach is required", ""
     try:
-        root = workspace(cwd)
-        if not os.path.isabs(docs_dir):
-            docs_dir = nearest_docs(cwd, root, docs_dir)
+        root, ask = workspace(cwd), ""
+        import plan_paths
+        if root == plan_paths.UNDECIDED:
+            root, ask = undecided_repo(cwd)
+            if not os.path.isabs(docs_dir):
+                return ask, ""
+        docs_dir, note = place_docs(cwd, root, docs_dir)
         if plan_dir:
             plan_dir = resolve_plan_dir(plan_dir, root, docs_dir)
-        return run_check(root, docs_dir, stage, plan_dir)
+        why = run_check(root, docs_dir, stage, plan_dir)
+        if why:
+            return "; ".join(part for part in (why, ask, note) if part), ""
+        return None, note
     except ValueError as exc:
-        return str(exc)
+        return str(exc), ""
 
 
 def warn(text):
@@ -125,13 +184,18 @@ def decide_bash(command, cwd):
         return None
     root = workspace(cwd)
     import docs_check
-    docs_dir = nearest_docs(cwd, root, os.path.join("docs", "ba", ids[0]))
+    import plan_paths
+    if root == plan_paths.UNDECIDED:
+        return warn("docs end check skipped for %s: %s" % (ids[0], undecided_repo(cwd)[1]))
+    docs_dir, note = place_docs(cwd, root, os.path.join("docs", "ba", ids[0]))
     base, slug = docs_check.split_docs_dir(docs_dir)
     manifest = base / ".agent-hub" / "docs" / slug / "docs.yaml"
     if not manifest.is_file():
-        return warn("docs end check skipped for %s: no manifest at %s" % (ids[0], manifest))
+        return warn("; ".join(part for part in ("docs end check skipped for %s: no manifest at %s" % (ids[0], manifest), note) if part))
     why = run_check(root, docs_dir, "end", None)
-    return deny(why) if why else None
+    if why:
+        return deny("; ".join(part for part in (why, note) if part))
+    return warn(note) if note else None
 
 
 def main():
@@ -144,8 +208,8 @@ def main():
         cwd = data.get("cwd") or os.getcwd()
         tool = data.get("tool_name")
         if tool == "Agent":
-            why = decide_agent(ti, cwd)
-            out = deny(why) if why else None
+            why, note = check_agent(ti, cwd)
+            out = deny(why) if why else warn(note) if note else None
         elif tool == "Bash" and isinstance(ti.get("command"), str):
             out = decide_bash(ti["command"], cwd)
         else:

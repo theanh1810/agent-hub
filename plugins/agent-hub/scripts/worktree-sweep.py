@@ -6,6 +6,8 @@ and every child folder of --orphans that has no .git file (those with a .git pri
 path, then "removed N (X MB) | kept M". Removes only with --apply, only a path that passes all four conditions, with
 `git -C <repo> worktree remove <path>` and no force option of any kind; never deletes a branch. Exit 0, or 2 on bad arguments. On Windows it prints 'worktree-sweep: not supported on Windows' and exits 0 without judging or removing anything.
 
+A worktree that is a recorded slot of `agent-hub worktree` is KEEP before any condition.
+
 Conditions, first failure wins: (1) every commit of the worktree is saved: none that the base branch lacks (git cherry), or HEAD reachable from a local branch or a refs/backup/wt ref, or, with --apply, pinned to refs/backup/wt/<name> first (a dry run prints PIN would and goes on as if pinned, writing no ref), (2) every changed, untracked or
 ignored path outside the regenerable list has identical bytes in the main worktree, (3) no process has its cwd inside, (4) git agrees
 to remove it. Every unknown keeps the path. A worktree whose folder is already gone is not judged: with --apply one
@@ -27,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I le
 from _paths import config_dir
 
 REGENERABLE = ('node_modules', 'dist', 'build', '.next', 'target', 'coverage', '.turbo', '__pycache__', '.venv')
-TASK_DB = 'task-db.sh'   # looked up on PATH; WORKTREE_SWEEP_TASK_DB overrides it (tests use a stub)
+TASK_DB = 'task-db.sh'   # found by task_db_command()
 APPLY = False      # set by main(); read by judge_worktree
 JSON_OUT = False   # set by main(); keeps stdout valid JSON
 TIMEOUT = 30   # seconds per git, lsof or du call; a timeout is KEEP timeout:<cmd>
@@ -63,6 +65,38 @@ def base_branch(wt):
 
 def say(msg):
     print(msg, file=sys.stderr if JSON_OUT else sys.stdout)
+
+
+def configured_infra_dir():
+    """-> the infra_dir option of agent-hub-local-services in settings.json, None when it cannot be read"""
+    try:
+        with open(config_dir() / 'settings.json', encoding='utf-8') as f:
+            configs = json.load(f)['pluginConfigs']
+        return next((c['options']['infra_dir'] for key, c in configs.items() if key.startswith('agent-hub-local-services@')), None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def task_db_command():
+    """-> the task-db.sh to run: WORKTREE_SWEEP_TASK_DB (tests use a stub), the one on PATH, the one in the infra folder of
+    agent-hub-local-services, else the bare name, so running it raises OSError"""
+    found = os.environ.get('WORKTREE_SWEEP_TASK_DB') or shutil.which(TASK_DB)
+    if found:
+        return found
+    infra = os.environ.get('CLAUDE_PLUGIN_OPTION_INFRA_DIR') or configured_infra_dir()
+    if isinstance(infra, str):
+        script = os.path.join(os.path.expanduser(infra), 'postgres', 'bin', TASK_DB)
+        if os.path.isfile(script):
+            return script
+    return TASK_DB
+
+
+def is_slot(path):
+    """True when a slot record of `agent-hub worktree` names the folder: beside it, or in the .agent-hub/slots of its hub"""
+    name = os.path.basename(path) + '.slot.json'
+    root = os.path.dirname(path)
+    records = (root, os.path.join(os.path.dirname(root), '.agent-hub', 'slots'))
+    return any(os.path.isfile(os.path.join(folder, name)) for folder in records)
 
 
 def condition_saved(wt, name, apply):
@@ -306,6 +340,8 @@ def main(argv=None):
                 continue
             if kind == 'linked':
                 reason = 'has-git:pass its repository as --repo'
+            elif kind == 'worktree' and is_slot(path):
+                reason = 'slot:released with agent-hub worktree release'
             else:
                 reason = judge_worktree(path, main_wt, identical) if kind == 'worktree' else judge_orphan(path)
             kb = size_kb(path) if reason is None else 0
@@ -349,9 +385,8 @@ def main(argv=None):
     mb = sum(r['kb'] for r in passed) // 1024
     uncommitted = sum(1 for r in results if (r['reason'] or '').startswith('dirty:'))
     if args.apply and passed:
-        task_db = os.environ.get('WORKTREE_SWEEP_TASK_DB', TASK_DB)
         try:
-            res = run([task_db, 'sweep'])
+            res = run([task_db_command(), 'sweep'])
             for line in res.stdout.splitlines():
                 say(line)
             if res.returncode != 0:
