@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """docs_build: render one human doc (yeu-cau, ban-giao, ke-hoach) to a PDF and record its version in the manifest.
 
-usage: docs_build.py ROOT SLUG DOC [--note TEXT] [--source REL_PATH]
+usage: docs_build.py ROOT SLUG DOC [--note TEXT] [--source REL_PATH] [--wording-only]
   ROOT    the workspace root; SLUG the docs folder name; DOC one of yeu-cau, ban-giao, ke-hoach
   --note  the changelog line of a new version (required when the doc already has a version and its source changed)
   --source  source path relative to ROOT (default .agent-hub/docs/SLUG/DOC.yaml; ke-hoach: the plan.vi.md path, required)
+  --wording-only  the new version only rewords: what answered the version before it still counts as current (D4, D5)
 Output PDF: ROOT/docs/ba/SLUG/DOC.pdf. Same source and template bytes -> `NOOP`, nothing touched.
 Exit: 0 built or no-op; 1 no Chrome or the PDF was not produced; 2 bad usage or source, a PDF with no manifest entry is in the way, or the temp folder is a symlink."""
 import argparse
@@ -204,7 +205,7 @@ def remove_work_files(work, doc):
         work.rmdir()
 
 
-def build(root, slug, doc, note, source_rel):
+def build(root, slug, doc, note, source_rel, wording_only=False):
     root = Path(root)
     template = Path(__file__).resolve().parents[1] / 'templates' / 'docs' / f'{doc}.html'
     source_rel = source_rel or f'.agent-hub/docs/{slug}/{doc}.yaml'
@@ -257,7 +258,7 @@ def build(root, slug, doc, note, source_rel):
     finally:
         remove_work_files(work, doc)
     M.bump(manifest, doc, file=pdf_rel, source=source_rel, pdf_sha=M.sha256_file(pdf),
-           source_sha=source_sha, note=note, date=today, answers=answers)
+           source_sha=source_sha, note=note, date=today, answers=answers, wording_only=wording_only)
     M.save(root, slug, manifest)
     print(f'BUILT {doc} version {version} -> {pdf_rel}')
     return 0
@@ -270,11 +271,12 @@ def main(argv=None):
     ap.add_argument('doc', choices=M.DOCS)
     ap.add_argument('--note')
     ap.add_argument('--source')
+    ap.add_argument('--wording-only', action='store_true')
     args = ap.parse_args(argv)
     try:
         if args.doc == 'ke-hoach' and not args.source:
             raise Usage('ke-hoach needs --source <path to plan.vi.md relative to ROOT>')
-        return build(args.root, args.slug, args.doc, args.note, args.source)
+        return build(args.root, args.slug, args.doc, args.note, args.source, args.wording_only)
     except Usage as e:
         print(f'FAIL {e}', file=sys.stderr)
         return 2

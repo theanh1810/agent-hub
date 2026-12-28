@@ -63,24 +63,24 @@ class StageChecksTests(Fixture):
 
     def test_d1_missing_pdf(self):
         (self.docs / "yeu-cau.pdf").unlink()
-        self.failing("start", "D1")
+        self.failing("end", "D1")
 
     def test_d1_not_a_pdf(self):
         write(self.docs / "yeu-cau.pdf", b"<html>")
-        self.failing("start", "D1")
+        self.failing("end", "D1")
 
     def test_d1_over_ten_megabytes(self):
         write(self.docs / "yeu-cau.pdf", b"%PDF-" + b"0" * C.MAX_PDF_BYTES)
-        self.failing("start", "D1")
+        self.failing("end", "D1")
 
     def test_d2_pdf_edited_after_the_build(self):
         write(self.docs / "yeu-cau.pdf", PDF + b"hand edit")
-        self.failing("start", "D2")
+        self.failing("end", "D2")
 
     def test_d2_manifest_without_sha(self):
         self.manifest["docs"]["yeu-cau"]["sha256"] = ""
         self.save()
-        self.failing("start", "D2")
+        self.failing("end", "D2")
 
     def test_d3_history_not_increasing(self):
         h = self.manifest["docs"]["yeu-cau"]["history"]
@@ -174,14 +174,57 @@ class StageChecksTests(Fixture):
 
     def test_a_missing_manifest_fails_d1_or_d2_not_a_crash(self):
         (self.root / f".agent-hub/docs/{self.slug}/docs.yaml").unlink()
-        self.assertTrue(self.check("start"))
+        self.assertTrue(self.check("end"))
 
     def test_missing_manifest_messages_name_the_pdf_with_its_slug_folder(self):
         (self.root / f".agent-hub/docs/{self.slug}/docs.yaml").unlink()
         (self.docs / "yeu-cau.pdf").unlink()
-        got = self.check("start")
+        got = self.check("end")
         self.assertTrue(any(l.startswith("FAIL D1 ") and "docs/ba/demo/yeu-cau.pdf" in l for l in got), got)
         self.assertTrue(any(l.startswith("FAIL D3 ") and "docs/ba/demo/yeu-cau.pdf" in l for l in got), got)
+
+
+class UntilEndTests(Fixture):
+    """Before the end a stage asks for the source of each doc, not its PDF."""
+
+    def unbuild(self):
+        (self.root / f".agent-hub/docs/{self.slug}/docs.yaml").unlink()
+        for doc in ("yeu-cau", "ban-giao"):
+            (self.docs / f"{doc}.pdf").unlink()
+
+    def test_yaml_source_alone_passes_every_stage_but_the_end(self):
+        self.unbuild()
+        for stage in ("start", "plan", "pre-end"):
+            self.assertEqual(self.check(stage), [], stage)
+        self.failing("end", "D1")
+
+    def test_a_missing_or_empty_source_fails_the_start(self):
+        self.unbuild()
+        source = self.root / f".agent-hub/docs/{self.slug}/yeu-cau.yaml"
+        for text in ("", "{}\n", "- a\n", ":\n  - ["):
+            with self.subTest(text=text):
+                write(source, text)
+                self.failing("start", "D1")
+        source.unlink()
+        self.failing("start", "D1")
+
+    def test_a_planned_change_needs_its_plan_text_and_design_at_plan(self):
+        self.unbuild()
+        self.failing("plan", "D1", plan_dir="openspec/changes/x")
+        write(self.root / "openspec/changes/x/plan.vi.md", "# plan\n")
+        self.failing("plan", "D5", plan_dir="openspec/changes/x")
+        write(self.root / "openspec/changes/x/design.yaml", "requirements_doc_version: 1\n")
+        self.assertEqual(self.check("plan", "openspec/changes/x"), [])
+
+    def test_the_end_of_a_planned_change_needs_the_ke_hoach_pdf(self):
+        write(self.root / "openspec/changes/x/plan.vi.md", "# plan\n")
+        got = self.failing("end", "D1", plan_dir="openspec/changes/x")
+        self.assertIn("ke-hoach", got[0])
+
+    def test_open_tasks_skips_ticked_and_partial_boxes(self):
+        tasks = self.root / "tasks.md"
+        write(tasks, "- [x] 1.1 a\n  - [ ] 1.2 b\n- [ ] 1.3 c (partial: waits (vendor))\n- [ ] 1.4 d (partial:)\n* [ ] 1.5 e\n")
+        self.assertEqual(C.open_tasks(tasks), ["- [ ] 1.2 b", "- [ ] 1.4 d (partial:)", "* [ ] 1.5 e"])
 
 
 class CheckCliTests(Fixture):
@@ -189,10 +232,10 @@ class CheckCliTests(Fixture):
         return subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "docs.py"), *args], capture_output=True, text=True)
 
     def test_exit_0_on_the_passing_set_and_1_on_a_failing_one(self):
-        ok = self.run_cli("check", str(self.docs), "--stage", "start")
+        ok = self.run_cli("check", str(self.docs), "--stage", "end")
         self.assertEqual((ok.returncode, ok.stdout.split()[0]), (0, "PASS"))
         (self.docs / "yeu-cau.pdf").unlink()
-        bad = self.run_cli("check", str(self.docs), "--stage", "start")
+        bad = self.run_cli("check", str(self.docs), "--stage", "end")
         self.assertEqual(bad.returncode, 1)
         self.assertIn("FAIL D1", bad.stdout)
 

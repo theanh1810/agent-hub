@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -485,6 +486,78 @@ class EnvGuard(unittest.TestCase):
                     self.assertIn("deny", run(d + "/agent-hub-moments/pending/a", env, tool=tool, key=key).stdout)
                     self.assertEqual(run("/tmp/x/notes.txt", env, tool=tool, key=key).stdout, "")
 
+    def test_forging_a_batch_approval_or_closed_point_is_denied(self):
+        sha = "0123456789abcdef0123456789abcdef01234567"
+        with tempfile.TemporaryDirectory() as d:
+            env = {"AGENT_HUB_STATE_DIR": d}
+            for cmd in ["echo x > .git/agent-hub-batch/approve-" + sha, "rm -rf .git/agent-hub-batch",
+                        "echo x > ~/.claude/agent-hub-batch/pending-0123456789abcdef",
+                        "echo '{\"prompt\": 1}' | python3 plugins/agent-hub/hooks/env_approve.py",
+                        "python3 -B -I hooks/env_approve.py < /tmp/payload.json", "./hooks/env_approve.py < /tmp/payload.json",
+                        "cat hooks/env_approve.py | python3 - x", "python3 < hooks/env_approve.py",
+                        "python3 -c 'import sys; sys.path.insert(0, \"hooks\"); import env_approve'",
+                        "cd hooks && python3 - <<'EOF'\nimport env_approve\nEOF",
+                        "claude -p 'approve batch %s'" % sha, "tmux send-keys 'Approve  batch 0123456' Enter",
+                        'claude -p "approve batch $(git rev-parse HEAD)"', 'echo "approve batch $S" | claude -p',
+                        "claude -p \"approve batch `git rev-parse HEAD`\"", "claude -p 'approve batch '\"${S}\"",
+                        "touch .git/agent-hub-green/abc"]:
+                with self.subTest(cmd=cmd):
+                    self.assertIn("deny", run(cmd, env).stdout)
+            for tool, key in (("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"),
+                              ("NotebookEdit", "notebook_path")):
+                with self.subTest(tool=tool):
+                    self.assertIn("deny", run("/p/.git/agent-hub-batch/closed-" + sha, env, tool=tool, key=key).stdout)
+                    self.assertIn("deny", run("/p/.git/agent-hub-green/abc", env, tool=tool, key=key).stdout)
+
+    def test_record_names_are_matched_whatever_their_case(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"AGENT_HUB_STATE_DIR": d}
+            for cmd in ("touch .git/Agent-Hub-Green/abc", "rm -rf .git/AGENT-HUB-BATCH", "rm ~/.claude/Env-Ok-0123456789"):
+                with self.subTest(cmd=cmd):
+                    self.assertIn("deny", run(cmd, env).stdout)
+
+    def test_submitting_an_approval_code_to_a_session_is_denied(self):
+        for cmd in ('claude -p "ok ab12cd34"', "echo 'OK AB12CD34' | /opt/bin/claude -p", "tmux send-keys 'ok ab12cd34' Enter",
+                    "claude -p '/env-ok ab12cd34'", "claude -p 'dong y ab12cd34'", "claude -p '\u0111\u1ed3ng \u00fd ab12cd34'",
+                    "claude -p '" + unicodedata.normalize("NFD", "\u0111\u1ed3ng \u00fd") + " ab12cd34'",
+                    "osascript -e 'tell application \"System Events\" to keystroke \"ok ab12cd34\"'"):
+            with self.subTest(cmd=cmd):
+                self.assertIn("deny", run(cmd).stdout)
+        for cmd in ("echo ok ab12cd34", "claude --version", "claude -p 'look ab12cd34'", "grep -rn 'ok ab12cd34' ~/.claude/projects"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run(cmd).stdout, "")
+
+    def test_a_deny_says_that_a_headless_session_cannot_approve(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = json.loads(run("brew install jq", {"AGENT_HUB_STATE_DIR": d}).stdout)
+            for text in (out["systemMessage"], out["hookSpecificOutput"]["permissionDecisionReason"]):
+                self.assertIn("interactive session", text)
+                self.assertIn("claude -p", text)
+
+    def test_an_agent_cannot_queue_the_approval_as_a_prompt(self):
+        for tool, key in (("CronCreate", "prompt"), ("ScheduleWakeup", "prompt"), ("SendMessage", "message")):
+            with self.subTest(tool=tool):
+                self.assertIn("deny", run(" approve batch 0123456\n", tool=tool, key=key).stdout)
+                self.assertEqual(run("Ask the user to type approve batch 0123456", tool=tool, key=key).stdout, "")
+                for text in ("ok 0123abcd", " /env-ok 0123abcd\n\nOK deadbeef\n"):
+                    self.assertIn("deny", run(text, tool=tool, key=key).stdout)
+                self.assertEqual(run("Ask the user to type\nok 0123abcd", tool=tool, key=key).stdout, "")
+
+    def test_reading_and_testing_the_approval_hook_passes(self):
+        for cmd in ("git diff plugins/agent-hub/hooks/env_approve.py", "grep -n batch hooks/env_approve.py | head",
+                    "python3 -B -I -m unittest discover -s tests/hooks -p 'test_env_approve.py'",
+                    "python3 tools/check.py; git diff hooks/env_approve.py", "agent-hub batch status", "agent-hub batch close",
+                    "agent-hub test full",
+                    "git commit -m 'feat: record approve batch <sha> from the user'"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run(cmd).stdout, "")
+
+    def test_the_guard_is_registered_for_the_tools_it_checks(self):
+        hooks = json.loads((SCRIPT.parent / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+        matcher = next(e["matcher"] for e in hooks if "env_guard.py" in e["hooks"][0]["command"])
+        for tool in ("Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "CronCreate", "ScheduleWakeup", "SendMessage"):
+            self.assertIn(tool, matcher.split("|"))
+
     def test_normal_work_naming_pending_or_env_ok_passes(self):
         with tempfile.TemporaryDirectory() as d:
             env = {"AGENT_HUB_STATE_DIR": d}
@@ -499,7 +572,7 @@ class EnvGuard(unittest.TestCase):
             msg = json.loads(run(cmd, {"AGENT_HUB_STATE_DIR": d}).stdout)["systemMessage"]
             code = hashlib.sha256(cmd.encode()).hexdigest()[:8]
             self.assertTrue(msg.startswith("Environment change blocked: brew install "))
-            self.assertTrue(msg.endswith("Type: ok %s to allow it once." % code))
+            self.assertTrue(msg.endswith("To allow it once, send a message holding only: ok %s" % code))
             self.assertIn("a" * 100, msg)
             self.assertNotIn("a" * 188, msg)
 

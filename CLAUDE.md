@@ -4,7 +4,7 @@ This repo builds the `agent-hub` Claude Code plugin and its six optional plugins
 
 ## Design in one paragraph
 
-Ten agents: brainstorm, scout, designer, implement, reviewer, test, devops, and the haiku helpers research, astra-run, astra-write. The main thread routes by the lane table in `plugins/agent-hub/rules/core.md § Routing` (lanes in `plugins/agent-hub/refs/lanes.md`); no agent routes, plans or varies by effort; effort is set per spawn (`refs/effort-routing.md`). The first section of the core states the four principles. A plan is an OpenSpec change folder written by brainstorm plus a detailed Vietnamese plan document, checked by machine only (`agent-hub check plan`). A run ends with one reviewer pass; second opinions follow `refs/roles/reviewer/second-opinion.md`. A vetted text-only skill store lives in `plugins/agent-hub/store/` (`agent-hub store match`). The memory store is claude-mem. Third-party text is carried verbatim with attribution: `THIRD_PARTY_NOTICES.md`, `tools/upstream/manifest.yaml`, check `quoted_passages_attributed`.
+Ten agents: brainstorm, scout, research, designer, implement, reviewer, test, devops, and the haiku helpers astra-run and astra-write. The main thread routes by the risk flags and the lane table in `plugins/agent-hub/rules/core.md § Routing` (lanes in `plugins/agent-hub/refs/lanes.md`); no agent routes, plans or varies by effort; effort is set per spawn (`refs/effort-routing.md`). The first section of the core states the four principles. A plan is an OpenSpec change folder written by brainstorm plus a detailed Vietnamese plan document, checked by machine only (`agent-hub check plan`). Documents of a registered project live in its hub folder (`agent-hub project`); the PDFs a person reads are built once, at the end of a run (`refs/docs-catalogue.md`). One reviewer pass covers every change, before its commit or with its batch (`refs/lanes.md § Batch`); second opinions follow `refs/roles/reviewer/second-opinion.md`. A vetted text-only skill store lives in `plugins/agent-hub/store/` (`agent-hub store match`). The memory store is claude-mem. Third-party text is carried verbatim with attribution: `THIRD_PARTY_NOTICES.md`, `tools/upstream/manifest.yaml`, check `quoted_passages_attributed`.
 
 ## Before a release
 
@@ -15,6 +15,7 @@ A person, not an agent, runs `/doctor prompt-audit plugins/agent-hub` in an inte
    Before a release also run `python3 tools/check.py installed` (read-only: prints `DRIFT` for each file of the installed cache copy that differs from the repo).
 3. Run `python3 tools/scrub_check.py --require-private`. It must report 0 findings: no personal paths, no decision citations, no non-English text left in shipped files. Never commit the private pattern file it reads.
 4. Package with `python3 tools/package.py`. It validates the tree first; `--no-validate` is for debugging only, never for a release.
+5. Add one short `CHANGELOG.md` entry for the release, taking the Unreleased section.
 
 ## Working rules
 

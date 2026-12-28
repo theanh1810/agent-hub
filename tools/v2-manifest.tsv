@@ -1281,3 +1281,8 @@ tests/scripts/test_env_names.py	NEW	tang-toc-quy-trinh-hub	OFF
 plugins/agent-hub/scripts/worktree_slots.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_worktree_slots.py	NEW	tang-toc-quy-trinh-hub	OFF
 plugins/agent-hub/skills/testing-e2e/references/claude-browser.md	NEW	tang-toc-quy-trinh-hub	OFF
+CHANGELOG.md	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/scripts/batch.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/scripts/tick.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_batch.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_tick.py	NEW	tang-toc-quy-trinh-hub	OFF

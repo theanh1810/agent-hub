@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2] / "plugins" / "agent-hub"
 SCRIPT = ROOT / "scripts" / "docs_build.py"
 CLI = ROOT / "scripts" / "docs.py"
 sys.path.insert(0, str(ROOT / "scripts"))
+import docs_check as D  # noqa: E402
 import docs_manifest as M  # noqa: E402
 
 YEU_CAU = """title: Báo cáo doanh thu
@@ -237,6 +238,34 @@ class DocsBuild(unittest.TestCase):
         self.assertEqual((entry["version"], entry["answers"]), (2, {"yeu-cau": 2}))
         again = self.run_build("ke-hoach", "--source", "plan.vi.md", "--note", "x")
         self.assertIn("NOOP", again.stdout)
+
+    def stale_lines(self):
+        """the D4 and D5 failures of the plan and end stages, by id"""
+        found = D.check_docs(self.root, "demo", "plan", "change") + D.check_docs(self.root, "demo", "end")
+        return sorted({line.split()[1] for line in found} & {"D4", "D5"})
+
+    def edit_yeu_cau(self, old, new, *extra):
+        source = self.src / "yeu-cau.yaml"
+        source.write_text(source.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+        env = dict(os.environ, BA_CHROME=str(self.chrome), STUB_COPY=str(self.copy))
+        r = subprocess.run([sys.executable, "-I", str(CLI), "build", "--docs-dir", str(self.pdf("yeu-cau").parent),
+                            "--doc", "yeu-cau", "--note", "sửa", *extra], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_wording_only_version_keeps_answers_current_until_a_real_change(self):
+        (self.root / "change").mkdir()
+        (self.root / "change" / "design.yaml").write_text("requirements_doc_version: 1\n", encoding="utf-8")
+        self.assertEqual(self.run_build("yeu-cau").returncode, 0)
+        self.assertEqual(self.run_build("ban-giao").returncode, 0)
+        self.edit_yeu_cau("theo tháng.", "theo từng tháng.", "--wording-only")
+        entry = self.manifest()["docs"]["yeu-cau"]
+        self.assertEqual(entry["version"], 2)
+        self.assertEqual([h.get("wording_only", False) for h in entry["history"]], [False, True])
+        self.assertEqual(self.stale_lines(), [])
+        self.edit_yeu_cau("Xuất file CSV", "Xuất file Excel")
+        self.assertEqual(self.stale_lines(), ["D4", "D5"])
+        self.edit_yeu_cau("từng tháng.", "mỗi tháng.", "--wording-only")
+        self.assertEqual(self.stale_lines(), ["D4", "D5"])
 
     def test_plan_without_source_exits_2(self):
         self.assertEqual(self.run_build("ke-hoach").returncode, 2)

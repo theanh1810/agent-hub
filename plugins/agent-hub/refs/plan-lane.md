@@ -14,7 +14,7 @@ Every file below sits in the change folder `openspec/changes/<change>/`; OpenSpe
 |---|---|---|---|
 | `proposal.md` | English | brainstorm | `## Why`, `## What Changes`, `## Impact` (`templates/analysis/proposal-template.md`) |
 | `design.md` | English | brainstorm | `## Context`, `## Goals / Non-Goals`, `## Decisions`, `## Risks / Trade-offs` (`templates/analysis/design-template.md`) |
-| `tasks.md` | English | brainstorm; devops ticks boxes | the tasks (§ tasks.md shape) |
+| `tasks.md` | English | brainstorm; implement ticks boxes with `agent-hub tick` | the tasks (§ tasks.md shape) |
 | `specs/<capability>/spec.md` | English | brainstorm | the spec delta (`templates/spec/spec-delta-template.md`) |
 | `plan.vi.md` | Vietnamese | brainstorm | the plan the user reads (§ plan.vi.md) |
 | `cases.md` | English | brainstorm | the planned test cases, one table in the shape of `templates/test/CASE-LIST-template.md` (§ cases.md) |
@@ -64,7 +64,7 @@ The app reads the Vietnamese titles from `plan.vi.md`: a task block `### <n>.<m>
 
 Use the project glossary's terms. Keep field names, endpoints, statuses and file names in English.
 
-When the brief carries `requirements_doc`, `design.yaml` holds `requirements_doc_version: <N>`, the `docs.yeu-cau.version` read from `docs.yaml` at intake. After plan-write, main thread runs `agent-hub docs build --docs-dir docs/ba/<slug> --doc ke-hoach --note "<one line>"`, which renders `plan.vi.md` into `ke-hoach.pdf` (L3 only; the user reads that PDF at the plan gate, `refs/docs-catalogue.md`). A plan edited after the gate is rebuilt with a new `--note`. Every L3 brief to brainstorm and implement carries `lane: L3`, `docs_dir:` and `plan_dir:` (`refs/docs-catalogue.md § Brief lines the gate reads`).
+When the brief carries `requirements_doc`, `design.yaml` holds `requirements_doc_version: <N>`, the `docs.yeu-cau.version` read from `docs.yaml` at intake, or 1 while `yeu-cau` has never been built. The user approves the text of `plan.vi.md` at the plan gate; main thread renders it into `ke-hoach.pdf` (L3 only) with the other PDFs, once, at the end of the run (`refs/docs-catalogue.md § Human set`). Every L3 brief to brainstorm and implement carries `lane: L3`, `docs_dir:` and `plan_dir:` (`refs/docs-catalogue.md § Brief lines the gate reads`).
 
 Above the first task block, one line `Bản vẽ: <path>[, <path>…]`, `Bản vẽ: không có luồng thay đổi — <lý do>` or `Bản vẽ: bỏ qua — <lý do>` (`refs/diagram.md`).
 
@@ -92,7 +92,7 @@ Rewording `design.md` or `plan.vi.md` keeps the stamp valid. A new or removed ta
 
 ## Close
 
-At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once, and only when every task box in `tasks.md` is ticked (`openspec list --json`: `completedTasks == totalTasks`), because `--yes` does not check it and the command needs `--yes` to run non-interactively. It merges the deltas into `openspec/specs/` and moves the folder, extra files included, to `openspec/changes/archive/<YYYY-MM-DD>-<change>/`; a change name cannot be archived twice on one day. Archive does not commit. Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
+At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once, and only when every task box in `tasks.md` is ticked, or its open line says what is left as `(partial: <note>)`, because `--yes` does not check it and the command needs `--yes` to run non-interactively. It merges the deltas into `openspec/specs/` and moves the folder, extra files included, to `openspec/changes/archive/<YYYY-MM-DD>-<change>/`; a change name cannot be archived twice on one day. Archive does not commit. Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
 
 ## Old open plans
 

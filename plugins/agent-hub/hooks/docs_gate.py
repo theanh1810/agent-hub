@@ -2,30 +2,36 @@
 """PreToolUse hook: the docs gate (refs/docs-catalogue.md § Lanes and steps).
 
 Agent spawns it reads: `agent-hub:brainstorm` (docs check stage start), `agent-hub:implement` (stage plan; stage end with
-`after_approve: true`) and `agent-hub-ba:ba-user` with `mode: end` (stage pre-end). Bash: `openspec archive <id>` (stage end,
-only when `.agent-hub/docs/<id>/docs.yaml` exists for that change id). Brief lines: `lane:`, `docs_dir:`, `plan_dir:`, `mode:`,
+`after_approve: true`) and `agent-hub-ba:ba-user` with `mode: end` (stage pre-end). Bash: `openspec archive <id>` (refused while
+openspec/changes/<id>/tasks.md has an open box with no `(partial: <note>)` mark; then stage end, only when the change has a docs
+manifest or yeu-cau.yaml). Every archive of the call is checked, in the folder `cd` leaves it in; one whose folder the text does
+not show is refused. The `docs` key of a registered project's project.json: `required` (default, also for any other value)
+checks every stage, `end-only` only stage end, `off` none (open task boxes are refused all the same). Brief lines: `lane:`, `docs_dir:`, `plan_dir:`, `mode:`,
 `after_approve:`, `hotfix:` (one `key: value` per line, as hooks/route_guard.py; bold, backticked and JSON forms are read too).
 In a registered project a relative `docs_dir` and the archive's docs folder sit under the project folder only; a set of the same name in
 one of its repos is named, not used. Elsewhere they sit under the nearest folder, from cwd up to plan_paths.artifact_root(cwd), that holds
-their .agent-hub/docs/<slug>/docs.yaml, else under artifact_root. A repo nobody has given a place for documents is refused with the
+their .agent-hub/docs/<slug>/docs.yaml or yeu-cau.yaml, else under artifact_root. A repo nobody has given a place for documents is refused with the
 commands that decide it, unless an absolute `docs_dir` passes. A relative `plan_dir` resolves from artifact_root, else from the folder
-holding docs_dir. `openspec archive` of a change with no manifest is allowed with a warning.
+holding docs_dir. `openspec archive` of a change with neither is allowed with a warning.
 
-Every such brief carries a `lane:` line (L0, L1, L2-direct, L2, L-cfg, L3, L-inv, L-ops or hotfix); a missing or unknown value is
-denied. L0, L1, L2-direct, L-inv, L-ops, hotfix and `hotfix: true` skip the docs check. L2, L-cfg and L3 run `docs_check.check_docs`
+Every such brief carries a `lane:` line (L0, L1, L2-direct, L2, L-cfg, L3, L-inv, L-ops, hotfix, tweak or spike); a missing or unknown value is
+denied. L0, L1, L2-direct, L-inv, L-ops, hotfix, tweak, spike and `hotfix: true` skip the docs check. L2, L-cfg and L3 run `docs_check.check_docs`
 in-process and deny with its FAIL lines. Unparsable input, an unreadable manifest or any internal error exits 0 with no output.
 """
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from _common import read_stdin_json, utf8_stdio  # noqa: E402
 
-LANES = ("L0", "L1", "L2-direct", "L2", "L-cfg", "L3", "L-inv", "L-ops", "hotfix")
+LANES = ("L0", "L1", "L2-direct", "L2", "L-cfg", "L3", "L-inv", "L-ops", "hotfix", "tweak", "spike")
 CHECKED = ("L2", "L-cfg", "L3")
+ARCHIVE = re.compile(r"(?:^|[;&|(]\s*|\s)openspec\s+archive\b([^;&|\n]*)")
 GATED = {"agent-hub:brainstorm": "start", "agent-hub:implement": "plan", "agent-hub-ba:ba-user": "pre-end"}
 
 
@@ -42,32 +48,40 @@ def deny(why):
 
 
 def workspace(cwd):
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
     import plan_paths
     return plan_paths.artifact_root(cwd)
 
 
-def has_manifest(docs_dir):
-    """-> True when the docs folder has its manifest; ValueError for any other shape than <root>/docs/ba/<slug>"""
+def docs_setting(cwd):
+    """-> "off", "end-only" or "required": the docs key of the project.json of the project that holds cwd"""
+    import project_registry
+    parent = project_registry.project_for(cwd)
+    value = (project_registry.read_project(parent) or {}).get("docs") if parent else None
+    return value if value in ("off", "end-only") else "required"
+
+
+def has_set(docs_dir):
+    """-> True when the docs folder has its manifest or its requirements source; ValueError for any other shape than <root>/docs/ba/<slug>"""
     import docs_check
     base, slug = docs_check.split_docs_dir(docs_dir)
-    return (base / ".agent-hub" / "docs" / slug / "docs.yaml").is_file()
+    ai = base / ".agent-hub" / "docs" / slug
+    return (ai / "docs.yaml").is_file() or (ai / "yeu-cau.yaml").is_file()
 
 
 def nearest_docs(cwd, root, docs_dir):
-    """-> docs_dir under the nearest folder from cwd up to root that holds its manifest, else under root"""
+    """-> docs_dir under the nearest folder from cwd up to root that holds its set, else under root"""
     import project_registry
     start, stop = Path(project_registry.real(cwd)), Path(project_registry.real(root))
     chain = [start, *start.parents]
     for folder in chain[:chain.index(stop)] if stop in chain else [start]:
         candidate = os.path.join(folder, docs_dir)
-        if has_manifest(candidate):
+        if has_set(candidate):
             return candidate
     return os.path.join(root, docs_dir)
 
 
 def stray_sets(cwd, hub, docs_dir):
-    """-> the folders of this docs set that have a manifest outside the project folder: in one of its repos, or from cwd up to the
+    """-> the folders of this docs set that have documents outside the project folder: in one of its repos, or from cwd up to the
     top of its checkout (a worktree)"""
     import docs_check
     import project_registry
@@ -79,7 +93,7 @@ def stray_sets(cwd, hub, docs_dir):
     folders += [repo for parent, repo in project_registry.registered_repos() if project_registry.real(parent) == project_registry.real(hub)]
     skip = {project_registry.real(hub), project_registry.real(chosen)}
     found = [os.path.join(f, "docs", "ba", slug) for f in dict.fromkeys(folders) if project_registry.real(f) not in skip]
-    return [f for f in found if has_manifest(f)]
+    return [f for f in found if has_set(f)]
 
 
 def place_docs(cwd, root, docs_dir):
@@ -143,12 +157,15 @@ def check_agent(ti, cwd):
         return "unknown lane '%s' (allowed: %s)" % (lane, ", ".join(LANES)), ""
     if lane not in CHECKED or (line_value(prompt, "hotfix") or "").lower() == "true":
         return None, ""
+    if sub == "agent-hub:implement" and (line_value(prompt, "after_approve") or "").lower() == "true":
+        stage = "end"
+    setting = docs_setting(cwd)
+    if setting == "off" or (setting == "end-only" and stage != "end"):
+        return None, ""
     docs_dir = line_value(prompt, "docs_dir")
     if docs_dir is None:
         return "lane %s requires docs but the brief has no docs_dir: line (docs/ba/{slug})" % lane, ""
-    if sub == "agent-hub:implement" and (line_value(prompt, "after_approve") or "").lower() == "true":
-        stage = "end"
-    plan_dir = line_value(prompt, "plan_dir") if stage == "plan" else None
+    plan_dir = line_value(prompt, "plan_dir") if stage in ("plan", "end") else None
     if stage == "plan" and lane == "L3" and plan_dir is None:
         return "lane L3 at stage plan requires the plan_dir: line (openspec/changes/{id}); its ke-hoach is required", ""
     try:
@@ -174,28 +191,92 @@ def warn(text):
                       ensure_ascii=False)
 
 
-def decide_bash(command, cwd):
-    """-> the hook output for an `openspec archive` command: a deny, a warning or None"""
-    m = re.search(r"(?:^|[;&|(]\s*|\s)openspec\s+archive\b([^;&|\n]*)", command)
-    if not m:
-        return None
-    ids = [t for t in m.group(1).split() if not t.startswith("-")]
-    if not ids:
-        return None
+def change_folder(cwd, root, change):
+    """-> openspec/changes/<change> of the nearest folder from cwd upwards, else of root; None when there is none"""
+    import plan_paths
+    import project_registry
+    start = Path(project_registry.real(cwd))
+    folders = [start, *start.parents] + ([] if root == plan_paths.UNDECIDED else [Path(root)])
+    return next((f / "openspec" / "changes" / change for f in folders if (f / "openspec" / "changes" / change).is_dir()), None)
+
+
+def check_archive(change_id, cwd):
+    """-> (the deny reason or None, a warning or None) of one `openspec archive` run in cwd"""
     root = workspace(cwd)
     import docs_check
     import plan_paths
+    change = change_folder(cwd, root, change_id)
+    if change and (change / "tasks.md").is_file():
+        boxes = docs_check.open_tasks(change / "tasks.md")
+        if boxes:
+            return ("%s has %d open task box(es): %s. Finish and tick them, or add (partial: <note>) to each line"
+                    % (change / "tasks.md", len(boxes), "; ".join(boxes[:6]))), None
+    if docs_setting(cwd) == "off":
+        return None, None
     if root == plan_paths.UNDECIDED:
-        return warn("docs end check skipped for %s: %s" % (ids[0], undecided_repo(cwd)[1]))
-    docs_dir, note = place_docs(cwd, root, os.path.join("docs", "ba", ids[0]))
-    base, slug = docs_check.split_docs_dir(docs_dir)
-    manifest = base / ".agent-hub" / "docs" / slug / "docs.yaml"
-    if not manifest.is_file():
-        return warn("; ".join(part for part in ("docs end check skipped for %s: no manifest at %s" % (ids[0], manifest), note) if part))
-    why = run_check(root, docs_dir, "end", None)
+        return None, "docs end check skipped for %s: %s" % (change_id, undecided_repo(cwd)[1])
+    docs_dir, note = place_docs(cwd, root, os.path.join("docs", "ba", change_id))
+    if not has_set(docs_dir):
+        base, slug = docs_check.split_docs_dir(docs_dir)
+        manifest = base / ".agent-hub" / "docs" / slug / "docs.yaml"
+        return None, "; ".join(part for part in ("docs end check skipped for %s: no manifest at %s" % (change_id, manifest), note) if part)
+    why = run_check(root, docs_dir, "end", str(change) if change else None)
     if why:
-        return deny("; ".join(part for part in (why, note) if part))
-    return warn(note) if note else None
+        return "; ".join(part for part in (why, note) if part), None
+    return None, note or None
+
+
+def archive_ids(words):
+    """-> the change ids of the `openspec archive` one command runs: named in its own words, or in the string it hands to a
+    shell with -c. Quoted text that only mentions the command is one word, so it does not count."""
+    import git_guard
+    for i, word in enumerate(words):
+        if words[i:i + 2] == ["openspec", "archive"]:
+            return [a for a in git_guard.without_redirects(words[i + 2:]) if not a.startswith("-")]
+        if os.path.basename(word) in git_guard.SHELLS:
+            k = next((k for k in range(i + 1, len(words)) if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", words[k])), None)
+            m = ARCHIVE.search(words[k + 1]) if k is not None and k + 1 < len(words) else None
+            if m:
+                return [t.strip("\"'") for t in m.group(1).split() if not t.startswith("-")]
+    return []
+
+
+def decide_bash(command, cwd):
+    """-> the hook output for the `openspec archive` commands of a Bash call, each judged in the folder it runs in: the first
+    deny, else the joined warnings, or None"""
+    command = command.replace("\\\n", "")
+    if "openspec" not in command or "archive" not in command:
+        return None
+    import commit_tests_guard
+    import git_guard
+    folder, outer, warnings = cwd, [], []
+    for text, writes in commit_tests_guard.commands(command):
+        if writes is None:   # a `cd` inside a subshell ends with it
+            if text == "(":
+                outer.append(folder)
+            elif outer:
+                folder = outer.pop()
+            continue
+        try:
+            words = shlex.split(text)
+        except ValueError:
+            words = text.split()
+        words = words[git_guard.program_index(words):]
+        if words[:1] and words[0] in ("cd", "pushd", "popd"):
+            where = [a for a in git_guard.without_redirects(words[1:]) if a == "-" or not a.startswith("-")]
+            folder = git_guard.joined(folder, where[0] if where else "~") if words[0] != "popd" and where[:1] != ["-"] else None
+            continue
+        ids = archive_ids(words)
+        if not ids:
+            continue
+        if folder is None:
+            return deny("cannot tell which folder `openspec archive %s` runs in; write the path out" % ids[0])
+        why, warning = check_archive(ids[0], folder)
+        if why:
+            return deny(why)
+        if warning:
+            warnings.append(warning)
+    return warn("; ".join(warnings)) if warnings else None
 
 
 def main():

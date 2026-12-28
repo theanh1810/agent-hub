@@ -33,6 +33,16 @@ class GateCase(unittest.TestCase):
         self.ws = self.root / "ws"
         self.ws.mkdir()
 
+    def write(self, rel, text):
+        (self.ws / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.ws / rel).write_text(text)
+
+    def write_sources(self, slug=None):
+        """the YAML sources of a docs set, no PDF"""
+        slug = slug or self.slug
+        self.write(f".agent-hub/docs/{slug}/yeu-cau.yaml", "title: T\nrequirements:\n  - {id: R1, text: a}\n")
+        self.write(f".agent-hub/docs/{slug}/ban-giao.yaml", "items:\n  - {id: R1}\n")
+
     def build_docs(self, docs=("yeu-cau",), slug=None):
         slug = slug or self.slug
         manifest = {"slug": slug, "docs": {}}
@@ -364,6 +374,125 @@ class UndecidedRepoTests(RepoCase):
         rc, dec, warning = self.run_hook({"tool_name": "Bash", "cwd": str(self.repo), "tool_input": {"command": "openspec archive chg"}})
         self.assertEqual((rc, dec), (0, None))
         self.assert_asks(warning)
+
+
+class UntilEndTests(GateCase):
+    """Work starts on the YAML source; the PDFs are due at the end."""
+
+    def test_yaml_enough_until_end(self):
+        self.write_sources(slug="chg")
+        brief = "lane: L2\ndocs_dir: docs/ba/chg\nDo it."
+        self.assertEqual(self.spawn(IMPLEMENT, brief), (0, None, ""))
+        rc, dec, why = self.bash("openspec archive chg --yes")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("FAIL D1", why)
+        self.assertIn("ban-giao.pdf", why)
+
+    def test_archive_refuses_open_boxes(self):
+        tasks = "openspec/changes/chg/tasks.md"
+        self.write(tasks, "- [x] 1.1 done\n- [ ] 1.2 open\n- [ ] 1.3 empty note (partial: )\n")
+        rc, dec, why = self.bash("openspec archive chg --yes")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("1.2 open", why)
+        self.assertIn("1.3 empty note", why)
+        self.assertNotIn("1.1 done", why)
+        self.write(tasks, "- [x] 1.1 done\n- [ ] 1.2 open (partial: the export waits for the vendor)\n")
+        self.assertEqual(self.bash("openspec archive chg --yes")[:2], (0, None))
+
+    def test_every_archive_is_checked_in_the_folder_it_runs_in(self):
+        self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+
+        def from_folder(cwd, command):
+            return self.run_hook({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd)})
+
+        for cwd, command in ((elsewhere, "cd %s && openspec archive chg --yes" % self.ws),
+                             (self.ws, "openspec archive done --yes && openspec archive chg --yes"),
+                             (self.ws, "(cd /tmp); openspec archive chg --yes")):
+            with self.subTest(command=command):
+                rc, dec, why = from_folder(cwd, command)
+                self.assertEqual((rc, dec), (0, "deny"))
+                self.assertIn("1.2 open", why)
+        rc, dec, why = from_folder(self.ws, 'cd "$X" && openspec archive chg --yes')
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("write the path out", why)
+        self.assertEqual(from_folder(self.ws, "cd %s && ls" % self.ws), (0, None, ""))
+
+    def test_archive_named_only_in_quoted_text_is_not_an_archive(self):
+        self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
+        for command in ('cd "$X" && git commit -m "docs: after openspec archive chg"',
+                        'cd "$X" && grep -rn "run openspec archive chg" docs',
+                        'git commit -m "docs: run openspec archive chg later"'):
+            with self.subTest(command=command):
+                self.assertEqual(self.bash(command), (0, None, ""))
+
+    def test_continued_lines_and_shell_strings_are_still_checked(self):
+        self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
+        for command in ("openspec archive \\\n  chg --yes", "openspec archive --yes \\\n  chg", "openspec \\\narchive chg",
+                        "bash -c 'openspec archive chg'", 'sh -lc "true; openspec archive chg"',
+                        'timeout 60 bash -c "openspec archive chg"', "echo `openspec archive chg`",
+                        "npx openspec archive chg", 'openspec archive "chg" 2>&1 | tail'):
+            with self.subTest(command=command):
+                rc, dec, why = self.bash(command)
+                self.assertEqual((rc, dec), (0, "deny"))
+                self.assertIn("1.2 open", why)
+
+    def test_new_lanes_need_no_docs(self):
+        for lane in ("tweak", "spike"):
+            for agent, extra in ((BRAINSTORM, ""), (IMPLEMENT, ""), (BA_USER, "mode: end\n")):
+                with self.subTest(lane=lane, agent=agent):
+                    self.assertEqual(self.spawn(agent, "lane: %s\n%sDo it." % (lane, extra)), (0, None, ""))
+
+    def test_archive_of_a_planned_change_needs_ke_hoach(self):
+        self.build_docs(("yeu-cau", "ban-giao"), slug="chg")
+        self.write("openspec/changes/chg/plan.vi.md", "# plan\n")
+        rc, dec, why = self.bash("openspec archive chg --yes")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("ke-hoach", why)
+
+
+class DocsSettingTests(RepoCase):
+    """The docs key of project.json: required, end-only, off."""
+
+    def setUp(self):
+        super().setUp()
+        self.hub = self.code / "shop"
+        (self.cfg / "agent-hub").mkdir(parents=True)
+        (self.cfg / "agent-hub" / "projects.json").write_text(json.dumps({"parents": [str(self.hub)]}))
+        self.ws = self.hub
+
+    def set_docs(self, value):
+        self.write(".agent-hub/project.json", json.dumps({"docs": value, "repos": {"api": {"path": str(self.repo)}}}))
+
+    def implement(self, lines=""):
+        return self.run_hook({"tool_name": "Agent", "cwd": str(self.repo), "tool_input": {
+            "subagent_type": IMPLEMENT, "description": "d", "prompt": "lane: L2\n%sDo it." % lines}})
+
+    def archive(self):
+        return self.run_hook({"tool_name": "Bash", "cwd": str(self.repo), "tool_input": {"command": "openspec archive chg"}})
+
+    def test_required_and_an_unknown_value_still_need_the_source_at_start(self):
+        for value in ("required", "of"):
+            with self.subTest(value=value):
+                self.set_docs(value)
+                self.assertEqual(self.implement("docs_dir: docs/ba/chg\n")[1], "deny")
+
+    def test_end_only_checks_nothing_before_the_end(self):
+        self.set_docs("end-only")
+        self.assertEqual(self.implement(), (0, None, ""))
+        self.assertEqual(self.implement("docs_dir: docs/ba/chg\nafter_approve: true\n")[1], "deny")
+        self.write_sources(slug="chg")
+        self.assertEqual(self.archive()[1], "deny")
+
+    def test_off_checks_no_docs_but_still_refuses_open_boxes(self):
+        self.set_docs("off")
+        self.write_sources(slug="chg")
+        self.assertEqual(self.implement(), (0, None, ""))
+        self.assertEqual(self.implement("after_approve: true\n"), (0, None, ""))
+        self.assertEqual(self.archive(), (0, None, ""))
+        self.write("openspec/changes/chg/tasks.md", "- [ ] 1.1 open\n")
+        self.assertEqual(self.archive()[1], "deny")
 
 
 class FailOpenTests(GateCase):

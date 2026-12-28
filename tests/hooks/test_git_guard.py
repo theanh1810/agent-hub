@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -120,7 +121,8 @@ WORKTREE_SAFE = [
 
 
 def run(stdin):
-    return subprocess.run([sys.executable, str(SCRIPT)], input=stdin, capture_output=True, text=True)
+    # outside any repository: the answer must not depend on the commits of the checkout the tests run in
+    return subprocess.run([sys.executable, str(SCRIPT)], input=stdin, capture_output=True, text=True, cwd=tempfile.gettempdir())
 
 
 AGENT = {"agent_id": "a1", "agent_type": "agent-hub:implement"}
@@ -285,7 +287,7 @@ class NoSlotScript(unittest.TestCase):
     def run_without_fcntl(self, cmd):
         code = "import runpy, sys; sys.modules['fcntl'] = None; runpy.run_path(%r, run_name='__main__')" % str(SCRIPT)
         stdin = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, **AGENT})
-        return subprocess.run([sys.executable, "-c", code], input=stdin, capture_output=True, text=True)
+        return subprocess.run([sys.executable, "-c", code], input=stdin, capture_output=True, text=True, cwd=tempfile.gettempdir())
 
     def test_worktree_add_passes(self):
         p = self.run_without_fcntl("git worktree add ../wt")
@@ -313,6 +315,192 @@ class NonUtf8Locale(unittest.TestCase):
         p = subprocess.run([sys.executable, str(SCRIPT)], input=stdin, capture_output=True, env=env)
         out = json.loads(p.stdout.decode("utf-8"))
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+
+
+MARKED = "feat: tweak\n\nRefs: c / 1\nReview: batch"
+DEVOPS = {"agent_id": "a2", "agent_type": "agent-hub:devops"}
+FOREIGN = {"agent_id": "a3", "agent_type": "general-purpose"}
+GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+
+class BatchGate(unittest.TestCase):
+    """main <- feat (one marked commit), plain (one unmarked), spike/idea; origin holds main."""
+
+    def setUp(self):
+        made = tempfile.TemporaryDirectory()
+        self.addCleanup(made.cleanup)
+        self.top = Path(made.name).resolve()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_ENV, HOME=str(self.top), CLAUDE_PLUGIN_DATA=str(self.top / "data"))
+        self.repo = self.top / "app"
+        self.git("init", "-q", "--bare", "-b", "main", str(self.top / "origin.git"), at=self.top)
+        self.git("init", "-q", "-b", "main", str(self.repo), at=self.top)
+        self.git("remote", "add", "origin", str(self.top / "origin.git"))
+        self.commit("start", "chore: start")
+        self.git("push", "-q", "-u", "origin", "main")
+        for branch, message in (("plain", "feat: plain"), ("spike/idea", "spike: try"), ("feat", MARKED)):
+            self.git("checkout", "-q", "-b", branch, "main")
+            self.commit(branch.replace("/", "-"), message)
+
+    def git(self, *args, at=None):
+        done = subprocess.run(["git", *args], cwd=str(at or self.repo), env=self.env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def commit(self, name, message):
+        (self.repo / name).write_text(name, encoding="utf-8")
+        self.git("add", name)
+        self.git("commit", "-q", "-m", message)
+
+    def hook(self, cmd, sender=DEVOPS, at=None):
+        stdin = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(at or self.repo), **sender})
+        p = subprocess.run([sys.executable, "-B", str(SCRIPT)], input=stdin, capture_output=True, text=True, env=self.env, cwd=str(self.top))
+        self.assertEqual((p.returncode, p.stderr), (0, ""))
+        return decision(p) if p.stdout else None
+
+    def refused(self, cmd, *words, on="feat", **how):
+        self.git("checkout", "-q", on)
+        with self.subTest(cmd=cmd, on=on):
+            out = self.hook(cmd, **how)
+            self.assertIsNotNone(out, "not refused")
+            self.assertEqual(out["permissionDecision"], "deny")
+            self.assertTrue(out["permissionDecisionReason"].startswith("agent-hub git guard: "))
+            for word in words:
+                self.assertIn(word, out["permissionDecisionReason"])
+
+    def passes(self, cmd, on="feat", **how):
+        self.git("checkout", "-q", on)
+        with self.subTest(cmd=cmd, on=on):
+            self.assertIsNone(self.hook(cmd, **how))
+
+    def close_batch(self, branch="feat"):
+        sha = self.git("rev-parse", branch)
+        folder = self.repo / ".git" / "agent-hub-batch"
+        folder.mkdir(exist_ok=True)
+        (folder / ("closed-" + sha)).write_text(json.dumps({"head": sha, "time": 0}), encoding="utf-8")
+
+    def test_unreviewed_batch_cannot_leave(self):
+        for cmd in ("git push", "git push origin feat", "git push -u origin HEAD", "git push origin feat:other", "git push origin HEAD:main",
+                    "git push --force-with-lease origin feat", "git push --all origin", "git push --mirror", "git push origin 'refs/heads/*'",
+                    "git fetch && git push origin feat", 'git push origin "$(git branch --show-current)"', "B=feat; git push origin $B",
+                    "gh pr create --fill", "gh pr merge --squash", "gh pr merge feat --squash", "glab mr merge feat"):
+            self.refused(cmd, "Review: batch", "agent-hub batch close")
+        for cmd in ("git push origin feat", "git tag v1 feat && git push origin v1", "git checkout feat && git push"):
+            self.refused(cmd, "Review: batch", on="plain")
+        for cmd in ("git merge feat", "git merge --no-ff -m 'merge it' feat", "git merge --squash feat", "git pull . feat", "git rebase feat",
+                    "git cherry-pick feat", "git reset --hard feat", "git merge plain feat"):
+            self.refused(cmd, "Review: batch", on="main")
+        for cmd in ("git checkout main && git merge feat", "git switch main; git merge feat", "git branch -f main feat", "git checkout -B main feat",
+                    "git fetch . feat:main", "git update-ref refs/heads/main feat"):
+            self.refused(cmd, "Review: batch", on="plain")
+        for cmd in ("git -C %s push" % self.repo, "cd %s && git push" % self.repo, "bash -c 'cd %s; git push'" % self.repo,
+                    "bash <<'EOF'\ncd %s\ngit push\nEOF" % self.repo, "timeout 60 git -C %s push" % self.repo):
+            self.refused(cmd, "Review: batch", at=self.top)
+        for sender in (AGENT, FOREIGN):
+            self.refused("git push", sender=sender)
+
+        for cmd in ("git push origin plain", "git push origin main", "git push origin --delete old", "git push origin :old", "git push --dry-run",
+                    "git status", "git commit -m 'later: git push origin feat'", "gh pr view 3", "git merge plain", "git fetch origin"):
+            self.passes(cmd)
+        self.passes("git merge feat", on="plain")   # not the base branch
+        self.passes("git merge plain", on="main")
+        self.passes("git merge --abort", on="main")
+        for cmd in ("git push", "git push origin feat:main", "gh pr merge 12 --squash", "git checkout main && git merge feat"):
+            self.passes(cmd, sender={})   # the user's own session
+
+        self.close_batch()
+        for cmd in ("git push", "git push origin feat:main", "git checkout main && git merge feat", "gh pr merge feat --squash"):
+            self.passes(cmd)
+        self.commit("later", MARKED)
+        self.refused("git push", "1 commit(s)")
+
+    def test_a_push_the_text_does_not_show_is_refused(self):
+        for cmd in ("git push origin $BRANCH", "git --git-dir=/elsewhere/.git push", "GIT_DIR=/elsewhere git push", "git -C $WHERE push",
+                    "cd $WHERE && git push", "cd /no/such/folder && git push", "gh pr merge 12 --squash", "gh pr merge feat -R o/r",
+                    "gh api -X PUT repos/o/r/pulls/12/merge", "git commit -F note.txt && git push", "echo feat | xargs git push origin",
+                    "git send-pack origin feat"):
+            self.refused(cmd, "cannot be checked", on="plain")
+        for cmd in ('git commit -m "$(cat note.txt)" && git push', 'git commit -m "$NOTE" && git push', "git commit --amend --no-edit && git push",
+                    "git am 1.patch && git push", "git fetch origin feat && git merge FETCH_HEAD"):
+            self.refused(cmd, "cannot be checked", on="plain")
+        self.passes("git commit -m 'feat: read_only flag' && git push", on="plain")
+        self.git("config", "alias.out", "push origin")
+        self.refused("git out feat", "Review: batch")
+        self.git("config", "alias.ship", "!git push origin feat")
+        self.refused("git ship", "Review: batch")
+
+    def test_commits_gathered_earlier_in_the_command_count(self):
+        for cmd in ("git merge feat && git push", "git rebase feat && git push", "git pull . feat && git push", "git cherry-pick feat; git push",
+                    "git reset --hard feat && git push", "git branch -f copy feat && git push origin copy", "git branch -M feat copy; git push origin copy",
+                    "git checkout -b copy feat && git push", "git fetch . feat:copy && git push origin copy",
+                    "git update-ref refs/heads/copy feat; git push origin copy"):
+            self.refused(cmd, "Review: batch", on="plain")
+
+    def test_a_checkout_that_does_not_switch_does_not_hide_the_branch(self):
+        for cmd in ("git checkout main -- start && git push", "git checkout main start && git push",   # files, not a switch
+                    "git checkout main; git push", "git checkout main || git push", "git checkout main\ngit push"):   # it may fail
+            self.refused(cmd, "Review: batch")
+        self.refused("git checkout plain; git merge feat", "Review: batch", on="main")
+        self.passes("git checkout main && git push")
+        self.passes("git checkout -b next main; git push -u origin next", on="plain")
+
+    def test_code_and_tools_that_run_a_push_are_read(self):
+        for cmd in ("python3 -c \"import os; os.system('git push origin feat')\"", "find . -maxdepth 0 -exec git push origin feat ';'",
+                    "echo 'git push origin feat' | sh", "sh <<< 'git push origin feat'", "eval 'git push origin feat'", "(git push origin feat)",
+                    "if true; then git push origin feat; fi", "echo $(git push origin feat)", "GIT_TRACE=1 nohup git push origin feat > log 2>&1 &",
+                    "git \\\n push origin feat", "rtk git push origin feat", "/usr/bin/git push origin feat", "git -c user.name=x push origin feat",
+                    "trap 'git push origin feat' 0", "watch git push origin feat", "script -q /dev/null git push origin feat", "g\\it push origin feat",
+                    "G='git push origin feat'; $G", "git $(echo push) origin feat", "sh -c \"$(printf 'git push origin feat')\""):
+            self.refused(cmd, "Review: batch", on="plain")
+        self.close_batch()
+        for cmd in ("git $(echo push) origin feat", "watch git status"):
+            self.passes(cmd)
+
+    def test_the_usual_merge_and_push_of_reviewed_work_passes(self):
+        self.close_batch()
+        for cmd in ("git checkout main && git pull && git merge --no-ff feat && git push", "git fetch origin && git rebase origin/main",
+                    "git pull --rebase origin main && git push", "git push origin feat && gh pr create --fill",
+                    "git fetch origin main:main", "git reset --soft HEAD~1"):
+            self.passes(cmd)
+        self.git("branch", "spike/empty", "main")   # a spike with no commit of its own does not make main a spike
+        self.passes("git merge main", on="plain")
+
+    def test_a_record_that_cannot_be_read_refuses(self):
+        self.close_batch()
+        record = next((self.repo / ".git" / "agent-hub-batch").iterdir())
+        record.write_text("{", encoding="utf-8")
+        self.refused("git push")
+
+    def test_what_the_remote_base_has_is_not_counted_again(self):
+        self.git("push", "-q", "origin", "feat:main")   # merged before the gate existed
+        self.git("fetch", "-q", "origin")
+        self.passes("git push origin feat")
+
+    def test_the_registered_base_branch_counts_as_the_base(self):
+        self.git("branch", "develop", "main")
+        self.git("push", "-q", "origin", "develop")
+        self.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop")
+        self.refused("git merge feat", "Review: batch", on="develop")
+
+    def test_a_folder_outside_a_repository_is_left_to_git(self):
+        self.passes("git push", at=self.top)
+
+    def test_spike_never_merged(self):
+        self.git("push", "-q", "origin", "spike/idea")
+        self.git("branch", "copy", "spike/idea")
+        for on in ("main", "plain"):
+            for cmd in ("git merge spike/idea", "git merge --squash spike/idea", "git merge origin/spike/idea", "git merge copy",
+                        "git cherry-pick spike/idea", "git rebase spike/idea", "git pull origin spike/idea",
+                        "git merge refs/heads/spike/idea"):
+                self.refused(cmd, "spike", on=on)
+        self.refused("git merge -", "cannot be checked", on="main")
+        for cmd in ("gh pr merge spike/idea --squash", "gh pr merge", "git push origin spike/idea:main", "git checkout main && git merge spike/idea"):
+            self.refused(cmd, "spike", on="spike/idea")
+        self.refused("git merge spike/idea", "spike", on="main", sender=AGENT)
+        self.passes("git merge spike/idea", on="main", sender={})   # the user's own session
+        self.passes("git push origin spike/idea", on="spike/idea")   # kept, not merged
+        self.passes("git merge plain", on="spike/idea")
 
 
 if __name__ == "__main__":

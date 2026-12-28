@@ -101,9 +101,9 @@ class DocsDispatchTests(unittest.TestCase):
             ok = self.run_bin('check', 'docs', str(docs), '--stage', 'start')
             self.assertEqual((ok.returncode, ok.stdout.split()[0]), (0, 'PASS'), ok.stderr)
             (docs / 'yeu-cau.pdf').write_bytes(pdf + b'edited')
-            bad = self.run_bin('check', 'docs', str(docs), '--stage', 'start')
+            bad = self.run_bin('check', 'docs', str(docs), '--stage', 'end')   # before end a source may stand in for the PDF
             self.assertEqual(bad.returncode, 1)
-            self.assertIn('FAIL D2', bad.stdout)
+            self.assertIn('FAIL D2 yeu-cau', bad.stdout)
 
     def test_docs_and_project_are_subcommands(self):
         self.assertEqual(self.run_bin('docs', '--help').returncode, 0)

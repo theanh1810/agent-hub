@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """docs.py: the CLI of the human docs set (refs/docs-catalogue.md).
 
-usage: docs.py build --docs-dir DIR --doc yeu-cau|ban-giao|ke-hoach [--note TEXT] [--source REL_PATH]
+usage: docs.py build --docs-dir DIR --doc yeu-cau|ban-giao|ke-hoach [--note TEXT] [--source REL_PATH] [--wording-only]
        docs.py check DIR --stage start|plan|pre-end|end [--plan-dir DIR]
        docs.py clean [--root DIR | --docs-dir DIR] [--apply] [--whole-workspace]
   DIR is `<workspace root>/docs/ba/<slug>`; a relative one resolves from the project root. build renders one PDF (docs_build.py), check runs D1-D7 (docs_check.py),
@@ -40,6 +40,7 @@ def main(argv=None):
         ap.add_argument('--doc', required=True, choices=docs_build.M.DOCS)
         ap.add_argument('--note')
         ap.add_argument('--source')
+        ap.add_argument('--wording-only', action='store_true')
         args = ap.parse_args(rest)
         if not args.docs_dir:
             print('FAIL build needs --docs-dir docs/ba/<slug>', file=sys.stderr)
@@ -49,7 +50,7 @@ def main(argv=None):
         except ValueError as e:
             print(f'FAIL {e}', file=sys.stderr)
             return 2
-        extra = (['--note', args.note] if args.note else []) + (['--source', args.source] if args.source else [])
+        extra = (['--note', args.note] if args.note else []) + (['--source', args.source] if args.source else []) + (['--wording-only'] if args.wording_only else [])
         return docs_build.main([str(root), slug, args.doc] + extra)
     ap.add_argument('--root')
     ap.add_argument('--apply', action='store_true')

@@ -4,7 +4,8 @@
 usage: docs_check.py check DOCS_DIR --stage start|plan|pre-end|end [--plan-dir DIR]
        docs_check.py clean ROOT [--apply] [--whole-workspace]
   DOCS_DIR  the folder of one docs set, `<workspace root>/docs/ba/<slug>`; a relative one resolves from the project root; --plan-dir `openspec/changes/<id>` (L3) turns on D5 and H3
-  check     one `FAIL <id> <reason>` line per failure; exit 0 only when none, 1 otherwise
+  check     one `FAIL <id> <reason>` line per failure; exit 0 only when none, 1 otherwise. Stages before `end` ask for each doc's
+            source (yeu-cau.yaml, plan.vi.md for ke-hoach) or a sound built PDF; `end` asks for the PDFs, ke-hoach too when --plan-dir holds plan.vi.md
   clean     lists `WOULD REMOVE <path>` for each removable path and removes nothing; with --apply it removes exactly those.
             Removable are only the files the hub generated, by exact name: `.cm-tmp/docs-build-<slug>-<doc>/<doc>.html|pdf`
             and the manifest temp `.agent-hub/docs/<slug>/.docs-*.tmp`. Any other non-allowlisted file prints
@@ -40,6 +41,8 @@ ALLOW_SECTIONS = ('Where writing is allowed', 'Parent project and worktrees')
 SKIP_DIRS = ('.git', '.worktrees', 'node_modules')
 PROTECTED_NAMES = ('CLAUDE.md', 'AGENTS.md')   # a workspace root may carry these untracked: never listed
 PROTECTED_PREFIXES = ('openspec/', 'docs/brainstorm/', '.claude/')   # the spec layer, the inbox row's extra files, local settings
+OPEN_BOX = re.compile(r'^[ \t]*[-*] \[ \] .*$', re.M)
+PARTIAL_MARK = re.compile(r'\(partial:\s*[^\s)][^)]*\)')   # an open box that may be archived; the note must say something
 
 
 def split_docs_dir(docs_dir):
@@ -62,10 +65,11 @@ def from_project_root(docs_dir):
     return os.path.join(root, docs_dir)
 
 
-def required_docs(stage, plan_dir):
+def required_docs(root, stage, plan_dir):
     """-> the docs a stage must find"""
     if stage == 'end':
-        return ['yeu-cau', 'ban-giao']
+        planned = plan_dir and (Path(root) / plan_dir / 'plan.vi.md').is_file()
+        return ['yeu-cau', 'ban-giao', *(['ke-hoach'] if planned else [])]
     if stage == 'plan' and plan_dir:
         return ['yeu-cau', 'ke-hoach']
     return ['yeu-cau']
@@ -105,6 +109,23 @@ def check_pdf(root, slug, doc, entry):
     return out
 
 
+def check_source(root, slug, doc, entry, plan_dir):
+    """D1 of one doc before its PDF is due: its source is there, or its PDF is already built -> list of (id, reason)"""
+    if not check_pdf(root, slug, doc, entry):
+        return []
+    default = f'{plan_dir}/plan.vi.md' if doc == 'ke-hoach' else f'.agent-hub/docs/{slug}/{doc}.yaml'
+    rel = (entry or {}).get('source') or default
+    path = Path(root) / rel
+    found = path.is_file() and path.stat().st_size if doc == 'ke-hoach' else read_yaml(path)
+    return [] if found else [('D1', f'{doc}: source {rel} is missing, unreadable or empty')]
+
+
+def open_tasks(tasks_md):
+    """-> the open task boxes of a tasks.md that carry no `(partial: <note>)` mark"""
+    text = Path(tasks_md).read_text(encoding='utf-8')
+    return [line.strip() for line in OPEN_BOX.findall(text) if not PARTIAL_MARK.search(line)]
+
+
 def check_history(slug, doc, entry):
     """D3 of one doc -> list of (id, reason)"""
     history = (entry or {}).get('history')
@@ -132,19 +153,17 @@ def check_answers(doc, entry, yc_entry):
     if not yc_entry:
         return []
     answered = ((entry or {}).get('answers') or {}).get('yeu-cau')
-    if answered != yc_entry.get('version'):
+    if not M.still_answers(yc_entry, answered):
         return [('D4', f'{doc} answers yeu-cau version {answered}, yeu-cau is at version {yc_entry.get("version")}')]
     return []
 
 
 def check_design(root, plan_dir, yc_entry):
-    """D5 -> list of (id, reason)"""
-    if not yc_entry:
-        return []
+    """D5 -> list of (id, reason); the version is compared once yeu-cau has one"""
     data = read_yaml(Path(root) / plan_dir / 'design.yaml')
     if data is None:
         return [('D5', f'{plan_dir}/design.yaml is missing or unreadable')]
-    if data.get('requirements_doc_version') != yc_entry.get('version'):
+    if yc_entry and not M.still_answers(yc_entry, data.get('requirements_doc_version')):
         return [('D5', f'design.yaml requirements_doc_version {data.get("requirements_doc_version")} is not yeu-cau version {yc_entry.get("version")}')]
     return []
 
@@ -181,16 +200,17 @@ def check_allowlist(root, slug):
 def check_docs(root, slug, stage, plan_dir=None):
     """-> the list of `FAIL <id> <reason>` lines of a stage; empty means the stage passes"""
     docs = M.load(root, slug)['docs']
-    needed = required_docs(stage, plan_dir)
+    needed = required_docs(root, stage, plan_dir)
     found = []
     for doc in needed:
-        found += check_pdf(root, slug, doc, docs.get(doc))
+        found += (check_pdf(root, slug, doc, docs.get(doc)) if stage == 'end'
+                  else check_source(root, slug, doc, docs.get(doc), plan_dir))
     for doc in M.DOCS:
-        if doc in docs or doc in needed:
+        if doc in docs or (stage == 'end' and doc in needed):
             found += check_history(slug, doc, docs.get(doc))
     if stage in ('plan', 'end'):
         for doc in ('ke-hoach', 'ban-giao'):
-            if doc in needed or (stage == 'end' and doc in docs):
+            if (stage == 'end' and (doc in needed or doc in docs)) or (doc in needed and doc in docs):
                 found += check_answers(doc, docs.get(doc), docs.get('yeu-cau'))
     if stage == 'plan' and plan_dir:
         found += check_design(root, plan_dir, docs.get('yeu-cau'))

@@ -4,8 +4,8 @@
 Reads hooks/moments.json. Each moment fires once per spawn and injects one or more rule slices
 (scripts/rule-slice.py) or a one-line note as additionalContext.
 
-Three points may refuse a call, for an agent-hub:implement spawn only, each at most `max_blocks` times per spawn,
-after which the call goes through with a warning (a systemMessage for the user, one line for the model):
+Three points may refuse a call, for an agent-hub:implement spawn only. The two baseline points do so at most `max_blocks` times
+per spawn, after which the call goes through with a warning (a systemMessage for the user, one line for the model):
   baseline  a write to a code file of the session's project (`CLAUDE_PROJECT_DIR` and the call's `cwd`: their git root
             and its worktrees; a registered hub adds its repos and theirs) before a test runner finished in this spawn. A certain
             write: a write tool, or in a shell command a redirect, tee, `sed -i` or a script's write call. A runner counts as the command
@@ -17,8 +17,12 @@ after which the call goes through with a warning (a systemMessage for the user, 
             the text once as a note.
   baseline-guess  as baseline, with its own count, for a shell command that only may write: not known as read-only and
             naming such a file (of `cp`, only its destination counts).
-  commit    `git commit` whose message has no `Refs:` line (a message built by the shell is unread, not missing)
-AGENT_HUB_BLOCKS=0 or plugin option hook_blocks=off turns both into notes; AGENT_HUB_MOMENTS=0 or plugin
+  commit    every time, and on a fault of the check too: a `git commit` that does not show both a `Refs:` and a `Review: batch` line
+            (an unmarked commit would pass the push gate of git_guard.py unreviewed), that is on the base branch or on no branch, or
+            that takes a migration or a changed or deleted test file of HEAD. A commit the text does not show (a message the shell
+            builds, a branch change in the same call, an amend, `git revert` and the like) is refused with what to write instead.
+            Not seen: a script file or make that commits, and the commits `git merge` and `git rebase` make.
+AGENT_HUB_BLOCKS=0 or plugin option hook_blocks=off turns them into notes; AGENT_HUB_MOMENTS=0 or plugin
 option moment_hooks=off turns this hook off.
 
 A moment with role `*` reaches the main thread and every `agent-hub:` agent, not another plugin's subagent.
@@ -33,8 +37,8 @@ concurrent writer. A PreToolUse hook also fires for a call that permissions then
 "this note was delivered" and "this call was refused". What needs the call to have run (a test command
 finished, a write happened, the call number) is made on PostToolUse and PostToolUseFailure.
 
-Always exits 0. A refusal is a `permissionDecision: deny` envelope on stdout. Any failure ends with no output,
-so a fault here never blocks or changes a call.
+Always exits 0. A refusal is a `permissionDecision: deny` envelope on stdout. Any failure outside the commit point ends with
+no output, so it never blocks or changes a call.
 """
 import importlib.util
 import json
@@ -83,23 +87,26 @@ SEPARATOR = re.compile(r"(\|\||&&|(?<!>)\||(?<![<>|&])&(?![>&])|[;\n()])")
 
 BASELINE_REFUSAL = ("agent-hub: this spawn has not run the baseline tests yet. `agents/implement.md` Workflow step 5: run `git status --porcelain`, "
                     "then the project's tests, before the first edit; a red baseline is `needs_user_input` quoting the first failure.")
-COMMIT_REFUSAL = ("agent-hub: this commit message has no `Refs:` line, and an implement spawn never commits (`agents/implement.md` rule 12): return the file list. "
-                  "The change commit is closeout step 10's, its message ending `Refs: <change> / <task ids>` on its own line, then the `Co-Authored-By:` line.")
+COMMIT_REFUSAL = ("agent-hub: commit refused: %s. An implement spawn commits only a tweak (`refs/roles/implement/close-task.md § Tweak close`): on its feature "
+                  "branch, with `Refs: <change> / <task ids>` and `Review: batch` each on its own line of the message. Any other change is not yours to "
+                  "commit: return the file list.")
 BASELINE_WARNING = "agent-hub: an implement spawn edited code with no baseline test run (refused %d times, then let through)."
-COMMIT_WARNING = "agent-hub: an implement spawn committed with no `Refs:` line (refused %d times, then let through)."
 BASELINE_RISK = "agent-hub: this code edit went through without the baseline test run; state that under `## Risks` of your return."
 GUESS_WARNING = ("agent-hub: an implement spawn may have edited code with no baseline test run (a command naming a code file was refused %d times, "
                  "then let through).")
 GUESS_RISK = "agent-hub: this command may have edited code without the baseline test run; if it did, state that under `## Risks` of your return."
-COMMIT_RISK = "agent-hub: this commit went through with no `Refs:` line; state that under `## Risks` of your return."
+COMMIT_MAKERS = {"commit-tree", "revert", "am", "cherry-pick"}   # they commit without the message rules
+MIGRATION = re.compile(r"(?:^|/)(?:migrations?|migrate|alembic|flyway|liquibase)/|(?:^|/)[vVuU]\d[\w.]*__[^/]*$|(?:^|/)\d{3,}[^/]*\.sql$")
+OTHER_TEST = re.compile(r"(?:Tests?|Spec|_spec)\.\w+$")   # XTest.java, x_spec.rb: beside the names test-integrity.py knows
 
 def load_config():
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "moments.json"), encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def load_slicer():
-    spec = importlib.util.spec_from_file_location("rule_slice", _common.plugin_root() / "scripts" / "rule-slice.py")
+def load_script(name):
+    """A module of scripts/ whose file name holds a hyphen."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), _common.plugin_root() / "scripts" / (name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -438,6 +445,130 @@ def commit_state(command):
     return verdict
 
 
+def read_commit(args, command, folder):
+    """(message, takes_more) of one `git commit`: takes_more when it commits files beyond the index. git_guard.Unclear when the
+    message is not in the text or in a readable file."""
+    parts, takes_more, rest = [], False, iter(git_guard.without_redirects(args))
+    for arg in rest:
+        name, _, value = arg.partition("=")
+        if name == "--amend" or name in MESSAGE_ELSEWHERE - {"-F", "--file"}:
+            raise git_guard.Unclear("`%s` does not show the message; make a new commit with `-m` or `-F <file>`" % name)
+        if name in ("-F", "--file") or re.fullmatch(r"-[a-zA-Z]*F", arg):
+            parts.append(message_file(value or next(rest, ""), command, folder))
+        elif name == "--message" or re.fullmatch(r"-[a-zA-Z]*m", arg):
+            text = value or next(rest, "")
+            if re.search(r"[$`]", text) and not QUOTED_HEREDOC.match(text) and not single_quoted(text, command) and shell_expands(command):
+                raise git_guard.Unclear("the shell builds the message; write it out in single quotes or a quoted heredoc")
+            parts.append(text)
+        elif arg in ("--author", "--date", "--cleanup", "--trailer"):
+            next(rest, None)
+        takes_more = (takes_more or not arg.startswith("-") or name in ("--all", "--include", "--only", "--patch", "--interactive", "--pathspec-from-file")
+                      or bool(re.match(r"-[a-zA-Z]*[aiop]", arg) and not re.match(r"-[qsnv]*m", arg)))
+    if not parts:
+        raise git_guard.Unclear("the command shows no message; pass it with `-m` or `-F <file>`")
+    return "\n\n".join(parts), takes_more
+
+
+def message_file(name, command, folder):
+    """The text `git commit -F <name>` reads."""
+    if name == "-":
+        bodies = HEREDOC.findall(command)
+        if len(bodies) != 1 or (not bodies[0][0] and re.search(r"[$`]", bodies[0][2])):
+            raise git_guard.Unclear("the message on stdin is not one quoted heredoc")
+        return bodies[0][2]
+    path = git_guard.joined(folder, name)
+    if not path or not os.path.isfile(path) or bash_write_targets(command):
+        raise git_guard.Unclear("the message file is not there yet; write it in an earlier call, then commit")
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return handle.read()
+
+
+def guarded_paths(folder, whole_tree):
+    """The migrations, and the test files of HEAD changed or deleted, in the index (with `whole_tree`, in the working tree too)."""
+    import batch
+    import main_guard_rules
+    integrity = load_script("test-integrity")
+    top = batch.git(folder, "rev-parse", "--show-toplevel").rstrip("\n")
+    fields = batch.git(top, "diff", "--cached", "--name-status", "--no-renames", "-z", "HEAD").split("\0")
+    changed = {path: status for status, path in zip(fields[::2], fields[1::2])}
+    if whole_tree:
+        entries = batch.git(top, "status", "--porcelain", "--no-renames", "-uall", "-z").split("\0")
+        changed.update({entry[3:]: "A" if entry[:2] == "??" else "M" for entry in entries if entry and entry[3:] not in changed})
+    found = []
+    for path, status in sorted(changed.items()):
+        folders, base = path.split("/")[:-1], os.path.basename(path)
+        if MIGRATION.search(path) or main_guard_rules.DB_FILE.search(base):
+            found.append("%s (migration)" % path)
+        elif status != "A" and (integrity.is_test(path) or OTHER_TEST.search(base)
+                                or (integrity.TEST_DIRS.intersection(folders) and not base.endswith(".md"))):
+            found.append("%s (existing test)" % path)
+    return found
+
+
+def judge_commit(command, cwd):
+    """Raises git_guard.Unclear or Refused when an implement spawn may not make the commit this command makes."""
+    import batch
+    earlier, commits = [], []
+    for folder, program, args in git_guard.calls(command, cwd):
+        sub, rest = (args + [""])[0], args[1:]
+        if program == "opaque" and re.search(r"\bgit\b.*\bcommit\b", sub, re.S):
+            raise git_guard.Unclear("the command builds or hides a commit; write `git commit` as a plain command")
+        if program != "git":
+            continue
+        stops = {"--abort", "--quit"}   # `-n` is --no-verify for am, and `--skip` goes on committing the rest
+        if sub in ("cherry-pick", "revert"):
+            stops |= {"-n", "--no-commit"}
+        if sub in COMMIT_MAKERS and not stops.intersection(rest):
+            raise git_guard.Refused("`git %s` makes a commit without the two lines" % sub)
+        if sub == "commit":
+            commits.append(folder)
+        elif not commits and sub not in ("add", "status", "diff", "log", "show", "rev-parse", "ls-files") and rest != ["--show-current"]:
+            earlier.append("git " + sub)
+        if sub == "add" and any(re.match(r"--force|-[a-zA-Z]*f", a) for a in rest):
+            earlier.append("git add --force")
+    written = [args for sub, args in git_calls(command) if sub == "commit"]
+    if not commits and not written:
+        return
+    if len(commits) != 1 or len(written) != 1:
+        raise git_guard.Unclear("write one plain `git commit` per call")
+    if earlier:
+        raise git_guard.Unclear("run `%s` in an earlier call, then commit" % earlier[0])
+    folder = commits[0]
+    if not folder or not os.path.isdir(folder):
+        raise git_guard.Unclear("the command does not show an existing repository; write its path out")
+    message, takes_more = read_commit(written[0], command, folder)
+    missing = [line for line, there in (("`Refs:`", REFS_LINE.search(message)), ("`Review: batch`", batch.MARK.search(message))) if not there]
+    if missing:
+        raise git_guard.Refused("the message has no %s line" % " and no ".join(missing))
+    batch.git(folder, "rev-parse", "--verify", "HEAD^{commit}")
+    repo = git_guard.Repo(folder)
+    if repo.branch is None:
+        raise git_guard.Refused("no branch is checked out")
+    if repo.is_base(repo.branch):
+        raise git_guard.Refused("`%s` is the base branch%s" % (repo.branch, "" if repo.known_base else ", or cannot be told from it"))
+    adds = any(sub == "add" for sub, _ in git_calls(command))
+    guarded = guarded_paths(folder, takes_more or adds)
+    if guarded:
+        raise git_guard.Refused("it would take %s%s, which is reviewed before it is committed%s" % (
+            ", ".join(guarded[:5]), " and %d more" % (len(guarded) - 5) if guarded[5:] else "",
+            "; to leave a file out, stage the others by name in an earlier call and commit without paths" if takes_more or adds else ""))
+
+
+def commit_refusal(payload):
+    """The reason this call's commit is refused, or None. A fault in the check refuses a command that names a commit."""
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    if payload.get("tool_name") != "Bash" or not re.search(r"\bgit\b", re.sub(r"[\\'\"]", "", command)):
+        return None
+    try:
+        judge_commit(command, payload.get("cwd") or os.getcwd())
+    except (git_guard.Refused, git_guard.Unclear) as why:
+        return COMMIT_REFUSAL % why
+    except Exception as err:
+        if re.search(r"\bcommit\b", command):
+            return COMMIT_REFUSAL % ("the check failed (%s)" % err)
+    return None
+
+
 def is_temporary(path):
     return bool(TEMPORARY.search(path))
 
@@ -572,10 +703,8 @@ def refusal(payload, role, facts, limit):
     if point:
         texts = (BASELINE_WARNING, BASELINE_RISK) if point == "baseline" else (GUESS_WARNING, GUESS_RISK)
         checks.append((point, BASELINE_REFUSAL + " Then repeat this call.", *texts))
-    if facts["commit"] == "no-refs":
-        checks.append(("commit", COMMIT_REFUSAL, COMMIT_WARNING, COMMIT_RISK))
     for point, reason, warning, risk in checks:
-        if _state.blocks_off() or (point != "commit" and _state.claimed(payload, "exempt")):
+        if _state.blocks_off() or _state.claimed(payload, "exempt"):
             note = "note-" + point.removesuffix("-guess")   # both baseline points say the same text: once
             return None, (reason.replace(" Then repeat this call.", "") if _state.claim_once(payload, note) else None), None
         if _state.take_block(payload, point, limit):
@@ -597,6 +726,10 @@ def main(argv):
                     break
         return
     role = _state.agent_role(payload)
+    refused = commit_refusal(payload) if event == "PreToolUse" and role == "implement" else None
+    if refused and not _state.blocks_off():
+        deny(refused)
+        return
     config = load_config()
     limits, moments = config.get("limits") or {}, config.get("moments") or []
     tool, command = payload.get("tool_name"), (payload.get("tool_input") or {}).get("command") or ""
@@ -607,6 +740,8 @@ def main(argv):
         if reason:
             deny(reason)
             return
+        if refused and not note and _state.claim_once(payload, "note-commit"):
+            note = refused
     else:
         last = max([int(m.get("at") or 0) for m in moments if m.get("on") == "calls" and role_matches(m, role)] or [0])
         facts["call"] = call_number(payload, last) if last else None
@@ -630,7 +765,7 @@ def main(argv):
         marker = "moment-%s-%d" % (key, era)
         if _state.claimed(payload, marker):
             continue
-        slicer = slicer or load_slicer()
+        slicer = slicer or load_script("rule-slice")
         text = render(moment, slicer)
         if not text or len(text) > budget:
             continue   # too long for what is left of this call: no marker, so it goes out on the next matching call

@@ -63,12 +63,24 @@ def next_version(entry):
     return int((entry or {}).get('version', 0)) + 1
 
 
-def bump(manifest, doc, *, file, source, pdf_sha, source_sha, note, date, answers=None):
+def still_answers(entry, answered):
+    """True when version `answered` of the doc says what its current version says: every later version is wording only"""
+    current = (entry or {}).get('version')
+    if answered == current:
+        return True
+    if not isinstance(answered, int) or not isinstance(current, int) or answered > current:
+        return False
+    later = [h for h in (entry.get('history') or []) if h.get('version', 0) > answered]
+    return bool(later) and all(h.get('wording_only') for h in later)
+
+
+def bump(manifest, doc, *, file, source, pdf_sha, source_sha, note, date, answers=None, wording_only=False):
     """record a new version of a doc in the manifest dict and return the entry"""
     entry = manifest['docs'].setdefault(doc, {})
     version = next_version(entry)
     history = list(entry.get('history') or [])
-    history.append({'version': version, 'date': date, 'note': note, 'sha256': pdf_sha, 'source_sha256': source_sha})
+    history.append({'version': version, 'date': date, 'note': note, 'sha256': pdf_sha, 'source_sha256': source_sha,
+                    **({'wording_only': True} if wording_only else {})})
     entry.clear()
     entry.update({'file': file, 'source': source, 'version': version, 'sha256': pdf_sha,
                   'answers': dict(answers or {}), 'history': history})

@@ -410,6 +410,141 @@ class SlotDatabaseTests(Fixture):
         self.assertEqual(self.seen.read_text(), 'inherited')
 
 
+PASSING = 'import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n'
+FAILING = 'import unittest\n\nclass T(unittest.TestCase):\n    def test_bad(self):\n        self.fail("boom")\n'
+
+
+class PythonTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.write('.gitignore', '__pycache__/\nrequirements-local.txt\ngen.py\n')
+        self.write('tests/a/test_alpha.py', PASSING)
+        self.write('tests/b-2/test_beta.py', PASSING)
+
+    def logs(self):
+        return sorted((self.repo / '.cm-tmp').glob('*.log'))
+
+    def assert_full(self, code, **env):
+        result = self.hub('full', **env)
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        return result
+
+    def test_full_discovers_every_test_folder_and_reuses_the_green(self):
+        first = self.assert_full(0)
+        self.assertIn('discover -s tests/a', first.stdout)
+        self.assertIn('discover -s tests/b-2', first.stdout)
+        self.assertIn('reused', self.assert_full(0).stdout)
+        self.assertEqual(len(self.logs()), 2)
+
+    def test_one_failing_folder_is_red_the_others_still_run_and_nothing_is_stored(self):
+        self.write('tests/a/test_alpha.py', FAILING)
+        self.assert_full(1)
+        self.assertNotIn('reused', self.assert_full(1).stdout)
+        self.assertEqual(len(self.logs()), 4)
+
+    def test_folder_where_no_test_runs_is_red(self):
+        self.write('tests/a/test_alpha.py', 'X = 1\n')
+        self.assertIn('no tests ran', self.assert_full(5).stdout)
+        self.assertNotIn('reused', self.assert_full(5).stdout)
+
+    def test_tests_unittest_cannot_see_are_red(self):
+        method = '\n    def test_x(self):\n        assert False\n'
+        for name, body in (('test_plain.py', 'def test_plain():\n    assert False\n'), ('test_plain.py', 'class TestPlain:' + method),
+                           ('test_plain.py', 'class TestPlain(object):' + method), ('test_foo-bar.py', FAILING)):
+            with self.subTest(name=name, body=body):
+                self.write('tests/a/' + name, body)
+                self.assertIn('tests/a/' + name, self.assert_full(5).stdout)
+                (self.repo / 'tests' / 'a' / name).unlink()
+
+    def test_repo_without_any_test_file_is_never_green(self):
+        for name in ('tests/a/test_alpha.py', 'tests/b-2/test_beta.py'):
+            (self.repo / name).unlink()
+        self.assertIn('no supported test runner', self.assert_full(2).stderr)
+
+    def test_root_test_files_and_package_layout_import_the_project(self):
+        for name in ('tests/a/test_alpha.py', 'tests/b-2/test_beta.py'):
+            (self.repo / name).unlink()
+        self.write('mod.py', 'V = 1\n')
+        self.write('test_root.py', 'import mod\n' + PASSING)
+        self.assert_full(0)
+        self.write('tests/__init__.py', '')
+        self.write('tests/test_pkg.py', 'import mod\n' + PASSING)
+        self.assertIn('discover -s .', self.assert_full(0).stdout)
+
+    def test_a_nested_tests_folder_imports_the_project_package_without_init(self):
+        self.write('pkg/m.py', 'x = 1\n')
+        self.write('pkg/tests/test_b.py', 'from pkg.m import x\n' + PASSING)
+        self.assert_full(0)
+
+    def test_nested_folder_that_is_not_a_package_is_discovered(self):
+        self.write('tests/a/deep/test_deep.py', FAILING)
+        self.assert_full(1)
+
+    def test_a_failing_test_outside_the_top_tests_folder_is_red(self):
+        for name in ('pkg/tests/test_b.py', 'pkg/test_c.py'):
+            with self.subTest(name=name):
+                self.write(name, FAILING)
+                self.assert_full(1)
+                (self.repo / name).unlink()
+
+    def test_a_script_named_like_a_test_but_holding_none_is_not_collected(self):
+        self.write('tools/test_tool.py', 'def main():\n    pass\n')
+        self.assertNotIn('tools', self.assert_full(0).stdout)
+
+    def test_a_service_with_its_own_tests_is_picked_when_the_top_has_none(self):
+        for name in ('tests/a/test_alpha.py', 'tests/b-2/test_beta.py'):
+            (self.repo / name).unlink()
+        self.write('svc/tests/test_own.py', PASSING)
+        self.write('other/tests/test_other.py', FAILING)
+        result = self.hub('full', cwd=self.repo / 'svc')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_run_from_a_test_folder_runs_the_whole_repo(self):
+        result = self.hub('full', cwd=self.repo / 'tests' / 'a')
+        self.assertIn('discover -s tests/b-2', result.stdout, result.stderr)
+
+    def test_ignored_dependency_file_and_source_count(self):
+        self.write('requirements-local.txt', 'x==1\n')
+        self.write('gen.py', 'G = 1\n')
+        self.assert_full(0)
+        self.write('requirements-local.txt', 'x==2\n')
+        self.assertNotIn('reused', self.assert_full(0).stdout)
+        self.write('gen.py', 'G = 2\n')
+        self.assertNotIn('reused', self.assert_full(0).stdout)
+
+    def test_another_interpreter_runs_again(self):
+        self.assert_full(0)
+        other = self.tmp / 'otherbin'
+        self.executable(other / 'python3', '#!/bin/sh\nexec "%s" "$@"\n' % sys.executable)
+        result = self.assert_full(0, PATH=f'{other}{os.pathsep}{self.env["PATH"]}')
+        self.assertNotIn('reused', result.stdout)
+
+    def test_manifest_keeps_its_own_runner(self):
+        self.write('package.json', '{"scripts": {"test": "x"}}\n')
+        self.assert_full(0)
+        self.assertEqual(self.calls(), ['npm test'])
+
+    def test_related_runs_the_tests_matching_the_module(self):
+        self.write('src/alpha.py', 'V = 1\n')
+        self.write('tests/b-2/test_alpha_more.py', PASSING)
+        self.write('tests/b-2/test_user.py', PASSING + '\ndef _unused():\n    import alpha\n')
+        result = self.hub('related', 'src/alpha.py')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for name in ('-p test_alpha.py', '-p test_alpha_more.py', '-p test_user.py'):
+            self.assertIn(name, result.stdout)
+        self.assertNotIn('test_beta', result.stdout)
+
+    def test_related_unsure_falls_back_to_the_full_suite(self):
+        self.write('lonely.py', 'V = 1\n')
+        self.write('data.yaml', 'a: 1\n')
+        for name in ('lonely.py', 'data.yaml'):
+            with self.subTest(name=name):
+                result = self.hub('related', name)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('running every test folder', result.stdout)
+                self.assertIn('discover -s tests/b-2', result.stdout)
+
+
 class Usage(unittest.TestCase):
     def test_docstring_says_a_folder_ignored_as_a_whole_is_not_counted(self):
         source = AGENT_HUB.parents[1] / 'scripts' / 'test_run.py'

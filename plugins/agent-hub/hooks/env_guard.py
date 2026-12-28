@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash, Write, Edit, MultiEdit, NotebookEdit) hook: ask before a command that changes the machine, never for a project dependency.
+"""PreToolUse(Bash, Write, Edit, MultiEdit, NotebookEdit, CronCreate, ScheduleWakeup, SendMessage) hook: ask before a command that changes the machine, never for a project dependency.
 
 Policy (user decision): adding, removing or bumping a library of the project, through the project's own package
 manager and a registry, needs no question. A change to the environment does: a global or system install, a tool or
@@ -19,16 +19,21 @@ kubectl or pkill. AGENT_HUB_BLOCKS=0 or plugin option hook_blocks=off turns it o
 
 Approval: a deny shows the agent a short code (first 8 hex of the sha256 of the whitespace-normalised command) and
 records `<state dir>/pending/<code>` holding that command. The agent returns needs_user_input /
-environment_change_approval naming the command and the code. The user answers in their own message with
+environment_change_approval naming the command and the code. The user answers with a message that holds only
 `ok <code>`, `dong y <code>` (Vietnamese form accepted) or `/env-ok <code>`; env_approve.py (UserPromptSubmit, which
-fires only for real user input, never for agents) turns a pending code into the one-shot marker
-`<state dir>/env-ok-<sha256>`. A marker is consumed by the first matching command and expires after 30 minutes.
+also fires for an agent's report, so other text beside the approval makes it count for nothing) turns a pending code into
+the one-shot marker `<state dir>/env-ok-<sha256>`. A marker is consumed by the first matching command and expires after 30 minutes.
 AGENT_HUB_ENV_OK=1 in the hook's own environment lets everything through.
 Limit: same-uid trust. This guard also denies a Bash, Write or Edit call that names the state directory, an
 `env-ok-<8+ hex>` marker or a `pending/<8 hex>` file, which stops accidents and casual forging; ordinary words such as
-a `pending/` folder or `env-ok` in a commit message pass. An agent that assembles such a path at run time (string
-concatenation, an interpreter) can approve itself and is not stopped. It is not a defence against a determined attacker
-on the same account.
+a `pending/` folder or `env-ok` in a commit message pass. The same holds for the records of a review batch
+(`agent-hub-batch`, scripts/batch.py), for the green runs a batch close trusts (`agent-hub-green`, scripts/test_run.py),
+for running env_approve.py by hand, and for submitting an approval as a prompt: `approve batch` with a sha or a shell
+expansion in a shell command, `ok <code>` in one that also names claude, send-keys or osascript, either of them as the
+whole text of a scheduled prompt or a message. env_approve.py itself refuses an approval typed in a headless session.
+Not stopped: an agent that assembles such a path at run time (string concatenation, an interpreter), types assembled
+text into an interactive terminal, or sets CLAUDE_CODE_ENTRYPOINT for a session it starts can approve itself. It is not
+a defence against a determined attacker on the same account.
 """
 import hashlib
 import json
@@ -37,10 +42,12 @@ import re
 import shlex
 import sys
 import time
+import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _common  # noqa: E402
 import _state  # noqa: E402
+import env_approve  # noqa: E402
 import git_guard  # noqa: E402
 from _common import read_stdin_json  # noqa: E402
 
@@ -68,7 +75,17 @@ FILE_WRITERS = {"tee", "cp", "mv", "rm", "install", "ln", "truncate"}
 KUBE_VERBS = {"apply", "delete", "replace", "patch", "create", "scale", "rollout"}
 OTHER_PKG = {"port", "snap", "mas"}
 OTHER_PKG_VERBS = PKG_VERBS | {"uninstall", "refresh", "selfupdate", "purchase", "get"}
-FORGE = re.compile(r"env-ok-[0-9a-f]{8}|pending/[0-9a-f]{8}(?![\w.-])|agent-hub-moments")
+FORGE = re.compile(r"env-ok-[0-9a-f]{8}|pending/[0-9a-f]{8}(?![\w.-])|agent-hub-moments|agent-hub-batch|agent-hub-green"
+                   r"|approve\s+batch\s+[\"'\\]*(?:[0-9a-f]{7}|\$[\w({]|`)", re.I)
+SESSION_INPUT = re.compile(r"(?<!\.)\bclaude|\bsend-keys\b|\bosascript\b")   # `~/.claude` is a folder, not the program
+CODE_APPROVAL = re.compile(r"(?<![\w-])" + env_approve.CODE_PHRASE, re.I)
+APPROVE_HOOK = r"(?<!test_)env_approve\b"
+RUNS_APPROVE_HOOK = re.compile(
+    r"\bpython[\d.]*\b(?:[^|;&\n]*|[^|;&\n]*(?:<<|\s-\w*c\b)[\s\S]*)" + APPROVE_HOOK   # an argument, stdin, -c or a heredoc
+    + r"|" + APPROVE_HOOK + r"[^;&\n]*\|\s*(?:\S*/)?python"   # piped into the interpreter
+    r"|(?:^|[|;&(\n])\s*(?:\S*/)?" + APPROVE_HOOK)   # run directly
+BATCH_PROMPT = re.compile(r"\s*approve\s+batch\b\s*\S*\s*", re.I)
+PROMPT_TOOLS = {"CronCreate": "prompt", "ScheduleWakeup": "prompt", "SendMessage": "message"}
 FILE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 TTL_S = 30 * 60
 DEVOPS_EXEMPT = {"docker", "docker-compose", "podman", "podman-compose", "kubectl", "pkill", "killall"}
@@ -468,6 +485,11 @@ def approved(cmd):
         return False
 
 
+def submits_code(cmd):
+    """True when a command that can feed a Claude session holds an `ok <code>` approval."""
+    return bool(SESSION_INPUT.search(cmd) and CODE_APPROVAL.search(unicodedata.normalize("NFC", cmd)))
+
+
 def record_pending(cmd):
     try:
         folder = os.path.join(_state.state_dir(), "pending")
@@ -494,9 +516,11 @@ def deny_envelope(why, cmd, shown=None):
     return deny("agent-hub environment guard: %s. A library of the project needs no question; an environment change "
                 "does. Do not retry or work around it: return needs_user_input with reason: "
                 "environment_change_approval, naming this command and the approval code %s. The user answers with "
-                "`ok %s` in their own message; then the command is allowed once."
+                "a message that holds only `ok %s`, typed in an interactive session (one run by `claude -p` or the SDK "
+                "cannot approve); then the command is allowed once."
                 % (why, digest(cmd)[:8], digest(cmd)[:8]),
-                "Environment change blocked: %s. Type: ok %s to allow it once." % (normalized(shown or cmd)[:200], digest(cmd)[:8]))
+                "Environment change blocked: %s. Only an interactive session can approve, not `claude -p` or the SDK. "
+                "To allow it once, send a message holding only: ok %s" % (normalized(shown or cmd)[:200], digest(cmd)[:8]))
 
 
 def main():
@@ -508,6 +532,11 @@ def main():
         return 0
     if os.environ.get("AGENT_HUB_ENV_OK", "").strip() == "1":
         return 0
+    queued = tool_input.get(PROMPT_TOOLS.get(data.get("tool_name"), ""))
+    if isinstance(queued, str) and (BATCH_PROMPT.fullmatch(queued) or env_approve.only_approvals(queued)):
+        sys.stdout.write(deny("agent-hub environment guard: only the user gives an approval, by typing it. Return "
+                              "needs_user_input and ask for it.") + "\n")
+        return 0
     cmd = tool_input.get("command")
     if isinstance(cmd, str) and cmd:
         target = cmd
@@ -516,14 +545,14 @@ def main():
         if not isinstance(target, str) or not target:
             return 0
         cmd = None
-    forged = FORGE.search(target)
+    forged = FORGE.search(target) or (cmd and (RUNS_APPROVE_HOOK.search(cmd) or submits_code(cmd)))
     try:
         forged = forged or (_state.state_dir() in target)
     except (OSError, ValueError):
         pass
     if forged:
         sys.stdout.write(deny("agent-hub environment guard: the approval files are written only by the user's own "
-                              "approval message; do not touch them. Return needs_user_input with reason: "
+                              "approval message, typed in an interactive session; do not touch them or submit one. Return needs_user_input with reason: "
                               "environment_change_approval instead.") + "\n")
         return 0
     if cmd is None:

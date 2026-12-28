@@ -306,22 +306,134 @@ class LetterCase(MomentCase):
 
 
 class Commit(MomentCase):
-    GOOD = "git add -A && git commit -m \"$(cat <<'EOF'\nfix(mail): set Reply-To\n\nRefs: mail-fix / 1.2\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\""
+    MARKS = "Refs: tweak / 1.2\nReview: batch"
+    HEREDOC = "$(cat <<'EOF'\nfix(mail): set `Reply-To`\n\n" + MARKS + "\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)"
+    GOOD = 'git add -A && git commit -m "%s"' % HEREDOC
+    GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
 
-    def test_a_commit_without_a_refs_line_is_refused_twice_then_let_through(self):
-        self.ran_tests()
-        bad = self.call("Bash", command="git add -A && git commit -m 'fix(mail): set Reply-To'")
-        for _ in range(2):
-            self.assertIn("has no `Refs:` line", self.denied(self.hook("PreToolUse", bad)))
-        third = self.hook("PreToolUse", bad)
-        self.assertEqual(self.denied(third), "")
-        self.assertIn("committed with no `Refs:` line", third["systemMessage"])
+    def setUp(self):
+        super().setUp()
+        self.repo = self.tmp / "app"
+        self.git("init", "-q", "-b", "main", str(self.repo), at=self.tmp)
+        for path in ("src/app.py", "tests/test_app.py", "tests/data/users.json", "tests/README.md", "db/migrations/001_users.sql", "old.txt"):
+            self.write(path, "one\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "chore: start")
+        self.git("checkout", "-q", "-b", "feat/x")
+        self.write("src/app.py", "two\n")
+        self.git("add", "-A")
 
-    def test_a_message_with_refs_passes_and_brings_the_commit_section_once(self):
-        first = self.hook("PreToolUse", self.call("Bash", command=self.GOOD))
+    def git(self, *args, at=None):
+        done = subprocess.run(["git", *args], cwd=str(at or self.repo), env=self.env(**self.GIT_ENV), capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def write(self, path, text):
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text(text, encoding="utf-8")
+
+    def commit(self, command, role="implement", at=None, **env_extra):
+        payload = {**self.call("Bash", role, command=command), "cwd": str(at or self.repo)}
+        return self.hook("PreToolUse", payload, **self.GIT_ENV, **env_extra)
+
+    def refused(self, command, *words, **how):
+        with self.subTest(command=command):
+            reason = self.denied(self.commit(command, **how))
+            self.assertIn("agent-hub: commit refused", reason)
+            for word in words:
+                self.assertIn(word, reason)
+
+    def passes(self, command, **how):
+        with self.subTest(command=command):
+            self.assertEqual(self.denied(self.commit(command, **how)), "")
+
+    def test_implement_commit_rules(self):
+        marked = 'git commit -m "%s"' % self.HEREDOC
+        for command in (marked, self.GOOD, "git commit -m 'feat: x' -m 'Refs: tweak / 1' -m 'Review: batch'",
+                        "git add src/app.py && git commit -m 'feat: x\n\n%s'" % self.MARKS, "git commit -F - <<'EOF'\nfeat: x\n\n%s\nEOF" % self.MARKS):
+            self.passes(command)
+        self.write(".cm-tmp/msg.txt", "feat: x\n\n" + self.MARKS + "\n")
+        self.git("reset", "-q")
+        self.git("add", "src/app.py")
+        self.passes("git commit -F .cm-tmp/msg.txt")
+        self.passes("cd %s && git commit -F .cm-tmp/msg.txt" % self.repo, at=self.tmp)
+        self.passes("git -C %s %s" % (self.repo, marked[4:]), at=self.tmp)
+
+        for number in range(4):   # never let through after some refusals: an unmarked commit would pass the push gate too
+            self.refused("git commit -m 'feat: x %d'" % number, "`Refs:`", "`Review: batch`")
+        self.refused("git commit -m 'feat: x\n\nRefs: tweak / 1'", "`Review: batch`")
+        self.refused("git commit -m 'feat: x\n\nReview: batch'", "`Refs:`")
+        self.refused("git commit -m 'feat: x, Refs: a / 1, Review: batch'")
+
+        self.git("checkout", "-q", "main")
+        self.refused(marked, "base branch")
+        self.git("checkout", "-q", "--detach")
+        self.refused(marked, "no branch")
+        self.git("checkout", "-q", "feat/x")
+        for command in ("git checkout main && " + marked, "git switch -c other; " + marked, "git stash pop && " + marked):
+            self.refused(command, "earlier call")
+
+        for path, text, word in (("db/migrations/002_mail.sql", "new\n", "migration"), ("db/migrations/001_users.sql", "two\n", "migration"),
+                                 ("alembic/versions/ab12_mail.py", "new\n", "migration"), ("db/V2__mail.sql", "new\n", "migration"),
+                                 ("tests/test_app.py", "two\n", "existing test"), ("tests/data/users.json", "two\n", "existing test")):
+            self.write(path, text)
+            self.git("add", path)
+            self.refused(marked, word, path)
+            self.git("reset", "-q", "--hard")
+            self.write("src/app.py", "two\n")
+            self.git("add", "src/app.py")
+        self.git("rm", "-q", "tests/test_app.py")
+        self.refused(marked, "existing test", "tests/test_app.py")
+        self.git("reset", "-q", "HEAD", "tests/test_app.py")
+        self.git("checkout", "-q", "--", "tests/test_app.py")
+        self.write("tests/test_mail.py", "new\n")   # a new test is not a changed one
+        self.write("tests/README.md", "two\n")
+        self.git("add", "-A")
+        self.passes(marked)
+
+    def test_a_file_the_same_call_would_stage_counts(self):
+        marks = "-m 'x\n\n%s'" % self.MARKS
+        self.write("tests/test_app.py", "two\n")
+        self.passes("git commit " + marks)   # changed, not staged
+        for command in ("git add -A && git commit " + marks, "git commit -a " + marks, "git commit -am 'x\n\n%s'" % self.MARKS,
+                        "git commit %s tests/test_app.py" % marks, "git commit --only %s -- tests" % marks):
+            self.refused(command, "tests/test_app.py")
+        self.refused("git add -f ignored.sql && git commit " + marks, "earlier call")
+
+    def test_a_commit_the_text_does_not_show_is_refused(self):
+        marks = "-m 'x\n\n%s'" % self.MARKS
+        for command in ('git commit -m "$MSG"', 'git commit -m "$(cat .git/msg)"', "git commit -F missing.txt", "git commit", "git commit --amend --no-edit",
+                        "git commit --amend " + marks, "git commit -C HEAD", "git commit --fixup HEAD", 'git commit -F - <<EOF\nx $(date)\n\n%s\nEOF' % self.MARKS,
+                        "bash -c \"git commit -m x\"", "eval 'git commit -m x'", "git -C $WHERE commit " + marks, "GIT_DIR=/x git commit " + marks,
+                        "git commit %s && git commit -m y" % marks, "python3 -c \"import os; os.system('git commit -m x')\"",
+                        "git $(echo commit) -m x", "watch git commit -m x",
+                        "git commit-tree HEAD^{tree}", "git revert --no-edit HEAD", "git am 1.patch", "git cherry-pick main", "git cherry-pick --continue"):
+            self.refused(command)
+        self.git("config", "alias.ci", "commit")
+        self.refused("git ci -m x")
+        for command in ("git status", "git log --grep commit", "echo 'git commit -m x'", "git cherry-pick --abort", "git revert -n HEAD", "git show HEAD"):
+            self.passes(command)
+
+    def test_each_commit_maker_gives_its_flags_their_own_meaning(self):
+        for command in ("git am -n 1.patch", "git am --skip", "git cherry-pick --skip"):
+            self.refused(command)
+        for command in ("git cherry-pick -n main", "git revert -n HEAD", "git revert --no-commit HEAD", "git am --abort", "git am --quit"):
+            self.passes(command)
+        self.assertIn("write it in an earlier call", self.denied(self.commit("git commit -F missing.txt")))
+
+    def test_only_an_implement_spawn_is_held_to_it_and_blocks_off_makes_it_a_note(self):
+        for role in ("main", "devops"):
+            self.passes("git commit -m wip", role=role)
+        out = self.commit("git commit -m wip", AGENT_HUB_BLOCKS="0")
+        self.assertEqual(self.denied(out), "")
+        self.assertIn("commit refused", self.context(out))
+
+    def test_a_marked_message_passes_and_brings_the_commit_section_once(self):
+        first = self.commit(self.GOOD)
         self.assertEqual(self.denied(first), "")
         self.assertIn("[refs/roles/implement/close-task.md § Commit]", self.context(first))
-        self.assertEqual(self.hook("PreToolUse", self.call("Bash", command=self.GOOD)), {})
+        self.assertEqual(self.commit(self.GOOD), {})
 
     def test_forms_of_commit(self):
         mod = load(SCRIPT, "moment")
@@ -340,9 +452,6 @@ class Commit(MomentCase):
         }
         for command, want in cases.items():
             self.assertEqual(mod.commit_state(command), want, command)
-
-    def test_a_message_the_hook_cannot_read_is_let_through(self):
-        self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Bash", command="git commit -F .cm-tmp/msg.txt"))), "")
 
     def test_main_thread_commits_are_not_held_to_it(self):
         self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Bash", "main", command="git commit -m wip"))), "")
@@ -653,13 +762,6 @@ class Exemptions(MomentCase):
         third = self.hook("PreToolUse", edit)
         self.assertIn("## Risks", self.context(third))
         self.assertIn("without the baseline test run", self.context(third))
-        self.ran_tests(agent="c2")
-        bad = {**self.call("Bash", agent="c2", command="git commit -m 'x'")}
-        for _ in range(2):
-            self.hook("PreToolUse", bad)
-        last = self.hook("PreToolUse", bad)
-        self.assertIn("## Risks", self.context(last))
-        self.assertIn("no `Refs:` line", self.context(last))
 
 
 class Unread(MomentCase):
@@ -682,11 +784,6 @@ class Unread(MomentCase):
         }
         for command, want in cases.items():
             self.assertEqual(mod.commit_state(command), want, command)
-
-    def test_a_shell_built_message_is_let_through(self):
-        self.ran_tests()
-        for command in ('git commit -m "$MSG"', 'git commit -m "$(cat .git/msg)"'):
-            self.assertEqual(self.denied(self.hook("PreToolUse", self.call("Bash", command=command))), "", command)
 
 
 class Scope(MomentCase):

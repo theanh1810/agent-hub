@@ -12,7 +12,7 @@ Keys of the task result an implement spawn returns:
   "reason": "string|null", "plan_change_request": "string|null", "missing_task_keys": [],
   "new_dependency": "string|null", "pattern_reference": "file:line", "spec_question": "string|null", "blocked_at": "file:line|null", "progress_path": "string|null",
   "needs_devops": "boolean",
-  "closeout": null,   // object from the closeout task only: reindex, diff_matches_plan, unplanned_paths, acceptance_frozen, spec_synced, memory, cleanup, diagram
+  "closeout": null,   // object from the closeout task only: reindex, diff_matches_plan, unplanned_paths, acceptance_frozen, spec_synced, memory, cleanup, diagram; a tweak's keys: `refs/roles/implement/close-task.md § Tweak close`
   "extra": { "mode": "string", "files_modified": 0, "lines_changed": 0,
     "test_results": { "total": 0, "passed": 0, "failed": 0, "commands": [{ "cmd": "string", "exit": 0, "evidence_path": "string", "tc_id": "string|null" }] },
     "baseline": { "head": "sha|no-git", "dirty_paths": [] }, "red_before_fix": { "cmd": "string", "exit": 1, "evidence_path": "string" },
