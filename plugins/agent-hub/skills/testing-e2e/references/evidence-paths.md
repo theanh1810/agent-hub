@@ -27,7 +27,7 @@ Rules: `agents/test.md` § Evidence storage; this is the order and the field eac
 4. `git status --short` in **each repo the run executed in** (a non-git workspace root checks nothing). Remove or ignore each `??` this run created; first check every filename for `$`, `{` or `}`: delete, fix the command, write again.
 5. Scan for earlier orphans at the repo root and in `fe/` `be/` `src/`: `*.png` matching `screenshot*|test-*|snapshot-*`, `network-requests*`, `console-messages*`, `all-requests.txt`, `playwright-report/`, `test-results/`. Report in `orphan_artifacts[]`; **delete only what this run created**.
 6. `.gitignore` gets the single `.cm-tmp/` line, only in a repo whose working tree would show the directory (`refs/artifact-layout.md § Ephemeral output`). `playwright-report/` and `test-results/` need no entry: the config redirects them. Missing → append and note it in `Risk`.
-7. Close pages, shut down simulators, clear `flow_context`, drop temp fixtures → `session_closed`.
+7. Close pages, shut down only the simulators and emulators this run started (`skills/testing-e2e/references/mobile.md § Flutter`), clear `flow_context`, drop temp fixtures → `session_closed`.
 8. Report `cleanup: kept M temp files at <path> for step 10`.
 
 # Closeout

@@ -18,3 +18,4 @@
 5. `perf`: trace, Core Web Vitals, throttling, CPU profile through chrome-devtools on a local or staging page; numbers and the trace path go into the report; thresholds from `refs/thresholds.md`.
 6. Never run `npx qa-pilot init` or any installer; never `browser_run_code_unsafe`.
 7. One driver per case at a time; sessions are closed at the end. The report names `driver` and `fallback_reason` per case.
+8. A flow that needs the user's signed-in browser, or a native app with no scriptable route: `skills/testing-e2e/references/claude-browser.md`. A Flutter app's flows: `skills/testing-e2e/references/mobile.md § Flutter`.

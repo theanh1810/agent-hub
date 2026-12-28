@@ -12,7 +12,7 @@ allowed-tools:
   - mcp__plugin_playwright_playwright__browser_network_requests
   - Bash(adb logcat *)
   - Bash(adb shell tcpdump *)
-  - Bash(xcrun simctl boot *)
+  - Bash(xcrun simctl bootstatus *)
   - Bash(emulator -avd *)
 model: inherit
 ---
@@ -36,6 +36,7 @@ Procedure for the `test` agent: follow what a user does from the screen down to 
 
 - `skills/testing-e2e/references/browser.md` or `skills/testing-e2e/references/mobile.md` before the first flow.
 - `refs/roles/test/browser-order.md` before the first browser case: which driver runs it, and when it falls back.
+- A browser flow runs as a scripted test by default; `skills/testing-e2e/references/claude-browser.md` when a flow needs the user's signed-in browser, or is in a native app with no scriptable route.
 - `skills/testing-e2e/references/checks.md` (validation levels, thresholds, self-critique) before the run.
 - `skills/testing-e2e/references/evidence-paths.md` before the first file is written.
 - `skills/testing-e2e/references/ui-bug.md` when the change is a UI bug fix.

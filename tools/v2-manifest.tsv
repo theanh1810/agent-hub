@@ -218,7 +218,7 @@ plugins/agent-hub/skills/testing-e2e/references/a11y.md	PORT	plugins/agent-hub/s
 plugins/agent-hub/skills/testing-e2e/references/browser.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/browser.md	F6
 plugins/agent-hub/skills/testing-e2e/references/checks.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/checks.md	F6
 plugins/agent-hub/skills/testing-e2e/references/evidence-paths.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/evidence-paths.md	F5
-plugins/agent-hub/skills/testing-e2e/references/mobile.md	PORT	plugins/agent-hub/skills/testing-e2e/references/mobile.md	A
+plugins/agent-hub/skills/testing-e2e/references/mobile.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/mobile.md	A
 plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	PORT+EDIT	plugins/agent-hub/skills/testing-e2e/references/ui-bug.md	F6
 plugins/agent-hub/store/ant-design/text.md	NEW	WP-M2 store text from tools/upstream	M2
 plugins/agent-hub/store/apk-reverse/text.md	NEW	WP-M2 store text from tools/upstream	M2
@@ -1280,3 +1280,4 @@ plugins/agent-hub/scripts/env_names.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_env_names.py	NEW	tang-toc-quy-trinh-hub	OFF
 plugins/agent-hub/scripts/worktree_slots.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_worktree_slots.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/skills/testing-e2e/references/claude-browser.md	NEW	tang-toc-quy-trinh-hub	OFF
