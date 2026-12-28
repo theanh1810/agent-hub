@@ -148,6 +148,47 @@ class DocsBuild(unittest.TestCase):
         self.assertEqual(self.manifest(), before)
         self.assertEqual(self.pdf("yeu-cau").read_bytes(), pdf_bytes)
 
+    def test_a_hand_made_file_in_the_temp_folder_survives_success_and_failure(self):
+        mine = self.root / ".cm-tmp" / "docs-build-demo-yeu-cau" / "img" / "logo.png"
+        mine.parent.mkdir(parents=True)
+        mine.write_bytes(b"mine")
+        for chrome, code in ((self.stub("chrome-fail", STUB_FAIL), 1), (self.chrome, 0)):
+            r = self.run_build("yeu-cau", chrome=chrome)
+            self.assertEqual(r.returncode, code, r.stderr)
+            self.assertEqual(mine.read_bytes(), b"mine")
+            self.assertEqual([p.name for p in mine.parents[1].iterdir()], ["img"])
+
+    def test_a_symlink_in_the_temp_folder_is_not_written_through(self):
+        mine = self.root / "mine.html"
+        mine.write_text("mine", encoding="utf-8")
+        work = self.root / ".cm-tmp" / "docs-build-demo-yeu-cau"
+        work.mkdir(parents=True)
+        (work / "yeu-cau.html").symlink_to(mine)
+        r = self.run_build("yeu-cau")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(mine.read_text(encoding="utf-8"), "mine")
+
+    def test_a_symlinked_temp_folder_exits_2_and_is_left_alone(self):
+        other = self.root / "other"
+        other.mkdir()
+        (other / "yeu-cau.html").write_text("mine", encoding="utf-8")
+        (self.root / ".cm-tmp").mkdir()
+        (self.root / ".cm-tmp" / "docs-build-demo-yeu-cau").symlink_to(other)
+        r = self.run_build("yeu-cau")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn(".cm-tmp/docs-build-demo-yeu-cau", r.stderr)
+        self.assertEqual((other / "yeu-cau.html").read_text(encoding="utf-8"), "mine")
+
+    def test_first_build_does_not_overwrite_a_pdf_without_a_manifest_entry(self):
+        self.pdf("yeu-cau").parent.mkdir(parents=True)
+        self.pdf("yeu-cau").write_bytes(b"%PDF-mine")
+        r = self.run_build("yeu-cau")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("docs/ba/demo/yeu-cau.pdf", r.stderr)
+        self.assertEqual(self.pdf("yeu-cau").read_bytes(), b"%PDF-mine")
+        self.assertFalse(self.copy.exists())   # nothing was rendered
+        self.assertEqual(self.manifest()["docs"], {})
+
     def test_temp_folder_is_gone_after_success_and_after_a_chrome_failure(self):
         self.assertEqual(self.run_build("yeu-cau").returncode, 0)
         self.assertEqual(self.temp_dirs(), [])

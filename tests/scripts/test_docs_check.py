@@ -14,6 +14,7 @@ import docs_manifest as M  # noqa: E402
 
 PDF = b"%PDF-1.4\nfixture\n"
 YEU_CAU = "title: T\nsummary: S\nrequirements:\n  - {id: R1, text: a}\nacceptance:\n  - {id: A1, text: b, covers: [R1]}\n"
+LEFTOVER = ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.html"   # a file the hub generates, so clean may remove it
 BAN_GIAO = "answers_version: 1\nitems:\n  - {id: R1, status: done, note: x}\n  - {id: A1, status: done, note: y}\n"
 
 
@@ -241,16 +242,16 @@ class CleanTests(Fixture):
     def test_the_default_in_a_non_git_root_reaches_only_the_artefact_area(self):
         for rel in ("config.local.yml", "docker-compose.yml", "scripts/dev.sh", "secret.cfg"):
             write(self.root / rel, "work")
-        write(self.docs / "yeu-cau.md", "x")
+        write(self.root / LEFTOVER, "x")
         removable, lines = self.run_clean(apply=True)
-        self.assertEqual(removable, ["docs/ba/demo/yeu-cau.md"], lines)
+        self.assertEqual(removable, [LEFTOVER], lines)
         for rel in ("config.local.yml", "docker-compose.yml", "scripts/dev.sh", "secret.cfg", "qa/shot.png"):
             self.assertTrue((self.root / rel).is_file(), rel)
 
-    def test_the_whole_workspace_flag_names_the_leftover_and_not_the_allowed_files(self):
+    def test_the_whole_workspace_flag_names_the_unknown_file_and_not_the_allowed_files(self):
         removable, lines = self.run_clean(whole=True)
-        self.assertEqual(removable, ["qa/shot.png"])
-        self.assertEqual(lines, ["WOULD REMOVE qa/shot.png"])
+        self.assertEqual(removable, [])
+        self.assertEqual(lines, ["KEEP unknown qa/shot.png"])
 
     def test_the_whole_workspace_listing_deletes_nothing(self):
         before = tree(self.root)
@@ -261,9 +262,9 @@ class CleanTests(Fixture):
         git(self.root, "init", "-q")
         git(self.root, "add", "qa/shot.png")
         git(self.root, "commit", "-q", "-m", "x")
-        write(self.root / "qa/new.txt", "x")
+        write(self.root / LEFTOVER, "x")
         removable, lines = self.run_clean(apply=True, whole=True)
-        self.assertEqual(removable, ["qa/new.txt"], lines)
+        self.assertEqual(removable, [LEFTOVER], lines)
         self.assertIn("KEEP tracked qa/shot.png", lines)
         self.assertTrue((self.root / "qa/shot.png").is_file())
 
@@ -279,6 +280,7 @@ class CleanTests(Fixture):
             self.skipTest("this filesystem keeps the composed name, so the two spellings never differ on disk")
         removable, lines = self.run_clean(apply=True)
         self.assertEqual(removable, [], lines)
+        self.assertEqual([l.split()[1] for l in lines], ["tracked"], lines)
         self.assertEqual([n for n in os.listdir(self.docs) if not n.endswith(".pdf")], [nfd])
 
     def test_a_case_renamed_tracked_file_is_kept(self):
@@ -293,6 +295,7 @@ class CleanTests(Fixture):
             self.skipTest("a case-sensitive filesystem: the rename leaves no case-only difference to test")
         removable, lines = self.run_clean(apply=True)
         self.assertEqual(removable, [], lines)
+        self.assertIn("KEEP tracked docs/ba/demo/notes.md", lines)
         self.assertTrue((self.docs / "notes.md").is_file())
 
     def test_an_nfd_index_entry_is_kept_under_precomposeunicode(self):
@@ -318,7 +321,7 @@ class CleanTests(Fixture):
         git(self.root, "config", "core.ignorecase", "false")
         git(self.root, "config", "core.precomposeunicode", "false")
         for i in range(200):
-            write(self.docs / f"x{i}.md", "x")
+            write(self.root / f".cm-tmp/docs-build-s{i}-yeu-cau/yeu-cau.html", "x")
         calls = []
         real = C.git_run
         C.git_run = lambda root, *a: (calls.append(a), real(root, *a))[1]
@@ -332,7 +335,7 @@ class CleanTests(Fixture):
     def test_a_loose_matching_repo_still_asks_git_for_a_set_miss(self):
         git(self.root, "init", "-q")
         git(self.root, "config", "core.ignorecase", "true")
-        write(self.docs / "a.md", "x")
+        write(self.root / LEFTOVER, "x")
         calls = []
         real = C.git_run
         C.git_run = lambda root, *a: (calls.append(a), real(root, *a))[1]
@@ -340,14 +343,15 @@ class CleanTests(Fixture):
             removable, _ = self.run_clean()
         finally:
             C.git_run = real
-        self.assertEqual(removable, ["docs/ba/demo/a.md"])
+        self.assertEqual(removable, [LEFTOVER])
         self.assertTrue(any("--error-unmatch" in c for c in calls))
 
     def test_apply_removes_the_leftover_and_its_emptied_folder_only(self):
+        write(self.root / LEFTOVER, "x")
         before = tree(self.root)
         self.run_clean(apply=True, whole=True)
-        self.assertEqual(tree(self.root), {k: v for k, v in before.items() if k != "qa/shot.png"})
-        self.assertFalse((self.root / "qa").exists())
+        self.assertEqual(tree(self.root), {k: v for k, v in before.items() if k != LEFTOVER})
+        self.assertFalse((self.root / LEFTOVER).parent.exists())
 
     def test_apply_never_removes_a_tracked_file(self):
         git(self.root, "init", "-q")
@@ -355,12 +359,12 @@ class CleanTests(Fixture):
         write(self.docs / "stray.md", "tracked stray")
         git(self.root, "add", "docs/ba/demo/stray.md")
         git(self.root, "commit", "-q", "-m", "x")
-        write(self.docs / "other.md", "y")
+        write(self.root / LEFTOVER, "y")
         removable, lines = self.run_clean(apply=True)
-        self.assertEqual(removable, ["docs/ba/demo/other.md"])
+        self.assertEqual(removable, [LEFTOVER])
         self.assertIn("KEEP tracked docs/ba/demo/stray.md", lines)
         self.assertTrue((self.docs / "stray.md").is_file())
-        self.assertFalse((self.docs / "other.md").exists())
+        self.assertFalse((self.root / LEFTOVER).exists())
 
     def test_in_a_git_work_tree_untracked_and_ignored_work_survives_apply(self):
         git(self.root, "init", "-q")
@@ -372,15 +376,33 @@ class CleanTests(Fixture):
         for rel in ("src/new_feature.py", ".env", ".venv/x.py", ".vscode/settings.json", "package-lock.json", "qa/shot.png"):
             self.assertTrue((self.root / rel).is_file(), rel)
 
+    def test_apply_removes_only_hub_generated_files_and_lists_the_rest(self):
+        generated = [".agent-hub/docs/demo/.docs-ab12_cd9.tmp", ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.html",
+                     ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.pdf"]
+        by_hand = [".agent-hub/docs/demo/.docs-my-notes.tmp", ".agent-hub/docs/demo/badge-icons/a.svg", ".agent-hub/docs/demo/notes.txt",
+                   ".cm-tmp/docs-build-demo-yeu-cau/ban-giao.html", ".cm-tmp/docs-build-demo-yeu-cau/img/logo.png",
+                   "docs/ba/demo/.DS_Store", "docs/ba/demo/badge-icons/a.svg", "docs/ba/demo/yeu-cau.md"]
+        for rel in generated + by_hand:
+            write(self.root / rel, "x")
+        for whole in (False, True):
+            removable, lines = self.run_clean(apply=True, whole=whole)
+            self.assertEqual(removable, [] if whole else generated, lines)
+            for rel in by_hand + (["qa/shot.png"] if whole else []):
+                self.assertIn(f"KEEP unknown {rel}", lines)
+                self.assertTrue((self.root / rel).is_file(), rel)
+        for rel in generated:
+            self.assertFalse((self.root / rel).exists(), rel)
+
     def test_in_a_git_work_tree_artefact_litter_is_removed(self):
         git(self.root, "init", "-q")
-        write(self.root / ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.html", "x")
+        write(self.root / LEFTOVER, "x")
         write(self.docs / "yeu-cau.md", "x")
         write(self.root / ".agent-hub/docs/demo/notes.txt", "x")
         write(self.root / "src/new_feature.py", "work")
         removable, _ = self.run_clean(apply=True)
-        self.assertEqual(sorted(removable), [".agent-hub/docs/demo/notes.txt", ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.html", "docs/ba/demo/yeu-cau.md"])
-        self.assertFalse((self.docs / "yeu-cau.md").exists())
+        self.assertEqual(removable, [LEFTOVER])
+        self.assertFalse((self.root / LEFTOVER).exists())
+        self.assertTrue((self.docs / "yeu-cau.md").is_file())
         self.assertTrue((self.root / "src/new_feature.py").is_file())
 
     def test_a_root_below_the_git_toplevel_still_keeps_tracked_and_untracked_files(self):
@@ -395,9 +417,9 @@ class CleanTests(Fixture):
         git(top, "commit", "-q", "-m", "x")
         write(pkg / "docs/ba/demo/stray.md", "tracked and modified")
         write(pkg / "src/new.py", "work")
-        write(pkg / "docs/ba/demo/other.md", "litter")
+        write(pkg / LEFTOVER, "litter")
         removable, lines = self.run_clean_at(pkg, apply=True)
-        self.assertEqual(removable, ["docs/ba/demo/other.md"], lines)
+        self.assertEqual(removable, [LEFTOVER], lines)
         self.assertIn("KEEP tracked docs/ba/demo/stray.md", lines)
         for rel in ("docs/ba/demo/stray.md", "qa/keep.txt", "src/new.py"):
             self.assertTrue((pkg / rel).is_file(), rel)
@@ -418,9 +440,9 @@ class CleanTests(Fixture):
         write(self.root / ".agent-hub/project.json", "{}")
         write(self.root / ".mcp.json", "{}")
         write(self.root / ".env", "S=1")
-        write(self.docs / "yeu-cau.md", "x")
+        write(self.root / LEFTOVER, "x")
         removable, _ = self.run_clean(apply=True)
-        self.assertEqual(removable, ["docs/ba/demo/yeu-cau.md"])
+        self.assertEqual(removable, [LEFTOVER])
         self.assertTrue((self.root / ".mcp.json").is_file() and (self.root / ".env").is_file())
 
     def test_a_symlinked_repo_is_not_followed(self):
@@ -437,8 +459,8 @@ class CleanTests(Fixture):
         git(self.root / "repo", "init", "-q")
         write(self.root / "repo/stray.txt", "x")
         write(self.root / ".worktrees/repo--a/stray.txt", "x")
-        removable, _ = self.run_clean(whole=True)
-        self.assertEqual(removable, ["qa/shot.png"])
+        _, lines = self.run_clean(whole=True)
+        self.assertEqual(lines, ["KEEP unknown qa/shot.png"])
 
     def test_an_old_dated_docs_ba_folder_with_no_manifest_is_kept_unmanaged(self):
         write(self.root / "docs/ba/2026-10-01-old/yeu-cau.md", "x")
@@ -448,11 +470,11 @@ class CleanTests(Fixture):
         self.assertTrue((self.root / "docs/ba/2026-10-01-old/yeu-cau.md").is_file())
         self.assertNotIn("docs/ba/2026-10-01-old/yeu-cau.md", removable)
 
-    def test_a_managed_docs_folder_loses_a_markdown_copy(self):
+    def test_a_managed_docs_folder_lists_a_markdown_copy_and_keeps_it(self):
         write(self.docs / "yeu-cau.md", "x")
-        removable, _ = self.run_clean()
-        self.assertIn("docs/ba/demo/yeu-cau.md", removable)
-        self.assertNotIn("docs/ba/demo/yeu-cau.pdf", removable)
+        removable, lines = self.run_clean()
+        self.assertEqual(removable, [])
+        self.assertEqual(lines, ["KEEP unknown docs/ba/demo/yeu-cau.md"])
 
     def test_a_build_temp_leftover_is_listed(self):
         write(self.root / ".cm-tmp/docs-build-demo-yeu-cau/yeu-cau.html", "x")
@@ -464,10 +486,11 @@ class CleanTests(Fixture):
         listed = subprocess.run(cli, capture_output=True, text=True)
         self.assertEqual((listed.returncode, listed.stdout.strip()), (0, ""))
         listed = subprocess.run(cli + ["--whole-workspace"], capture_output=True, text=True)
-        self.assertEqual((listed.returncode, listed.stdout.strip()), (0, "WOULD REMOVE qa/shot.png"))
+        self.assertEqual((listed.returncode, listed.stdout.strip()), (0, "KEEP unknown qa/shot.png"))
+        write(self.root / LEFTOVER, "x")
+        applied = subprocess.run(cli + ["--apply"], capture_output=True, text=True)
+        self.assertEqual((applied.returncode, applied.stdout.strip()), (0, f"REMOVED {LEFTOVER}"))
         self.assertTrue((self.root / "qa/shot.png").is_file())
-        applied = subprocess.run(cli + ["--whole-workspace", "--apply"], capture_output=True, text=True)
-        self.assertEqual((applied.returncode, applied.stdout.strip()), (0, "REMOVED qa/shot.png"))
 
     def test_the_allowlist_is_read_from_both_tables(self):
         paths = C.table_paths(C.REFS.read_text(encoding="utf-8"), "Where writing is allowed") + \

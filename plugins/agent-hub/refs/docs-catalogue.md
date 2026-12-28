@@ -4,7 +4,7 @@
 
 ---
 
-Reader-facing documents are PDF only, Vietnamese, one file per document and no `.md` copy. Everything an agent reads stays in the AI set. Where each file lives: `refs/artifact-layout.md § Where writing is allowed`. `agent-hub docs clean` deletes only the docs artefact area (build temp, stray files of a managed docs set); the whole-workspace sweep is the user's own `--whole-workspace` flag and no agent passes it (`refs/artifact-layout.md § The docs clean allowlist`).
+Reader-facing documents are PDF only, Vietnamese, one file per document and no `.md` copy. Everything an agent reads stays in the AI set. Where each file lives: `refs/artifact-layout.md § Where writing is allowed`. `agent-hub docs clean` deletes only files the hub generated (build temp, manifest temp) and lists any other stray file as `KEEP unknown`; the whole-workspace listing is the user's own `--whole-workspace` flag and no agent passes it (`refs/artifact-layout.md § The docs clean allowlist`).
 
 ## Human set
 
