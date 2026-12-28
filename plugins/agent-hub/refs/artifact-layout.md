@@ -7,13 +7,17 @@
 
 ## Where the workspace root is
 
-Artifacts live at the **workspace root**, one level above the code: `{workspace_root}` = `CODE_ROOT` + **exactly one segment** (`~/Code/acme`, never `~/Code` itself, never a repo one level deeper). `CODE_ROOT` resolves **argument > `$CODE_ROOT` env > `$HOME/Code`** (`plugins/agent-hub-auditor/scripts/run_auditor.py`, `error_stats.py`).
+Artifacts live at the **workspace root**, `{workspace_root}`. The first that applies, for a session in a repo, its hub or a worktree (`scripts/plan_paths.py` `artifact_root`):
+
+1. **A registered project**: its hub, with or without `openspec/`; repos are linked into the hub or sit inside it (`refs/project-hub.md`).
+2. **An own repo** (`agent-hub project own`): its main checkout.
+3. **Neither**: `CODE_ROOT` + **exactly one segment** (`~/Code/acme`, never `~/Code` itself). When that lands in a git repo that keeps no documents, the root is **undecided**: ask, never write there (`refs/project-hub.md § Which repo belongs where`).
+
+`CODE_ROOT` resolves **argument > `$CODE_ROOT` env > `$HOME/Code`** (`plugins/agent-hub-auditor/scripts/run_auditor.py`, `error_stats.py`).
 
 `openspec/`, `docs/changes/`, `docs/brainstorm/`, `docs/reviews/`, the decision-record folder under `docs/`, `docs/errors/`, `docs/audits/`, `docs/devops/` and `.cm-tmp/` all resolve from `{workspace_root}`; `openspec/changes/{plan_id}/` is `{plan_dir}`, a change's one folder, and `{plan_id}` is its name. Code and `docs/CODE-STYLE.md` stay in the sub-repo they describe. `openspec/specs/` is a product's whole spec layer, shared by its sub-repos; a bare `specs/…` in any rule file names `{workspace_root}/openspec/specs/…`.
 
-**Parent project.** A project of several repos has one parent folder, `{CODE_ROOT}/<name>/`, holding `.agent-hub/project.json` (`agent-hub project init`); each repo is a symlink inside it and is never moved. When that file exists the parent is `{workspace_root}`, whichever repo's path the session started from.
-
-**cwd outside `~/Code`** → ask the user **once**, proposing the parent of the nearest git root, and record the answer in `~/.claude/memory/MEMORY.md`. Never ask twice.
+**cwd outside `~/Code` and in no git repo** → ask the user **once**, proposing a folder, and record the answer in `~/.claude/memory/MEMORY.md`. Never ask twice.
 
 **`~/.claude` is not a workspace root**: its plans, reviews and analyses live under `~/.claude/docs/`, which no row below covers, so the `artifact_litter` signal of § Reviewer is the last net does not fire there; every other section binds there too.
 
@@ -43,7 +47,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `openspec/_debt.md` (else `docs/spec-debt.md`) | brainstorm · implement | spec debt, one file, living |
 | `docs/reviews/baselines/{repo}-{route_slug}/{viewport}.png` | test | the only test output that survives; updated only after a green run |
 | `docs/reviews/INDEX.md` | reviewer · implement | one appended row per review: reviewer with no plan, else the `after_approve` spawn |
-| `docs/changes/<id>/` of the `.claude` workspace | brainstorm | the L-cfg design record: design and numbered steps, no plan files (`refs/lanes.md § L-cfg no-plan`) |
+| `docs/changes/<id>/` | brainstorm | the L-cfg record (`design.yaml`: design and numbered steps, no plan files; `questions.md`), in the `.claude` workspace or in the agent-hub repo when that is what changes (`refs/lanes.md § L-cfg no-plan`) |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/record.md` | implement (L1 and L2-direct: main thread) · reviewer · test | the record of a run with no plan; `{slug}` starts with the repo name. Implement writes; reviewer appends `mode=task`, test its exploratory cases (`refs/roles/test/explore.md` § Results). Template: `templates/adhoc/adhoc-record-template.md` |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/independent.md` | reviewer | own file: the adhoc record holds implement's six answers the independent layer never reads |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/assets/` | reviewer · test | **at most 3 files**, only what a finding cites |
@@ -69,7 +73,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 
 Anything outside this table is not created unless the user named it. A decision record is 1-3 sentences and exists only when the decision is hard to reverse, surprising without its context, and a real trade-off. Template and numbering: `refs/rule-authoring.md` § ADRs.
 
-Write each file in a folder the table above names. **Absolutely forbidden**: any file at a **sub-repo root**, or at `{workspace_root}` outside the folders above · a new top-level folder (`qa/`, `evidence/`, `tmp/`, `screenshots/`) · images, logs or dumps under `docs/changes/**` beyond the files listed · an invented path under `docs/`. Test code is not an artifact: `tests/` at a sub-repo root is where `code-style/README.md` § Test layout puts it.
+Write each file in a folder the table above names. **Absolutely forbidden**: any file at a **sub-repo root** (the `CLAUDE.local.md` bridge of § Parent project and worktrees excepted), or at `{workspace_root}` outside the folders above · a new top-level folder (`qa/`, `evidence/`, `tmp/`, `screenshots/`) · images, logs or dumps under `docs/changes/**` beyond the files listed · an invented path under `docs/`. Test code is not an artifact: `tests/` at a sub-repo root is where `code-style/README.md` § Test layout puts it.
 
 ## The docs clean allowlist
 
@@ -81,16 +85,20 @@ The table of § Where writing is allowed and the table of § Parent project and 
 
 ## Parent project and worktrees
 
-Paths of a parent project, resolved from `{workspace_root}`; they are not in the table above because they exist only where `.agent-hub/project.json` or the docs set does.
+Paths of a parent project, resolved from `{workspace_root}`; they are not in the table above because they exist only where a parent project or an `.agent-hub/` folder does.
 
 | Path | Who | Lifetime |
 |---|---|---|
+| `AGENTS.md` | `agent-hub project init` / `add-repo` with `--scaffold`, then people | the hub's shared product rules (`refs/project-hub.md § Instruction files`); living |
+| `CLAUDE.md` | the same `--scaffold` | a relative link to the hub's `AGENTS.md` |
+| `{sub_repo}/CLAUDE.local.md` | the same commands with `--bridge` | untracked link in a linked repo's main checkout to the hub's `AGENTS.md` |
+| `.agent-hub/analysis/{slug}.md` | the agent whose brief names it | an analysis report (measurement, audit, design study) that a record lists under `sources:`; with the workspace |
 | `.agent-hub/docs/{slug}/` | ba-user (`yeu-cau.yaml`, `ban-giao.yaml`); `agent-hub docs build` (`docs.yaml`) | the AI set of the docs: sources and the manifest, nothing else; living |
 | `.agent-hub/project.json` | `agent-hub project init` / `add-repo` | the parent project's registry: name, `docs` setting, repos with path and base branch |
 | `.agent-hub/worktrees/{repo}--{name}.json` | the worktree hook | the marker of one worktree of a parent project; deleted by `agent-hub worktree-reap` with the worktree |
 | `.worktrees/{repo}--{name}/` | the worktree hook | a git worktree of a parent project's repo, removed by `agent-hub worktree-reap` (§ Parent project and worktrees) |
 
-A worktree of a repo in a parent project lives in `{workspace_root}/.worktrees/{repo}--{name}/` with a marker under `.agent-hub/worktrees/`; any other repo keeps `~/.claude/worktrees`. `agent-hub worktree-reap --apply` removes one only when every condition holds, any unknown meaning keep: git lists it; nothing uncommitted or ignored differs from the main worktree except build output; its branch is merged into the base branch, locally or as a merged PR; no process runs in it and no session transcript of it changed in the last 15 minutes; `git worktree remove` succeeds without force. It then deletes the marker and keeps the branch. A worktree it keeps prints `KEEP <reason>` and goes to `cleanup:`; no worktree code path passes `--force`.
+A worktree of a repo in a parent project lives in `{workspace_root}/.worktrees/{repo}--{name}/` with a marker under `.agent-hub/worktrees/`; any other repo keeps `~/.claude/worktrees`. From a hub folder itself no worktree is made: ask from inside a repo. A new git worktree gets the main checkout's git-ignored env files as links. `agent-hub worktree-reap --apply` removes one only when every condition holds, any unknown meaning keep: git lists it; nothing uncommitted or ignored differs from the main worktree except build output; its branch is merged into the base branch, locally or as a merged PR; no process runs in it and no session transcript of it changed in the last 15 minutes; `git worktree remove` succeeds without force. It then deletes the marker and keeps the branch. A worktree it keeps prints `KEEP <reason>` and goes to `cleanup:`; no worktree code path passes `--force`.
 
 ## Ephemeral output
 

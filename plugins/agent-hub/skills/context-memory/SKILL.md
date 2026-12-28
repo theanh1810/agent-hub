@@ -42,7 +42,7 @@ An agent in a fresh session recalls the workspace without re-asking. It never le
 
 The project-local file wins; the global cache is a fallback, never a source. Stop at the first hit:
 
-1. Walk from `cwd` up to `{workspace_root}` (`CODE_ROOT` plus one segment, `refs/artifact-layout.md` § Where the workspace root is); take the nearest of `<dir>/.claude/MEMORY.md` (primary) or `<dir>/docs/memory/PROJECT-MEM.md` (committed for team sharing). The walk does not stop at a repository boundary.
+1. Walk from `cwd` up to `{workspace_root}` (`refs/artifact-layout.md` § Where the workspace root is); a linked repo or an outside worktree has no upward path to its hub, so there walk to the repo's top folder and then look in the hub. An undecided root ends the walk at the repo's top folder. Take the nearest of `<dir>/.claude/MEMORY.md` (primary) or `<dir>/docs/memory/PROJECT-MEM.md` (committed for team sharing). The walk does not stop at a repository boundary.
 2. Found: use it. `project_slug` = git remote name, else repo dirname.
 3. Nothing on the walk: read `~/.claude/memory/projects/<project_slug>/PROJECT-MEM.md`. It is stale by definition: check that any file it cites still exists and fix the entry on drift.
 4. Nothing at all: create `{workspace_root}/.claude/MEMORY.md` on the first durable save and add one line to `~/.claude/memory/MEMORY.md`.

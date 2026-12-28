@@ -1,4 +1,5 @@
 """scripts/docs_build.py renders a human doc to a PDF through Chrome and versions it in docs.yaml; Chrome is a stub here."""
+import json
 import os
 import subprocess
 import sys
@@ -8,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "plugins" / "agent-hub"
 SCRIPT = ROOT / "scripts" / "docs_build.py"
+CLI = ROOT / "scripts" / "docs.py"
 sys.path.insert(0, str(ROOT / "scripts"))
 import docs_manifest as M  # noqa: E402
 
@@ -249,6 +251,34 @@ class DocsBuild(unittest.TestCase):
     def test_source_without_force_flag(self):
         for name in ("docs_build.py", "docs_manifest.py"):
             self.assertNotIn("--force", (ROOT / "scripts" / name).read_text(encoding="utf-8"))
+
+    def run_cli_relative(self, repo):
+        env = dict(os.environ, BA_CHROME=str(self.chrome), STUB_COPY=str(self.copy), CODE_ROOT=self.tmp.name,
+                   CLAUDE_CONFIG_DIR=str(Path(self.tmp.name) / "config"))
+        return subprocess.run([sys.executable, "-I", str(CLI), "build", "--docs-dir", "docs/ba/demo", "--doc", "yeu-cau"],
+                              capture_output=True, text=True, env=env, cwd=repo)
+
+    def test_relative_docs_dir_uses_project_root(self):
+        repo = Path(self.tmp.name) / "api"
+        repo.mkdir()
+        subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True, capture_output=True)
+        (self.root / ".agent-hub" / "project.json").write_text(json.dumps({"repos": {"api": {"path": str(repo)}}}), encoding="utf-8")
+        registry = Path(self.tmp.name) / "config" / "agent-hub" / "projects.json"
+        registry.parent.mkdir(parents=True)
+        registry.write_text(json.dumps({"parents": [str(self.root)]}), encoding="utf-8")
+        r = self.run_cli_relative(repo)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.pdf("yeu-cau").is_file())
+        self.assertEqual([p.name for p in repo.iterdir()], [".git"])
+
+    def test_relative_docs_dir_in_an_undecided_repo_writes_nothing(self):
+        repo = Path(self.tmp.name) / "api"
+        repo.mkdir()
+        subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True, capture_output=True)
+        r = self.run_cli_relative(repo)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("agent-hub project own", r.stderr)
+        self.assertEqual([p.name for p in repo.iterdir()], [".git"])
 
 
 if __name__ == "__main__":

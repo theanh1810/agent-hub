@@ -1,7 +1,8 @@
 """WorktreeCreate hook: print the path of an isolated agent worktree.
 
-A git repo gets a real `git worktree` (detached at HEAD, uncommitted work carried over); anything else
-gets a plain copy of the source tree. node_modules is cloned per OS only when every lockfile matches.
+A git repo gets a real `git worktree` (detached at HEAD, uncommitted work carried over, the env files of the
+main checkout linked); anything else gets a plain copy of the source tree, a hub folder is refused.
+node_modules is cloned per OS only when every lockfile matches.
 """
 import filecmp
 import os
@@ -14,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import _common  # noqa: E402
+import env_link  # noqa: E402
 import project_registry  # noqa: E402
 from _paths import config_dir  # noqa: E402
 
@@ -35,12 +37,23 @@ def project_repo(src):
     parent = project_registry.project_for(src)
     if not parent:
         return None
-    real = os.path.realpath(src)
+    real = project_registry.real(src)
     for folder, repo in ((project_registry.read_project(parent) or {}).get("repos") or {}).items():
         repo_path = repo.get("path") if isinstance(repo, dict) else None
-        if isinstance(repo_path, str) and project_registry.inside(real, os.path.realpath(repo_path)):
+        if isinstance(repo_path, str) and project_registry.inside(real, project_registry.real(repo_path)):
             return parent, folder, repo.get("base_branch") or "main"
     return None
+
+
+def hub_of(src):
+    """-> the parent project whose hub folder holds src, None when src is in a repo of its own"""
+    parent = project_registry.project_for(src)
+    if not parent or project_repo(src):
+        return None
+    folders = project_registry.git_folders(src)
+    if folders and not project_registry.inside(project_registry.real(parent), folders[0]):
+        return None
+    return parent
 
 
 def git(cwd, *args, **kw):
@@ -165,6 +178,9 @@ def carry_uncommitted(root, target):
         if not raw:
             continue
         f = os.fsdecode(raw)
+        if env_link.is_env(f):
+            warn("worktree-create: %s is not git-ignored, so it is neither copied nor linked" % f)
+            continue
         if f.endswith("/"):
             warn("worktree-create: skipped untracked directory %s" % f)
             continue
@@ -180,10 +196,35 @@ def carry_uncommitted(root, target):
             warn("worktree-create: could not copy untracked %s" % f)
 
 
-def archive_copy(src, target):
+def link_env_files(root, target):
+    """Link the env files of the main checkout of root into target; a failure is reported and the worktree stays usable."""
+    folders = project_registry.git_folders(root)
+    if folders is None:
+        return
+    try:
+        _linked, failed = env_link.link_env(project_registry.main_checkout(folders), target)
+    except OSError as exc:
+        warn("worktree-create: env files not linked (%s)" % exc)
+        return
+    for rel in failed:
+        warn("worktree-create: could not link %s" % rel)
+
+
+def archive_copy(src, target, tracked=()):
+    """Copy the source tree without build output and without env files, except those of tracked (absolute paths)."""
+    by_name = shutil.ignore_patterns(*SKIP_DIRS)
+
+    def ignore(folder, names):
+        left_out = by_name(folder, names)
+        for n in names:
+            path = os.path.join(folder, n)
+            if env_link.is_env(n) and path not in tracked and (os.path.islink(path) or not os.path.isdir(path)):
+                warn("worktree-create: env file %s is not copied" % os.path.relpath(path, src))
+                left_out.add(n)
+        return left_out
+
     Path(target).mkdir(parents=True, exist_ok=True)
-    shutil.copytree(src, target, dirs_exist_ok=True, symlinks=True,
-                    ignore=shutil.ignore_patterns(*SKIP_DIRS))
+    shutil.copytree(src, target, dirs_exist_ok=True, symlinks=True, ignore=ignore)
 
 
 def mark_done(done, info):
@@ -205,6 +246,12 @@ def main():
             return 1
     else:
         name = "agent-%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), os.getpid())
+    hub = hub_of(src)
+    if hub:
+        repos = (project_registry.read_project(hub) or {}).get("repos") or {}
+        warn("worktree-create: %s is a hub folder, not a repo; name a repo and ask from inside it: %s"
+             % (src, ", ".join(sorted(repos)) or "none is registered"))
+        return 1
     proj = project_repo(src)
     if proj:
         parent, folder, base_branch = proj
@@ -237,12 +284,15 @@ def main():
              % (target, target))
         return 1
 
+    root = None
+    tracked = set()
     if is_git_repo(src):
         root = Path(git(src, "rev-parse", "--show-toplevel", text=True).stdout.strip())
         add = git(root, "worktree", "add", "-q", "--detach", str(target), "HEAD", text=True)
         if add.returncode == 0:
             carry_uncommitted(root, target)
             clone_modules(root, target)
+            link_env_files(root, target)
             if info is not None:
                 info["created_head"] = git(target, "rev-parse", "HEAD", text=True).stdout.strip() or None
             mark_done(done, info)
@@ -250,7 +300,15 @@ def main():
             return 0
         warn("worktree-create: git worktree add failed (sandbox or permissions?); falling back to a copy.")
 
-    archive_copy(src, target)
+    if root:
+        try:
+            tracked = {os.path.normpath(os.path.join(str(root), rel)) for rel in env_link.tracked_env(root)}
+        except OSError as exc:
+            warn("worktree-create: no worktree made, env files cannot be told apart (%s)" % exc)
+            return 1
+    archive_copy(os.path.realpath(src) if root else src, target, tracked)
+    if root and Path(os.path.realpath(src)) == Path(os.path.realpath(root)):
+        link_env_files(root, target)
     mark_done(done, info)
     print(target)
     return 0

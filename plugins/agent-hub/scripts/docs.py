@@ -4,7 +4,7 @@
 usage: docs.py build --docs-dir DIR --doc yeu-cau|ban-giao|ke-hoach [--note TEXT] [--source REL_PATH]
        docs.py check DIR --stage start|plan|pre-end|end [--plan-dir DIR]
        docs.py clean [--root DIR | --docs-dir DIR] [--apply] [--whole-workspace]
-  DIR is `<workspace root>/docs/ba/<slug>`. build renders one PDF (docs_build.py), check runs D1-D7 (docs_check.py),
+  DIR is `<workspace root>/docs/ba/<slug>`; a relative one resolves from the project root. build renders one PDF (docs_build.py), check runs D1-D7 (docs_check.py),
   clean lists the leftovers of the workspace and with --apply removes only the files the hub generated; any other
   file prints `KEEP unknown` and stays. clean without --root or --docs-dir
   takes the parent project or openspec workspace of the current folder.
@@ -45,7 +45,7 @@ def main(argv=None):
             print('FAIL build needs --docs-dir docs/ba/<slug>', file=sys.stderr)
             return 2
         try:
-            root, slug = docs_check.split_docs_dir(args.docs_dir)
+            root, slug = docs_check.split_docs_dir(docs_check.from_project_root(args.docs_dir))
         except ValueError as e:
             print(f'FAIL {e}', file=sys.stderr)
             return 2
@@ -56,7 +56,7 @@ def main(argv=None):
     ap.add_argument('--whole-workspace', action='store_true')
     args = ap.parse_args(rest)
     try:
-        root = args.root or (str(docs_check.split_docs_dir(args.docs_dir)[0]) if args.docs_dir else workspace_of_cwd())
+        root = args.root or (str(docs_check.split_docs_dir(docs_check.from_project_root(args.docs_dir))[0]) if args.docs_dir else workspace_of_cwd())
     except ValueError as e:
         print(f'FAIL {e}', file=sys.stderr)
         return 2

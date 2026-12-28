@@ -223,6 +223,34 @@ def git(root, *args):
                    env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
 
 
+class RelativeDocsDirTests(Fixture):
+    """a relative docs dir names a folder of the project, wherever inside the project the command runs"""
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "openspec").mkdir()
+        self.sub = self.root / "api" / "src"
+        self.sub.mkdir(parents=True)
+
+    def cli(self, *args):
+        env = dict(os.environ, CODE_ROOT=str(self.root / "no-code"), CLAUDE_CONFIG_DIR=str(self.root / "no-config"))
+        return subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "docs.py"), *args],
+                              capture_output=True, text=True, cwd=self.sub, env=env)
+
+    def test_check_resolves_a_relative_docs_dir_from_the_project_root(self):
+        r = self.cli("check", f"docs/ba/{self.slug}", "--stage", "start")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_clean_resolves_a_relative_docs_dir_from_the_project_root_and_keeps_other_files(self):
+        write(self.root / LEFTOVER, "x")
+        mine = self.root / ".cm-tmp/docs-build-demo-yeu-cau/notes.txt"
+        write(mine, "mine")
+        r = self.cli("clean", "--docs-dir", f"docs/ba/{self.slug}", "--apply")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((self.root / LEFTOVER).exists())
+        self.assertTrue(mine.is_file())
+
+
 class CleanTests(Fixture):
     def setUp(self):
         super().setUp()

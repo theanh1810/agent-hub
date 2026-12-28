@@ -35,6 +35,9 @@ REVIEWS_DIR = 'reviews'
 EPHEMERAL_DIR = '.cm-tmp'   # throwaway output (review packets) lives in <root>/.cm-tmp/<change>/
 PLAN_ID = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 
+UNDECIDED = 'undecided'   # artifact_root of an unregistered repo: nobody has said where its documents go
+DOCUMENT_DIRS = ('openspec', 'docs/ba', '.agent-hub/docs')   # any of these shows a folder already keeps documents
+
 
 def read_yaml(path):
     """the parsed YAML of a file"""
@@ -44,10 +47,10 @@ def read_yaml(path):
 
 
 def workspace_root(path):
-    """-> the folder holding openspec/ that contains path; a path inside a registered repo (physical or through its link) maps to the parent project when that holds openspec/"""
+    """-> the parent project of path when one is registered, with or without openspec/, else the folder holding openspec/ that contains path"""
     p = os.path.abspath(path)
     parent = project_registry.project_for(p)
-    if parent and os.path.isdir(os.path.join(parent, 'openspec')):
+    if parent:
         return parent
     while p != os.path.dirname(p):
         if os.path.isdir(os.path.join(p, 'openspec')) or os.path.basename(p) == 'openspec':
@@ -58,22 +61,52 @@ def workspace_root(path):
 
 def artifact_root(path):
     """-> the workspace root artifacts resolve from (refs/artifact-layout.md § Where the workspace root is): the project parent, else
-    CODE_ROOT plus exactly one segment (never CODE_ROOT itself), else the folder holding openspec/, else path"""
+    the main checkout of a repo recorded as keeping its own documents, else unregistered_root(path); UNDECIDED instead of that root
+    when it lies in a git repo that keeps no documents"""
     p = os.path.abspath(path)
     parent = project_registry.project_for(p)
     if parent:
         return parent
-    code_root = os.path.realpath(os.environ.get('CODE_ROOT') or os.path.expanduser('~/Code'))
+    folders = project_registry.git_folders(p)
+    if folders:
+        main = project_registry.main_checkout(folders)
+        if main in project_registry.own_repos():
+            return main
+    root = unregistered_root(p)
+    if folders and is_undecided(root, folders):
+        return UNDECIDED
+    return root
+
+
+def code_root():
+    """-> the real path of CODE_ROOT, by default ~/Code"""
+    return project_registry.real(os.environ.get('CODE_ROOT') or os.path.expanduser('~/Code'))
+
+
+def unregistered_root(p):
+    """-> CODE_ROOT plus exactly one segment of p (never CODE_ROOT itself), else the folder holding openspec/, else p"""
+    base = code_root()
     try:
-        below = os.path.relpath(os.path.realpath(p), code_root)
+        below = os.path.relpath(project_registry.real(p), base)
     except ValueError:   # another Windows drive
         below = os.pardir
     if below != os.curdir and below.split(os.sep)[0] != os.pardir:
-        return os.path.join(code_root, below.split(os.sep)[0])
+        return os.path.join(base, below.split(os.sep)[0])
     try:
         return workspace_root(p)
     except ValueError:
         return p
+
+
+def is_undecided(root, folders):
+    """-> True when root lies in the repo of folders and neither it nor either checkout keeps documents"""
+    top = folders[0]
+    if project_registry.inside(code_root(), top):   # a repo around CODE_ROOT (a home under git) is no project repo
+        return False
+    if not project_registry.inside(project_registry.real(root), top):
+        return False
+    candidates = (root, top, project_registry.main_checkout(folders))
+    return not any(os.path.isdir(os.path.join(c, d)) for c in candidates for d in DOCUMENT_DIRS)
 
 
 def ephemeral_dir(root, plan_id):

@@ -3,7 +3,7 @@
 
 usage: docs_check.py check DOCS_DIR --stage start|plan|pre-end|end [--plan-dir DIR]
        docs_check.py clean ROOT [--apply] [--whole-workspace]
-  DOCS_DIR  the folder of one docs set, `<workspace root>/docs/ba/<slug>`; --plan-dir `openspec/changes/<id>` (L3) turns on D5 and H3
+  DOCS_DIR  the folder of one docs set, `<workspace root>/docs/ba/<slug>`; a relative one resolves from the project root; --plan-dir `openspec/changes/<id>` (L3) turns on D5 and H3
   check     one `FAIL <id> <reason>` line per failure; exit 0 only when none, 1 otherwise
   clean     lists `WOULD REMOVE <path>` for each removable path and removes nothing; with --apply it removes exactly those.
             Removable are only the files the hub generated, by exact name: `.cm-tmp/docs-build-<slug>-<doc>/<doc>.html|pdf`
@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # python3 -I leaves the script folder off sys.path
 import _paths
 import docs_manifest as M
+import plan_paths
 
 if _paths.lib_path().is_dir():
     sys.path.insert(0, str(_paths.lib_path()))
@@ -47,6 +48,18 @@ def split_docs_dir(docs_dir):
     if p.parent.name != 'ba' or p.parent.parent.name != 'docs':
         raise ValueError(f'not a docs folder (expected <root>/docs/ba/<slug>): {docs_dir}')
     return p.parents[2], p.name
+
+
+def from_project_root(docs_dir):
+    """-> docs_dir, a relative one joined to the project root of the current folder and not to the folder itself;
+    ValueError in a repo nobody has given a place for documents"""
+    if os.path.isabs(docs_dir):
+        return docs_dir
+    root = plan_paths.artifact_root(os.getcwd())
+    if root == plan_paths.UNDECIDED:
+        raise ValueError(f'no place for documents yet: {docs_dir} is relative and this repo is in no project; register it with '
+                         '`agent-hub project add-repo`, keep its documents with `agent-hub project own`, or pass an absolute folder')
+    return os.path.join(root, docs_dir)
 
 
 def required_docs(stage, plan_dir):
@@ -378,7 +391,7 @@ def main(argv=None):
             return 1
         return 0
     try:
-        root, slug = split_docs_dir(args.docs_dir)
+        root, slug = split_docs_dir(from_project_root(args.docs_dir))
     except ValueError as e:
         print(f'FAIL {e}', file=sys.stderr)
         return 2

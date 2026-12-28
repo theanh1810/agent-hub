@@ -31,6 +31,11 @@ def clean_env(**extra):
     return env
 
 
+with tempfile.TemporaryDirectory() as _probe_dir:
+    Path(_probe_dir, 'probe').touch()
+    IGNORES_CASE = os.path.exists(os.path.join(_probe_dir, 'PROBE'))   # decides which behaviour a test asserts
+
+
 def load(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -147,6 +152,157 @@ class Baseline(MomentCase):
         self.assertEqual(self.hook("PreToolUse", "not json"), {})
         self.assertEqual(self.hook("PreToolUse", {"tool_name": "Edit", "tool_input": {"file_path": "a.py"}}), {})
         self.assertEqual(self.hook("Stop", edit), {})
+
+
+class BaselineProject(MomentCase):
+    """Only a write to a code file of the session's project is held to the baseline run."""
+    PROJECT = "/opt/nobody/proj"   # not on disk and not under a temporary folder
+    OTHER = "/opt/nobody/other"
+
+    def held(self, number, command=None, cwd=None, tool="Bash", env=None, **tool_input):
+        if command is not None:
+            tool_input["command"] = command
+        payload = dict(self.call(tool, agent="p%d" % number, **tool_input), cwd=cwd or self.PROJECT)
+        return self.denied(self.hook("PreToolUse", payload, **(env or {}))) != ""
+
+    def test_baseline_allows_read_only(self):
+        for n, command in enumerate((
+                "cat src/app.py", "grep -n def src/app.py | head -5", "git diff HEAD -- src/app.py", "sed -n '1,20p' src/app.py",
+                "git log --oneline -- src/app.py && git status --porcelain", "rg -n foo src/app.py > /private/tmp/s/out.txt",
+                "find . -name '*.py' -not -path './node_modules/*'", "find . -name '*.py' -exec grep -n x {} +", "git ls-files '*.py' | xargs wc -l",
+                'for f in src/a.py src/b.py; do wc -l "$f"; done', "git add src/app.py", "pytest --collect-only tests/test_a.py",
+                "bash -n scripts/run.sh", "agent-hub store match --files src/app.py", "echo see src/app.py # then > src/app.py",
+                "diff src/a.py src/b.py || true", "curl -s https://example.com/lib.js", "python3 -c 'print(open(\"src/app.py\").read())'",
+                "while read f; do wc -l \"$f\"; done < src/list.py", "mypy src/app.py", "black --check src/app.py",
+                "ruff format --check src/app.py", "node --check src/app.js", "if [ -f src/app.py ]; then echo y; fi")):
+            self.assertFalse(self.held(n, command), command)
+
+    def test_baseline_ignores_outside_files(self):
+        other = self.OTHER
+        self.assertFalse(self.held(0, tool="Edit", file_path=other + "/x.py"))
+        self.assertFalse(self.held(1, tool="Write", file_path="../other/x.py"))
+        for n, command in enumerate((
+                "echo x > %s/x.py" % other, "cd %s && sed -i '' s/a/b/ x.py" % other, "cd /tmp/probe && cat > probe.py <<'EOF'\nx\nEOF",
+                "cd %s\npython3 - <<'PY'\nopen('x.py', 'w').write('x')\nPY" % other, "git -C %s checkout -- x.py" % other,
+                "mytool %s/x.py" % other, 'D=%s; cp "$D/a.py" $D/b.py' % other, "(cd %s && echo x > x.py)" % other), start=2):
+            self.assertFalse(self.held(n, command), command)
+
+    def test_baseline_still_refuses_project_write(self):
+        self.assertTrue(self.held(0, tool="Edit", file_path=self.PROJECT + "/src/app.py"))
+        for n, command in enumerate((
+                "sed -i '' s/a/b/ src/app.py", "sed -i s/a/b/ src/app.py notes.txt", "echo x > src/app.py", "echo x >> %s/src/app.py" % self.PROJECT,
+                "cat src/b.py && echo x > src/app.py", "ls; mytool src/app.py", "cat a.txt | tee src/app.py", "mytool --out=src/app.py",
+                "black src/app.py", "ruff format src/app.py", "eslint --fix src/a.ts", "mv src/a.py src/b.py", "cp %s/a.py src/new.py" % self.OTHER,
+                "rm -f src/app.py", "git checkout -- src/app.py", "python3 scripts/gen.py", "sort -o src/app.py src/app.py",
+                "find . -name '*.py' -delete", "find . -name x -exec sed -i s/a/b/ src/app.py ;", "echo $(mytool src/app.py)",
+                'echo "$(sed -i s/a/b/ src/app.py)"', 'bash -c "sed -i s/a/b/ src/app.py"',
+                "python3 -c \"open('src/app.py', 'w').write('x')\"", "cd src && echo x > app.py", "(cd /tmp && ls); echo x > src/app.py",
+                'cd "$SOMEWHERE" && echo x > app.py', "cd %s && echo x > %s/src/app.py" % (self.OTHER, self.PROJECT),
+                "git -C %s restore src/app.py" % self.PROJECT, "if true; then mytool src/app.py; fi", "prettier --check --write src/a.ts"), start=1):
+            self.assertTrue(self.held(n, command), command)
+
+    def test_more_commands_that_only_read_are_not_held(self):
+        for n, command in enumerate((
+                "rtk grep -n def src/app.py", "rtk proxy cat src/app.py", "tac src/app.py", "sha1sum src/app.py", "sha512sum src/app.py",
+                "cksum src/app.py", "codegraph node src/app.py", "command -v src/app.py", "if command -V src/app.py; then echo y; fi",
+                "git hash-object src/app.py", "python3 -m py_compile src/app.py", "python -m compileall src/app.py", "gh pr diff 1 -- src/app.py",
+                "gh run view 1 --log src/app.py", "ast-grep -p 'foo($A)' src/app.py", "sg run -p x src/app.py", "cp src/app.py /tmp/b.py",
+                "cp -t /tmp/dir src/app.py", "cp src/app.py /tmp/ 2>&1", "tar czf /tmp/x.tgz src/app.py", "tar -cf /tmp/x.tar src/app.py",
+                "tar tzf /tmp/x.tgz src/app.py", "tar --list -f /tmp/x.tar src/app.py")):
+            self.assertFalse(self.held(n, command), command)
+
+    def test_near_misses_of_the_read_only_commands_are_still_held(self):
+        for n, command in enumerate((
+                "sort -uo src/app.py src/app.py", "rtk sed -i s/a/b/ src/app.py", "rtk proxy mytool src/app.py", "cp src/a.py src/sub/",
+                "cp src/a.py src/b.py 2>&1", "cp src/a.py src/b.py > /private/tmp/s/log", "cp -t src/sub /private/tmp/s/a.py",
+                "cp --target-directory=src /private/tmp/s/a.py", 'cp src/a.py "$DEST"', "cp /private/tmp/s/a.py /private/tmp/s/b.py src",
+                "ast-grep -p x -r y -U src/app.py", "sg -p x -r y --interactive src/app.py", "gh pr checkout 1 src/app.py",
+                "tar xzf /tmp/x.tgz src/app.py", "tar -x -f /tmp/x.tar src/app.py", "tar czf /tmp/x.tgz --remove-files src/app.py",
+                "python3 -m black src/app.py")):
+            self.assertTrue(self.held(n, command), command)
+
+    def test_a_guessed_write_and_a_certain_write_are_counted_apart(self):
+        guessed = dict(self.call("Bash", command="mytool src/app.py"), cwd=self.PROJECT)
+        for _ in range(2):
+            self.assertIn("has not run the baseline tests yet", self.denied(self.hook("PreToolUse", guessed)))
+        third = self.hook("PreToolUse", guessed)
+        self.assertEqual(self.denied(third), "")
+        self.assertIn("may have edited code", third["systemMessage"])
+        self.assertIn("## Risks", self.context(third))
+        certain = dict(self.call("Write", file_path="src/app.py"), cwd=self.PROJECT)
+        for _ in range(2):
+            self.assertIn("has not run the baseline tests yet", self.denied(self.hook("PreToolUse", certain)))
+        last = self.hook("PreToolUse", certain)
+        self.assertEqual(self.denied(last), "")
+        self.assertIn("edited code with no baseline test run", last["systemMessage"])
+
+    def test_redirects_tee_sed_and_script_writes_are_not_spent_by_guessed_ones(self):
+        for n, command in enumerate(("echo x > src/app.py", "echo x | tee a.py src/app.py", "sed -i s/a/b/ src/app.py notes.txt",
+                                     "python3 -c \"open('src/app.py', 'w').write('x')\"", "mytool src/app.py > src/b.py")):
+            for _ in range(3):
+                self.hook("PreToolUse", dict(self.call("Bash", agent="c%d" % n, command="mytool src/app.py"), cwd=self.PROJECT))
+            self.assertTrue(self.denied(self.hook("PreToolUse", dict(self.call("Bash", agent="c%d" % n, command=command), cwd=self.PROJECT))), command)
+
+    def test_an_exempt_spawn_gets_one_note_for_either_kind_of_write(self):
+        self.hook("PostToolUse", self.call("Read", file_path="/repo/.cm-tmp/1.2/progress.yaml"))
+        first = self.hook("PreToolUse", dict(self.call("Bash", command="mytool src/app.py"), cwd=self.PROJECT))
+        self.assertEqual(self.denied(first), "")
+        self.assertIn("has not run the baseline tests yet", self.context(first))
+        second = self.hook("PreToolUse", dict(self.call("Write", file_path="src/app.py"), cwd=self.PROJECT))
+        self.assertEqual(self.denied(second), "")
+        self.assertNotIn("baseline tests yet", self.context(second))
+
+    def test_the_project_is_the_git_root_and_its_registered_worktrees(self):
+        main, tree, other = self.tmp / "main", self.tmp / "tree", self.tmp / "other"
+        for folder in (main / ".git" / "worktrees" / "tree", main / "docs", tree / "docs", other / ".git"):
+            folder.mkdir(parents=True)
+        (tree / ".git").write_text("gitdir: %s\n" % (main / ".git" / "worktrees" / "tree"))
+        for n, (cwd, path) in enumerate(((main / "docs", "../src/app.py"), (main, "../tree/src/app.py"), (tree / "docs", "../../main/src/app.py"))):
+            self.assertTrue(self.held(n, "echo x > " + path, cwd=str(cwd)), path)
+        for n, cwd in enumerate((main, tree), start=3):
+            self.assertFalse(self.held(n, "echo x > ../other/app.py", cwd=str(cwd)), str(cwd))
+
+    def test_the_project_directory_of_the_session_counts_when_the_shell_is_elsewhere(self):
+        env = {"CLAUDE_PROJECT_DIR": self.PROJECT}
+        self.assertTrue(self.held(0, "echo x > %s/src/app.py" % self.PROJECT, cwd=self.OTHER, env=env))
+        self.assertFalse(self.held(1, "echo x > app.py", cwd=self.OTHER, env=env))
+
+    def test_a_hub_session_holds_its_registered_repos_and_their_worktrees_by_real_path(self):
+        # paths stay relative: an absolute one under the temp folder is a temporary file to the hook
+        hub, repo, tree, config = self.tmp / "hub", self.tmp / "api", self.tmp / "api-tree", self.tmp / "config"
+        for folder in (hub / ".agent-hub", repo / ".git" / "worktrees" / "api-tree", tree, self.tmp / "other" / ".git", config / "agent-hub"):
+            folder.mkdir(parents=True)
+        (tree / ".git").write_text("gitdir: %s\n" % (repo / ".git" / "worktrees" / "api-tree"))
+        (hub / ".agent-hub" / "project.json").write_text(json.dumps({"repos": {"api": {"path": str(repo)}}}))
+        (config / "agent-hub" / "projects.json").write_text(json.dumps({"parents": [str(hub)]}))
+        env = {"CLAUDE_PROJECT_DIR": str(hub), "CLAUDE_CONFIG_DIR": str(config)}
+        for n, path in enumerate(("../api/src/app.py", "../api-tree/src/app.py")):
+            self.assertTrue(self.held(n, "echo x > " + path, cwd=str(hub), env=env), path)
+        self.assertTrue(self.held(2, tool="Edit", file_path="../api/src/app.py", cwd=str(hub), env=env))
+        for n, path in enumerate(("../other/app.py", "../stray.py"), start=3):
+            self.assertFalse(self.held(n, "echo x > " + path, cwd=str(hub), env=env), path)
+        env["CLAUDE_PROJECT_DIR"] = str(self.tmp / "other")
+        self.assertFalse(self.held(5, "echo x > ../api/src/app.py", cwd=str(self.tmp / "other"), env=env))
+
+
+class LetterCase(MomentCase):
+    def test_a_hub_and_a_file_typed_in_another_case_follow_the_file_system(self):
+        hub, repo, config = self.tmp / "hub", self.tmp / "api", self.tmp / "config"
+        for folder in (hub / ".agent-hub", repo / ".git", config / "agent-hub"):
+            folder.mkdir(parents=True)
+        (hub / ".agent-hub" / "project.json").write_text(json.dumps({"repos": {"api": {"path": str(repo)}}}))
+        (config / "agent-hub" / "projects.json").write_text(json.dumps({"parents": [str(hub)]}))
+        typed = str(self.tmp / "HUB")
+        os.environ.update(CLAUDE_PROJECT_DIR=typed, CLAUDE_CONFIG_DIR=str(config))
+        moment = load(SCRIPT, "moment_case")
+        project = moment.session_project(typed)
+        held = moment.in_project(str(self.tmp / "API" / "src" / "app.py"), project)
+        if IGNORES_CASE:
+            self.assertIn(str(repo), project[0])
+            self.assertTrue(held)
+        else:
+            self.assertNotIn(str(repo), project[0])
+            self.assertFalse(held)
 
 
 class Commit(MomentCase):

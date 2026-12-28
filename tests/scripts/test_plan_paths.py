@@ -175,9 +175,9 @@ class ProjectWorkspaceRootTests(RootCase):
         put(self.repo, 'openspec/changes/c2/tasks.md')
         self.assertEqual(PP.workspace_root(self.repo / 'openspec' / 'changes' / 'c2'), str(self.parent))
 
-    def test_a_parent_without_openspec_falls_back_to_the_walk_up(self):
+    def test_a_registered_parent_without_openspec_still_wins(self):
         put(self.repo, 'openspec/changes/c2/tasks.md')
-        self.assertEqual(PP.workspace_root(self.repo / 'openspec' / 'changes' / 'c2'), str(self.repo))
+        self.assertEqual(PP.workspace_root(self.repo / 'openspec' / 'changes' / 'c2'), str(self.parent))
 
     def test_a_path_outside_every_project_is_unchanged(self):
         other = self.root / 'other'

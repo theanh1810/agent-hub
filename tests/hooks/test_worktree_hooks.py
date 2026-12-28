@@ -394,6 +394,121 @@ class WorktreeHooksTest(unittest.TestCase):
         self.assertIn('worktree target exists and is incomplete: %s' % t, p.stderr)
         self.assertTrue((t / 'keep.txt').exists())
 
+    def _env_repo(self):
+        """A repo with an ignored fake env file at the root and one in a sub folder."""
+        r = self.repo()
+        git(r, 'config', 'core.excludesFile', os.devnull)
+        with open(r / '.gitignore', 'a') as f:
+            f.write('.env\n')
+        git(r, 'commit', '-q', '-am', 'ignore env')
+        for rel in ('.env', 'apps/web/.env'):
+            (r / rel).parent.mkdir(parents=True, exist_ok=True)
+            (r / rel).write_text('FAKE=1\n')
+        return r
+
+    def assert_env_linked(self, tree, main):
+        for rel in ('.env', 'apps/web/.env'):
+            self.assertTrue((tree / rel).is_symlink(), rel)
+            self.assertEqual(os.readlink(tree / rel), str(main / rel))
+
+    @unittest.skipUnless(POSIX and os.geteuid() != 0, 'needs symlinks and a file mode that binds this user')
+    def test_env_linked_never_read(self):
+        r = self._env_repo()
+        for rel in ('.env', 'apps/web/.env'):
+            (r / rel).chmod(0)
+        p = self.create(r, 'a')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assert_env_linked(self.base / 'a', r)
+        self.assertEqual(git(self.base / 'a', 'status', '--porcelain').stdout, '')
+        q = run_hook(REMOVE, self.base / 'a', r, self.cfg)
+        self.assertEqual(q.returncode, 0, q.stderr)
+        self.assertTrue((r / '.env').exists())   # removing the worktree removes the link, not the file
+
+    @unittest.skipUnless(POSIX, 'symlink needs privileges on Windows')
+    def test_env_of_the_main_checkout_from_a_worktree(self):
+        r = self._env_repo()
+        self.assertEqual(self.create(r, 'a').returncode, 0)
+        p = self.create(self.base / 'a', 'b')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assert_env_linked(self.base / 'b', r)
+
+    def test_unignored_env_is_not_copied(self):
+        r = self.repo()
+        git(r, 'config', 'core.excludesFile', os.devnull)
+        (r / '.env').write_text('FAKE=1\n')
+        (r / '.env.example').write_text('NAME=\n')
+        p = self.create(r, 'a')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse((self.base / 'a' / '.env').exists())
+        self.assertTrue((self.base / 'a' / '.env.example').exists())
+        self.assertIn('.env is not git-ignored', p.stderr)
+
+    @unittest.skipUnless(POSIX, 'symlink needs privileges on Windows')
+    def test_copy_fallback_links_env(self):
+        r = self._env_repo()
+        (r / '.env.test').write_text('FAKE=1\n')
+        git(r, 'add', '-f', '.env.test')
+        git(r, 'commit', '-q', '-m', 'tracked env')
+        (r / 'api').mkdir()
+        git(r / 'api', 'init', '-q', '-b', 'main')
+        (r / 'api' / '.env').write_text('FAKE=1\n')
+        shim = self.tmp / 'bin'
+        shim.mkdir()
+        real_git = subprocess.run(['which', 'git'], capture_output=True, text=True).stdout.strip()
+        (shim / 'git').write_text('#!/bin/sh\ncase "$*" in *"worktree add"*) exit 1;; esac\nexec %s "$@"\n' % real_git)
+        (shim / 'git').chmod(0o755)
+        p = self.create(r, 'a', PATH=str(shim) + os.pathsep + os.environ['PATH'])
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn('falling back to a copy', p.stderr)
+        self.assert_env_linked(self.base / 'a', r)
+        self.assertFalse(os.path.lexists(self.base / 'a' / 'api' / '.env'))
+        self.assertIn(os.path.join('api', '.env'), p.stderr)
+        self.assertEqual((self.base / 'a' / '.env.test').read_text(), 'FAKE=1\n')
+        self.assertFalse((self.base / 'a' / '.env.test').is_symlink())
+
+    def test_plain_copy_leaves_env_files_out(self):
+        r = self.tmp / 'plain'
+        for rel in ('api/.env', 'web/.env.local', '.env.example', 'web/app.js'):
+            (r / rel).parent.mkdir(parents=True, exist_ok=True)
+            (r / rel).write_text('FAKE=1\n')
+        git(r / 'api', 'init', '-q', '-b', 'main')
+        (r / 'api' / '.gitignore').write_text('.env\n')
+        p = self.create(r, 'a')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        t = self.base / 'a'
+        for rel in ('api/.env', 'web/.env.local'):
+            self.assertFalse((t / rel).exists(), rel)
+            self.assertIn(os.path.normpath(rel), p.stderr)
+        self.assertTrue((t / '.env.example').exists())
+        self.assertTrue((t / 'web' / 'app.js').exists())
+
+    @unittest.skipUnless(POSIX, 'symlink needs privileges on Windows')
+    def test_worktree_from_hub_refused(self):
+        parent = self._parent(self.repo())
+        (parent / 'docs').mkdir()
+        for start, hub_is_git in ((parent, False), (parent / 'docs', False), (parent, True)):
+            if hub_is_git:
+                git(parent, 'init', '-q')
+            p = self.create(start, 'a')
+            self.assertEqual(p.returncode, 1, p.stderr)
+            self.assertEqual(p.stdout, '')
+            self.assertIn('name a repo', p.stderr)
+            self.assertFalse((self.base / 'a').exists())
+            self.assertFalse((parent / '.worktrees').exists())
+
+    @unittest.skipUnless(POSIX, 'symlink needs privileges on Windows')
+    def test_hub_worktree_and_physical_child_are_repos(self):
+        parent = self._parent(self.repo())
+        self.assertEqual(self.create(self.tmp / 'repo', 'a').returncode, 0)
+        p = self.create(parent / '.worktrees' / 'repo--a', 'b')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        child = parent / 'child'
+        child.mkdir()
+        git(child, 'init', '-q', '-b', 'main')
+        git(child, 'commit', '-q', '--allow-empty', '-m', 'init')
+        q = self.create(child, 'c')
+        self.assertEqual(q.returncode, 0, q.stderr)
+
     def test_hooks_hold_no_force_and_no_worktree_rmtree(self):
         scripts = HOOKS.parent / 'scripts'
         for f in (CREATE, REMOVE, scripts / 'worktree-reap.py'):

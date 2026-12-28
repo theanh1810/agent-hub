@@ -157,5 +157,24 @@ class HookPath(unittest.TestCase):
         self.assertEqual(self.count(plan_id="../x"), 10)
 
 
+class DeploySchemaCheck(unittest.TestCase):
+    def schema(self, closeout, status="completed"):
+        obj = {"status": status, "closeout": closeout}
+        text = "[devops · model: sonnet]\n" + "\n".join(RC.SECTIONS) + "\n```json\n" + json.dumps(obj) + "\n```\n"
+        return [p for p in RC.problems(text, "devops") if "schema_check" in p]
+
+    def test_deploy_requires_schema_check(self):
+        sha = {"deployed_sha": "abc1234"}
+        for check in (None, {}, {"state": "done", "evidence": "x"}, {"state": "confirmed"}, {"state": "confirmed", "evidence": " "}):
+            self.assertTrue(self.schema(dict(sha, schema_check=check)), check)
+        self.assertTrue(self.schema(sha))
+        self.assertTrue(self.schema(sha, status="failed"))
+        for check in ({"state": "confirmed", "evidence": "applied list matches"}, {"state": "not_confirmed", "evidence": ""},
+                      {"state": "no_migrations"}):
+            self.assertEqual(self.schema(dict(sha, schema_check=check)), [], check)
+        for closeout in ({}, {"deployed_sha": None}, {"deployed_sha": ""}, None):
+            self.assertEqual(self.schema(closeout), [], closeout)
+
+
 if __name__ == "__main__":
     unittest.main()

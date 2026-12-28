@@ -1269,3 +1269,8 @@ tests/hooks/test_commit_tests_guard.py	NEW	tang-toc-quy-trinh-hub	OFF
 plugins/agent-hub/scripts/test_run.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_test_run.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_freeze.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/refs/project-hub.md	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/scripts/env_link.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/templates/project/AGENTS.md	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_env_link.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_project_registry.py	NEW	tang-toc-quy-trinh-hub	OFF

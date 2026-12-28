@@ -16,6 +16,11 @@ import project as PR  # noqa: E402
 import project_registry as REG  # noqa: E402
 
 
+with tempfile.TemporaryDirectory() as _probe_dir:
+    Path(_probe_dir, 'probe').touch()
+    IGNORES_CASE = os.path.exists(os.path.join(_probe_dir, 'PROBE'))   # decides which behaviour a test asserts
+
+
 def make_repo(path, branch='main'):
     Path(path).mkdir(parents=True)
     subprocess.run(['git', 'init', '-q', '-b', branch, str(path)], check=True)
@@ -72,9 +77,10 @@ class InitTests(ProjectCase):
         self.assertEqual(code, 0, err)
         repos = read_project(self.parent())['repos']
         self.assertEqual((repos['api']['base_branch'], repos['web']['base_branch']), ('main', 'trunk'))
-        code, _, err = self.run_cli('init', 'other', '--repo', str(a), '--base-branch', 'develop', '--root', str(self.root))
+        c = make_repo(self.base / 'src' / 'cli')
+        code, _, err = self.run_cli('init', 'other', '--repo', str(c), '--base-branch', 'develop', '--root', str(self.root))
         self.assertEqual(code, 0, err)
-        self.assertEqual(read_project(self.parent('other'))['repos']['api']['base_branch'], 'develop')
+        self.assertEqual(read_project(self.parent('other'))['repos']['cli']['base_branch'], 'develop')
 
     def test_a_clash_exits_1_and_changes_nothing(self):
         a, b = make_repo(self.base / 'src' / 'api'), make_repo(self.base / 'src' / 'web')
@@ -157,6 +163,326 @@ class AddRepoTests(ProjectCase):
         before = read_project(self.parent())
         self.assertEqual(self.run_cli('add-repo', 'shop', '--repo', str(a), '--root', str(self.root))[0], 1)
         self.assertEqual(read_project(self.parent()), before)
+
+
+class HubFoldersTests(ProjectCase):
+    def test_init_creates_openspec_and_docs(self):
+        a = make_repo(self.base / 'src' / 'api')
+        code, _, err = self.run_cli('init', 'shop', '--repo', str(a), '--root', str(self.root))
+        self.assertEqual(code, 0, err)
+        self.assertTrue((self.parent() / 'openspec').is_dir() and (self.parent() / 'docs').is_dir())
+        self.assertFalse((self.parent() / 'AGENTS.md').exists())
+        self.assertFalse((a / 'CLAUDE.local.md').exists())
+
+    def test_a_file_where_a_hub_folder_goes_is_refused(self):
+        a = make_repo(self.base / 'src' / 'api')
+        self.parent().mkdir(parents=True)
+        (self.parent() / 'docs').write_text('mine', encoding='utf-8')
+        code, _, err = self.run_cli('init', 'shop', '--repo', str(a), '--root', str(self.root))
+        self.assertEqual(code, 1)
+        self.assertIn(str(self.parent() / 'docs'), err)
+        self.assertEqual([p.name for p in self.parent().iterdir()], ['docs'])
+        self.assertFalse(self.config.exists())
+
+    def test_init_accepts_physical_child(self):
+        repo = make_repo(self.parent() / 'api')
+        (self.parent() / 'docs').mkdir()
+        (self.parent() / 'docs' / 'kept.md').write_text('kept', encoding='utf-8')
+        before = repo.stat().st_ino
+        code, _, err = self.run_cli('init', 'shop', '--repo', str(repo), '--root', str(self.root))
+        self.assertEqual(code, 0, err)
+        self.assertFalse(repo.is_symlink())
+        self.assertEqual(repo.stat().st_ino, before)
+        self.assertEqual((self.parent() / 'docs' / 'kept.md').read_text(encoding='utf-8'), 'kept')
+        self.assertEqual(read_project(self.parent())['repos']['api']['path'], str(repo))
+
+
+class ScaffoldTests(ProjectCase):
+    def init(self, *repos, flags=('--scaffold',)):
+        args = [arg for repo in repos for arg in ('--repo', str(repo))]
+        return self.run_cli('init', 'shop', *args, '--root', str(self.root), *flags)
+
+    def test_scaffold_writes_the_pair_with_one_row_per_repo(self):
+        a, b = make_repo(self.base / 'src' / 'api'), make_repo(self.base / 'src' / 'web')
+        code, _, err = self.init(a, b)
+        self.assertEqual(code, 0, err)
+        claude = self.parent() / 'CLAUDE.md'
+        self.assertEqual(os.readlink(claude), 'AGENTS.md')
+        text = (self.parent() / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertEqual(claude.read_text(encoding='utf-8'), text)
+        self.assertIn('# shop\n', text)
+        self.assertIn('| `api` |', text)
+        self.assertIn('| `web` |', text)
+        self.assertIn('Read `<repo>/AGENTS.md` first', text)
+        self.assertNotIn('{', text)
+        self.assertLessEqual(len(text.splitlines()), 60)
+
+    def test_scaffold_never_overwrites(self):
+        a = make_repo(self.base / 'src' / 'api')
+        for name in ('AGENTS.md', 'CLAUDE.md'):
+            with self.subTest(name=name):
+                self.parent().mkdir(parents=True, exist_ok=True)
+                mine = self.parent() / name
+                mine.write_text('mine', encoding='utf-8')
+                code, _, err = self.init(a)
+                self.assertEqual(code, 1)
+                self.assertIn(str(mine), err)
+                self.assertEqual(mine.read_text(encoding='utf-8'), 'mine')
+                self.assertEqual([p.name for p in self.parent().iterdir()], [name])
+                self.assertFalse(self.config.exists())
+                mine.unlink()
+
+    def test_add_repo_scaffolds_an_existing_project_with_every_repo(self):
+        a, b = make_repo(self.base / 'src' / 'api'), make_repo(self.base / 'src' / 'web')
+        self.assertEqual(self.init(a, flags=())[0], 0)
+        code, _, err = self.run_cli('add-repo', 'shop', '--repo', str(b), '--root', str(self.root), '--scaffold', '--bridge')
+        self.assertEqual(code, 0, err)
+        text = (self.parent() / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertTrue('| `api` |' in text and '| `web` |' in text)
+        self.assertTrue((a / 'CLAUDE.local.md').is_symlink() and (b / 'CLAUDE.local.md').is_symlink())
+
+
+class BridgeTests(ProjectCase):
+    def init(self, repo, *flags):
+        return self.run_cli('init', 'shop', '--repo', str(repo), '--root', str(self.root), *flags)
+
+    def status(self, repo):
+        return subprocess.run(['git', '-C', str(repo), 'status', '--porcelain'], capture_output=True, text=True, check=True).stdout
+
+    def commit(self, repo, *args):
+        subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t', *args], check=True, capture_output=True)
+
+    def hub_text(self):
+        self.parent().mkdir(parents=True, exist_ok=True)
+        (self.parent() / 'AGENTS.md').write_text('hub rules', encoding='utf-8')
+
+    def test_bridge_is_untracked(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        exclude = repo / '.git' / 'info' / 'exclude'
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text('*.log', encoding='utf-8')   # no final newline
+        code, _, err = self.init(repo, '--scaffold', '--bridge')
+        self.assertEqual(code, 0, err)
+        bridge = repo / 'CLAUDE.local.md'
+        self.assertEqual(os.readlink(bridge), str(self.parent() / 'AGENTS.md'))
+        self.assertEqual(exclude.read_text(encoding='utf-8'), '*.log\n/CLAUDE.local.md\n')
+        self.assertEqual(self.status(repo), '')
+
+    def test_bridge_from_a_worktree_goes_to_the_main_checkout(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        self.commit(repo, 'commit', '--allow-empty', '-m', 'one')
+        tree = self.base / 'src' / 'api-wt'
+        self.commit(repo, 'worktree', 'add', '-q', '-b', 'side', str(tree))
+        self.hub_text()
+        code, _, err = self.init(tree, '--bridge')
+        self.assertEqual(code, 0, err)
+        self.assertTrue((repo / 'CLAUDE.local.md').is_symlink())
+        self.assertFalse(os.path.lexists(tree / 'CLAUDE.local.md'))
+        self.assertEqual(self.status(repo), '')
+
+    def test_an_existing_bridge_file_is_never_overwritten(self):
+        a, b = make_repo(self.base / 'src' / 'api'), make_repo(self.base / 'src' / 'web')
+        (b / 'CLAUDE.local.md').write_text('mine', encoding='utf-8')
+        code, _, err = self.run_cli('init', 'shop', '--repo', str(a), '--repo', str(b), '--root', str(self.root), '--scaffold', '--bridge')
+        self.assertEqual(code, 1)
+        self.assertIn(str(b / 'CLAUDE.local.md'), err)
+        self.assertEqual((b / 'CLAUDE.local.md').read_text(encoding='utf-8'), 'mine')
+        self.assertFalse(os.path.lexists(a / 'CLAUDE.local.md'))
+        self.assertFalse(self.parent().exists())
+        self.assertFalse(self.config.exists())
+
+    def test_a_tracked_bridge_name_is_refused_even_when_deleted(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        (repo / 'CLAUDE.local.md').write_text('team', encoding='utf-8')
+        self.commit(repo, 'add', 'CLAUDE.local.md')
+        self.commit(repo, 'commit', '-m', 'one')
+        (repo / 'CLAUDE.local.md').unlink()
+        code, _, err = self.init(repo, '--scaffold', '--bridge')
+        self.assertEqual(code, 1)
+        self.assertIn('tracked', err)
+        self.assertFalse(os.path.lexists(repo / 'CLAUDE.local.md'))
+
+    def test_a_bridge_already_pointing_at_the_hub_is_kept(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        self.hub_text()
+        os.symlink(self.parent() / 'AGENTS.md', repo / 'CLAUDE.local.md')
+        code, _, err = self.init(repo, '--bridge')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.status(repo), '')
+
+    def test_bridge_without_a_hub_agents_file_is_refused(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        code, _, err = self.init(repo, '--bridge')
+        self.assertEqual(code, 1)
+        self.assertIn('--scaffold', err)
+        self.assertFalse(os.path.lexists(repo / 'CLAUDE.local.md'))
+        self.assertFalse(self.parent().exists())
+
+    def test_a_physical_child_needs_no_bridge(self):
+        repo = make_repo(self.parent() / 'api')
+        code, out, err = self.init(repo, '--scaffold', '--bridge')
+        self.assertEqual(code, 0, err)
+        self.assertFalse(os.path.lexists(repo / 'CLAUDE.local.md'))
+        self.assertIn('no bridge', out)
+
+
+class OwnTests(ProjectCase):
+    def test_own_records_the_main_checkout(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        (repo / 'sub').mkdir()
+        code, out, err = self.run_cli('own', str(repo / 'sub'))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(REG.own_repos(), [str(repo)])
+        self.assertIn(str(repo), out)
+
+    def test_own_outside_a_git_repo_is_refused(self):
+        code, _, err = self.run_cli('own', str(self.base))
+        self.assertEqual(code, 1)
+        self.assertIn('not a git repo', err)
+        self.assertFalse(self.config.exists())
+
+
+def snapshot(folder):
+    """-> every entry below folder with the bytes of its files, links not followed"""
+    found = {}
+    for top, dirs, files in os.walk(folder):
+        for name in dirs + files:
+            path = Path(top) / name
+            found[str(path)] = path.read_bytes() if path.is_file() and not path.is_symlink() else None
+    return found
+
+
+class UnreadableFileTests(ProjectCase):
+    def refused(self, path, *argv):
+        hub_before, config_before = snapshot(self.root), snapshot(self.config)
+        code, _, err = self.run_cli(*argv)
+        self.assertEqual(code, 1, err)
+        self.assertIn(str(path), err)
+        self.assertEqual((snapshot(self.root), snapshot(self.config)), (hub_before, config_before))
+
+    def test_a_broken_project_json_is_never_overwritten(self):
+        a, b = make_repo(self.base / 'src' / 'api'), make_repo(self.base / 'src' / 'web')
+        self.assertEqual(self.run_cli('init', 'shop', '--repo', str(a), '--root', str(self.root))[0], 0)
+        project = self.parent() / '.agent-hub' / 'project.json'
+        for text in ('{"name": "shop",}', '[]', '{"repos": []}', '{"repos": {"api": {}}}'):
+            project.write_text(text, encoding='utf-8')
+            for cmd in ('init', 'add-repo'):
+                with self.subTest(text=text, cmd=cmd):
+                    path = project if cmd == 'add-repo' or not text.startswith('{"repos"') else self.parent()
+                    self.refused(path, cmd, 'shop', '--repo', str(b), '--root', str(self.root))
+
+    def test_a_broken_registry_is_never_overwritten(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        REG.registry_file().parent.mkdir(parents=True)
+        for text in ('{"own": [],}', '"text"', '{"parents": "x", "own": "x"}'):
+            REG.registry_file().write_text(text, encoding='utf-8')
+            for argv in (('own', str(repo)), ('init', 'shop', '--repo', str(repo), '--root', str(self.root))):
+                with self.subTest(text=text, cmd=argv[0]):
+                    self.refused(REG.registry_file(), *argv)
+        self.assertFalse(self.parent().exists())
+
+    def test_a_file_named_agent_hub_is_refused_before_the_first_write(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        self.parent().mkdir(parents=True)
+        (self.parent() / '.agent-hub').write_text('mine', encoding='utf-8')
+        self.refused(self.parent() / '.agent-hub', 'init', 'shop', '--repo', str(repo), '--root', str(self.root))
+
+
+class RepoPlacementTests(ProjectCase):
+    def test_a_worktree_is_recorded_as_its_main_checkout(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'one'],
+                       check=True)
+        tree = self.base / 'src' / 'api-wt'
+        subprocess.run(['git', '-C', str(repo), 'worktree', 'add', '-q', '-b', 'side', str(tree)], check=True)
+        code, _, err = self.run_cli('init', 'shop', '--repo', str(tree), '--root', str(self.root))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(read_project(self.parent())['repos'], {'api': {'path': str(repo), 'base_branch': 'main'}})
+
+    def test_a_project_folder_inside_the_repo_is_refused(self):
+        repo = make_repo(self.root / 'shop')
+        for name, root in (('shop', self.root), ('hub', repo)):
+            with self.subTest(name=name):
+                before = snapshot(repo)
+                code, _, err = self.run_cli('init', name, '--repo', str(repo), '--root', str(root))
+                self.assertEqual(code, 1, err)
+                self.assertIn('project own', err)
+                self.assertEqual(snapshot(repo), before)
+                self.assertFalse(self.config.exists())
+
+    def test_a_repo_of_another_project_is_refused(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        self.assertEqual(self.run_cli('init', 'shop', '--repo', str(repo), '--root', str(self.root))[0], 0)
+        code, _, err = self.run_cli('init', 'other', '--repo', str(repo), '--root', str(self.root))
+        self.assertEqual(code, 1)
+        self.assertIn(str(self.parent()), err)
+        self.assertFalse(self.parent('other').exists())
+
+    def test_own_of_a_project_repo_is_refused(self):
+        repo = make_repo(self.base / 'src' / 'api')
+        self.assertEqual(self.run_cli('init', 'shop', '--repo', str(repo), '--root', str(self.root))[0], 0)
+        code, _, err = self.run_cli('own', str(repo))
+        self.assertEqual(code, 1)
+        self.assertIn(str(self.parent()), err)
+        self.assertEqual(REG.own_repos(), [])
+
+
+class LetterCaseTests(ProjectCase):
+    def test_a_project_name_differing_only_in_case_from_the_repo_folder_follows_the_file_system(self):
+        repo = make_repo(self.root / 'acme')
+        before = snapshot(repo)
+        code, _, err = self.run_cli('init', 'Acme', '--repo', str(repo), '--scaffold', '--root', str(self.root))
+        if IGNORES_CASE:
+            self.assertEqual(code, 1, err)
+            self.assertIn('inside the repo', err)
+            self.assertFalse(self.config.exists())
+        else:
+            self.assertEqual(code, 0, err)
+            self.assertEqual(read_project(self.root / 'Acme')['repos']['acme']['path'], str(repo))
+        self.assertEqual(snapshot(repo), before)
+
+    def test_a_repo_typed_in_another_case_is_recorded_as_spelled_on_disk(self):
+        repo = make_repo(self.base / 'src' / 'x1')
+        code, _, err = self.run_cli('init', 'shop', '--repo', str(repo.with_name('X1')), '--root', str(self.root))
+        if IGNORES_CASE:
+            self.assertEqual(code, 0, err)
+            self.assertEqual(read_project(self.parent())['repos'], {'x1': {'path': str(repo), 'base_branch': 'main'}})
+            self.assertEqual(REG.project_for(repo), str(self.parent()))
+        else:
+            self.assertEqual(code, 1)
+            self.assertIn('not a git repo', err)
+            self.assertFalse(self.parent().exists())
+            self.assertFalse(self.config.exists())
+
+
+class AddRepoWithoutRepoTests(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        self.repo = make_repo(self.base / 'src' / 'api')
+        self.assertEqual(self.run_cli('init', 'shop', '--repo', str(self.repo), '--root', str(self.root))[0], 0)
+
+    def test_scaffold_and_bridge_need_no_repo(self):
+        code, _, err = self.run_cli('add-repo', 'shop', '--root', str(self.root), '--scaffold')
+        self.assertEqual(code, 0, err)
+        self.assertIn('| `api` |', (self.parent() / 'AGENTS.md').read_text(encoding='utf-8'))
+        code, _, err = self.run_cli('add-repo', 'shop', '--root', str(self.root), '--bridge')
+        self.assertEqual(code, 0, err)
+        self.assertTrue((self.repo / 'CLAUDE.local.md').is_symlink())
+
+    def test_nothing_to_do_exits_2(self):
+        code, _, err = self.run_cli('add-repo', 'shop', '--root', str(self.root))
+        self.assertEqual(code, 2)
+        self.assertIn('--scaffold', err)
+
+    def test_a_new_repo_names_the_rows_to_add_and_leaves_the_hub_text(self):
+        (self.parent() / 'AGENTS.md').write_text('mine', encoding='utf-8')
+        web = make_repo(self.base / 'src' / 'web')
+        code, out, err = self.run_cli('add-repo', 'shop', '--repo', str(web), '--root', str(self.root))
+        self.assertEqual(code, 0, err)
+        rows = [line for line in out.splitlines() if str(self.parent() / 'AGENTS.md') in line]
+        self.assertEqual(len(rows), 1, out)
+        self.assertIn('`web`', rows[0])
+        self.assertEqual((self.parent() / 'AGENTS.md').read_text(encoding='utf-8'), 'mine')
 
 
 class RegistryTests(ProjectCase):

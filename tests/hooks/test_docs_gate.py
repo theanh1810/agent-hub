@@ -263,6 +263,109 @@ class ArchiveTests(GateCase):
         self.assertEqual(self.bash("ls; openspec validate chg")[:2], (0, None))
 
 
+def git_repo(path):
+    """-> path as a fresh git repo"""
+    path.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(path)], check=True, capture_output=True)
+    return path
+
+
+class RepoCase(GateCase):
+    """Git repos under a temporary CODE_ROOT, spawns made from inside one."""
+
+    def setUp(self):
+        super().setUp()
+        self.code = self.root / "code"
+        self.code.mkdir()
+        env = mock.patch.dict(os.environ, {"CODE_ROOT": str(self.code)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.repo = git_repo(self.code / "api")
+
+    def build_at(self, folder, slug=None):
+        self.ws = folder
+        self.build_docs(slug=slug)
+
+    def spawn_at(self, cwd, docs_dir="docs/ba/demo"):
+        brief = "lane: L2\ndocs_dir: %s\nDo it." % docs_dir
+        return self.run_hook({"tool_name": "Agent", "cwd": str(cwd),
+                              "tool_input": {"subagent_type": BRAINSTORM, "description": "d", "prompt": brief}})
+
+
+class RegisteredProjectTests(RepoCase):
+    def setUp(self):
+        super().setUp()
+        self.hub = self.code / "shop"
+        (self.hub / ".agent-hub").mkdir(parents=True)
+        (self.hub / ".agent-hub" / "project.json").write_text(json.dumps({"repos": {"api": {"path": str(self.repo)}}}))
+        (self.cfg / "agent-hub").mkdir(parents=True)
+        (self.cfg / "agent-hub" / "projects.json").write_text(json.dumps({"parents": [str(self.hub)]}))
+        self.ws = self.code
+
+    def test_gate_names_stray_set(self):
+        self.build_at(self.hub)
+        self.build_at(self.repo)
+        rc, dec, note = self.spawn_at(self.repo)
+        self.assertEqual((rc, dec), (0, None))
+        self.assertIn(str(self.repo / "docs" / "ba" / "demo"), note)
+
+    def test_a_set_only_in_a_repo_does_not_count_and_is_named(self):
+        self.build_at(self.repo)
+        rc, dec, why = self.spawn_at(self.repo)
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("searched %s" % (self.hub / "docs" / "ba" / "demo"), why)
+        self.assertIn(str(self.repo / "docs" / "ba" / "demo"), why)
+
+    def test_a_stray_set_in_a_sibling_repo_is_named_from_the_hub_folder(self):
+        self.build_at(self.hub)
+        self.build_at(self.repo)
+        self.assertIn(str(self.repo / "docs" / "ba" / "demo"), self.spawn_at(self.hub)[2])
+
+    def test_a_hub_set_alone_passes_without_a_note(self):
+        self.build_at(self.hub)
+        self.assertEqual(self.spawn_at(self.repo), (0, None, ""))
+
+    def test_archive_checks_the_hub_and_names_the_stray_set(self):
+        self.build_at(self.repo, slug="chg")
+        rc, dec, warning = self.run_hook({"tool_name": "Bash", "cwd": str(self.repo), "tool_input": {"command": "openspec archive chg"}})
+        self.assertEqual((rc, dec), (0, None))
+        self.assertIn(str(self.hub / ".agent-hub" / "docs" / "chg" / "docs.yaml"), warning)
+        self.assertIn(str(self.repo / "docs" / "ba" / "chg"), warning)
+
+
+class UndecidedRepoTests(RepoCase):
+    def assert_asks(self, why):
+        self.assertIn("agent-hub project add-repo", why)
+        self.assertIn("agent-hub project init", why)
+        self.assertIn("agent-hub project own %s" % self.repo, why)
+
+    def test_gate_asks_once_for_undecided_repo(self):
+        rc, dec, why = self.spawn_at(self.repo)
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assert_asks(why)
+        (self.cfg / "agent-hub").mkdir(parents=True)
+        (self.cfg / "agent-hub" / "projects.json").write_text(json.dumps({"own": [str(self.repo)]}))
+        self.assertNotIn("project own", self.spawn_at(self.repo)[2])
+        self.build_at(self.repo)
+        self.assertEqual(self.spawn_at(self.repo), (0, None, ""))
+
+    def test_an_absolute_docs_dir_without_documents_also_asks(self):
+        rc, dec, why = self.spawn_at(self.repo, self.repo / "docs" / "ba" / "demo")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assert_asks(why)
+        self.assertIn("FAIL D1", why)
+
+    def test_an_absolute_docs_dir_with_its_manifest_keeps_working(self):
+        elsewhere = self.root / "elsewhere"
+        self.build_at(elsewhere)
+        self.assertEqual(self.spawn_at(self.repo, elsewhere / "docs" / "ba" / "demo"), (0, None, ""))
+
+    def test_archive_from_an_undecided_repo_warns_with_both_commands(self):
+        rc, dec, warning = self.run_hook({"tool_name": "Bash", "cwd": str(self.repo), "tool_input": {"command": "openspec archive chg"}})
+        self.assertEqual((rc, dec), (0, None))
+        self.assert_asks(warning)
+
+
 class FailOpenTests(GateCase):
     def test_garbage_stdin_exits_zero_with_no_output(self):
         self.assertEqual(self.run_hook(None, raw="{not json"), (0, None, ""))
