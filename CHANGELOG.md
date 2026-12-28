@@ -2,7 +2,7 @@
 
 One entry per release. All plugins carry the same version number.
 
-## Unreleased
+## 0.2.24 - 2026-12-28
 
 - Risk flags R1 to R8 choose the steps of a change; the lanes gain `tweak` (no flag, at most 5 files), `spike` (45 minutes, never merged) and a written `hotfix` order.
 - Batch review: `agent-hub batch status` counts the commits marked `Review: batch` and says `due` at 5 commits or 24 hours; `batch close` records them as reviewed once the user has typed `approve batch <sha>` in an interactive Claude Code session (not `claude -p` or the SDK) and `agent-hub test full` is green on that tree.
