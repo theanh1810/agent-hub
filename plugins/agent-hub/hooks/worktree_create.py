@@ -19,7 +19,7 @@ import env_link  # noqa: E402
 import project_registry  # noqa: E402
 from _paths import config_dir  # noqa: E402
 
-LOCKFILES = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb")
+LOCKFILES = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb")
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".nuxt", "coverage", ".turbo", ".cache"}
 NOT_CLONED = "worktree-create: node_modules not cloned (%s); run the lockfile install"
 

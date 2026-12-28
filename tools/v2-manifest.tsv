@@ -43,7 +43,7 @@ plugins/agent-hub-local-services/lib/yaml/resolver.py	PORT	plugins/agent-hub-loc
 plugins/agent-hub-local-services/lib/yaml/scanner.py	PORT	plugins/agent-hub-local-services/lib/yaml/scanner.py	A
 plugins/agent-hub-local-services/lib/yaml/serializer.py	PORT	plugins/agent-hub-local-services/lib/yaml/serializer.py	A
 plugins/agent-hub-local-services/lib/yaml/tokens.py	PORT	plugins/agent-hub-local-services/lib/yaml/tokens.py	A
-plugins/agent-hub-local-services/refs/local-postgres.md	PORT	plugins/agent-hub-local-services/refs/local-postgres.md	A
+plugins/agent-hub-local-services/refs/local-postgres.md	PORT+EDIT	plugins/agent-hub-local-services/refs/local-postgres.md	A
 plugins/agent-hub-local-services/refs/local-services.md	PORT	plugins/agent-hub-local-services/refs/local-services.md	A
 plugins/agent-hub/.claude-plugin/plugin.json	PORT+EDIT	plugins/agent-hub/.claude-plugin/plugin.json	L
 plugins/agent-hub/agents/brainstorm.md	REWRITE	plugins/agent-hub/agents/brainstorm.md	H
@@ -61,7 +61,7 @@ plugins/agent-hub/commands/spec.md	PORT+EDIT	plugins/agent-hub/commands/spec.md	
 plugins/agent-hub/hooks/_common.py	PORT	plugins/agent-hub/hooks/_common.py	A
 plugins/agent-hub/hooks/clear_handoff.py	PORT	plugins/agent-hub/hooks/clear_handoff.py	A
 plugins/agent-hub/hooks/format_on_edit.py	PORT	plugins/agent-hub/hooks/format_on_edit.py	A
-plugins/agent-hub/hooks/git_guard.py	PORT	plugins/agent-hub/hooks/git_guard.py	A
+plugins/agent-hub/hooks/git_guard.py	PORT+EDIT	plugins/agent-hub/hooks/git_guard.py	A
 plugins/agent-hub/hooks/hooks.json	PORT+EDIT	plugins/agent-hub/hooks/hooks.json	E
 plugins/agent-hub/hooks/post_compact_pointer.py	PORT	plugins/agent-hub/hooks/post_compact_pointer.py	A
 plugins/agent-hub/hooks/read_guard.py	PORT+EDIT	plugins/agent-hub/hooks/read_guard.py	A
@@ -298,7 +298,7 @@ plugins/agent-hub/templates/thresholds/thresholds.yaml	PORT	plugins/agent-hub/te
 tests/auditor/test_error_stats.py	PORT	tests/auditor/test_error_stats.py	A
 tests/conftest.py	PORT	tests/conftest.py	A
 tests/hooks/test_format_on_edit.py	PORT	tests/hooks/test_format_on_edit.py	A
-tests/hooks/test_git_guard.py	PORT	tests/hooks/test_git_guard.py	A
+tests/hooks/test_git_guard.py	PORT+EDIT	tests/hooks/test_git_guard.py	A
 tests/hooks/test_read_guard.py	PORT+EDIT	tests/hooks/test_read_guard.py	A
 tests/hooks/test_rules_inject.py	PORT+EDIT	tests/hooks/test_rules_inject.py	E
 tests/hooks/test_session_hooks.py	PORT	tests/hooks/test_session_hooks.py	A
@@ -1274,3 +1274,9 @@ plugins/agent-hub/scripts/env_link.py	NEW	tang-toc-quy-trinh-hub	OFF
 plugins/agent-hub/templates/project/AGENTS.md	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_env_link.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_project_registry.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/hooks/keep_awake.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/hooks/test_keep_awake.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/scripts/env_names.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_env_names.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/scripts/worktree_slots.py	NEW	tang-toc-quy-trinh-hub	OFF
+tests/scripts/test_worktree_slots.py	NEW	tang-toc-quy-trinh-hub	OFF

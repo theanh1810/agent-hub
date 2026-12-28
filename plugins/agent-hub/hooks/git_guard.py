@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash) hook: ask before a destructive git command (port of git-guard.sh).
+"""PreToolUse(Bash) hook: ask before a destructive git command (port of git-guard.sh), refuse an agent's plain `git worktree add`.
 
 The command is tokenised with shlex, so quoted text, heredoc bodies and commit
-messages never trigger it. A match returns permissionDecision "ask" with a reason;
-no match or unparsable input exits 0 with no output.
+messages never trigger it. A destructive match returns permissionDecision "ask" with a reason; `git worktree add`
+from an agent returns "deny" and names `agent-hub worktree`, in the user's own session it passes; no match or
+unparsable input exits 0 with no output.
 """
+import importlib.util
 import json
 import os
 import re
@@ -13,16 +15,28 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _common  # noqa: E402
+import _state  # noqa: E402
 from _common import read_stdin_json  # noqa: E402
 
 SEP = {";", "&&", "||", "|", "&", "|&", "(", ")", "{", "}", "\n"}
 WRAP = {"sudo", "env", "command", "exec", "time", "nohup", "xargs"}
 SHELLS = {"bash", "sh", "zsh", "dash"}
 GOPT_ARG = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!"}   # a command may follow one directly
+# "$(cat <<'TAG' ... TAG )": a quoted tag makes the body plain data; as a message it becomes one inert word
+CAT_HEREDOC = re.compile(r"""\$\(\s*cat\s+<<-?\s*(['"])(\w+)\1[ \t]*\n(?:(?![ \t]*\2[ \t]*\n).*\n)*?[ \t]*\2[ \t]*\n\s*\)""")
+# the command so far ends in the opening quote of a message option; any other quoted word may be run as code
+MESSAGE_VALUE = re.compile(r"""(?<!\S)(?:-[A-Za-z]*m|-[bdnt]|--(?:message|body|title|notes|description))(?:\s+|=)?"$""")
+SLOTS_RUN = importlib.util.find_spec("fcntl") is not None   # `agent-hub worktree` needs it, so not on Windows
+WORKTREE_ADD = ("plain git worktree add is refused: it skips the limit of 3 worktrees per repo and their cleanup. "
+                "Use `agent-hub worktree new <branch> [--repo PATH]` (it prints the worktree path), "
+                "`agent-hub worktree release [slot]` when the branch is merged, `agent-hub worktree list` to see them")
 
-def split_lines(text):
+def split_lines(text, inert=None):
     """Split on unquoted newlines; drop heredoc bodies and unquoted # comments; collect $( ) and backtick bodies.
-    Returns (lines, subs). Quote state carries across newlines, so a quoted "<<X" never swallows later lines."""
+    Returns (lines, subs). Quote state carries across newlines, so a quoted "<<X" never swallows later lines.
+    A match of the `inert` pattern becomes one word when it is the quoted message of git commit/tag, gh or glab;
+    left out, a reader of commit messages still gets the text."""
     lines, subs = [], []
     cur, q, i, n = [], None, 0, len(text)
     tag, pending = None, []
@@ -40,6 +54,10 @@ def split_lines(text):
             if text[i:j].strip() == tag:
                 tag = None
             i = j + 1
+            continue
+        m = inert.match(text, i) if inert and q == '"' else None
+        if m and takes_message("".join(cur)):
+            cur.append("$_"); i = m.end()
             continue
         if q == "'":
             cur.append(c)
@@ -93,16 +111,23 @@ def segments(line):
     segs.append(seg)
     return [s for s in segs if s]
 
-def check(args):
-    """args: tokens after `git`. Returns a reason or None."""
+def subcommand_index(args):
+    """Index of the subcommand in the tokens after `git`, past the global options."""
     i = 0
     while i < len(args) and args[i].startswith("-"):
         i += 2 if args[i] in GOPT_ARG else 1
+    return i
+
+def check(args):
+    """args: tokens after `git`. Returns a reason or None."""
+    i = subcommand_index(args)
     if i >= len(args):
         return None
     sub, rest = args[i], args[i + 1:]
     flags = [a for a in rest if a.startswith("-")]
     short = "".join(a[1:] for a in flags if not a.startswith("--"))
+    if SLOTS_RUN and sub == "worktree" and rest[:1] == ["add"]:
+        return WORKTREE_ADD
     if sub == "push" and (any(a == "--force" or a.startswith("--force-with-lease") for a in flags)
                           or "f" in short or any(a.startswith("+") for a in rest)):
         return "force push rewrites shared history"
@@ -124,48 +149,67 @@ def check(args):
 
 SUDO_ARG = {"-u", "-g", "-h", "-p", "-r", "-t", "-U", "-C", "-D", "-R"}
 
+def program_index(seg):
+    """Index of the program word of a segment, past assignments, wrappers, shell keywords and their options."""
+    j = 0
+    while j < len(seg):
+        t = seg[j]
+        if re.fullmatch(r"\w+=.*", t) or t in WRAP or t in KEYWORDS:
+            j += 1
+        elif t.startswith("-") and j > 0:
+            j += 2 if (seg[0] == "sudo" or seg[j - 1] == "sudo" or seg[j - 1].startswith("-")) and t in SUDO_ARG else 1
+        else:
+            break
+    return j
+
+def takes_message(before):
+    """True when the quote that ends `before` opens the message of git commit/tag or of a gh or glab command."""
+    if not MESSAGE_VALUE.search(before):
+        return False
+    segs = segments(before[:-1].replace("\\\n", " "))
+    if not segs:
+        return False
+    seg = segs[-1]
+    j = program_index(seg)
+    if j >= len(seg):
+        return False
+    prog, rest = os.path.basename(seg[j]), seg[j + 1:]
+    if prog in ("gh", "glab"):
+        return True
+    i = subcommand_index(rest)
+    return prog == "git" and rest[i:i + 1] in (["commit"], ["tag"])
+
 def scan(text, depth=0):
+    """Yields the reason of every guarded command in text."""
     if depth > 3:
-        return None
-    lines, subs = split_lines(text)
+        return
+    lines, subs = split_lines(text, inert=CAT_HEREDOC)
     for sub in subs:
-        why = scan(sub, depth + 1)
-        if why:
-            return why
+        yield from scan(sub, depth + 1)
     for line in lines:
         for seg in segments(line):
-            j = 0
-            while j < len(seg):
-                t = seg[j]
-                if re.fullmatch(r"\w+=.*", t) or t in WRAP:
-                    j += 1
-                elif t.startswith("-") and j > 0:
-                    j += 2 if (seg[0] == "sudo" or seg[j - 1] == "sudo" or seg[j - 1].startswith("-")) and t in SUDO_ARG else 1
-                else:
-                    break
+            j = program_index(seg)
             if j >= len(seg):
                 continue
             prog = os.path.basename(seg[j])
             rest = seg[j + 1:]
             if prog == "git":
                 why = check(rest)
+                if why:
+                    yield why
             elif prog in SHELLS:
                 k = next((x for x, a in enumerate(rest) if re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", a)), None)
-                why = scan(rest[k + 1], depth + 1) if k is not None and k + 1 < len(rest) else None
+                if k is not None and k + 1 < len(rest):
+                    yield from scan(rest[k + 1], depth + 1)
             elif prog == "eval":
-                why = scan(" ".join(rest), depth + 1)
-            else:
-                why = None
-            if why:
-                return why
-    return None
+                yield from scan(" ".join(rest), depth + 1)
 
 
-def ask_envelope(why):
+def envelope(decision, reason):
     return json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
-        "permissionDecision": "ask",
-        "permissionDecisionReason": "agent-hub git guard: %s. Approve only if you meant to do this." % why,
+        "permissionDecision": decision,
+        "permissionDecisionReason": "agent-hub git guard: %s." % reason,
     }}, ensure_ascii=False)
 
 
@@ -176,11 +220,15 @@ def main():
     if not isinstance(cmd, str) or not cmd:
         return 0
     try:
-        why = scan(cmd)
+        whys = list(scan(cmd))
     except Exception:
         return 0
-    if why:
-        sys.stdout.write(ask_envelope(why) + "\n")
+    if _state.agent_role(data) == _state.MAIN_AGENT:   # only agents are refused
+        whys = [why for why in whys if why != WORKTREE_ADD]
+    if WORKTREE_ADD in whys:   # a refusal outranks a question about another part of the command
+        sys.stdout.write(envelope("deny", WORKTREE_ADD) + "\n")
+    elif whys:
+        sys.stdout.write(envelope("ask", whys[0] + ". Approve only if you meant to do this") + "\n")
     return 0
 
 

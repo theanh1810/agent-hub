@@ -52,6 +52,12 @@ The priority ladder, naming and shape rules: `refs/roles/implement/craft.md` § 
 
 **The handoff answers the five questions in `_discipline.md` § The check before the commit**: files created and why, cases covered and where, cases that cannot occur and why, estimated vs actual diff size, what was left out; §5 of that file adds a sixth, every comment in the diff with its `file:line` and category.
 
+## Env variables
+
+An env variable holds a secret, an address that differs per environment, or an emergency off switch; any other value is a named constant in the code. The plan lists each new name with its reason: `plan.vi.md`, or the design record of a lane that writes no plan.
+
+When the diff adds a name, `implement` runs `agent-hub env-names --base <base branch> --plan <that file>` with its checks after the last edit (exit 1: a name is not listed).
+
 ## Additions from other packs
 
 The ladder orders choices inside an approved task; it never removes a requirement, a test or a never-cut line. Lines 41-42 of the block: mark a deferral as `refs/roles/implement/close-task.md` § Shortcuts says.

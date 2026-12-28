@@ -9,7 +9,11 @@ usage: agent-hub test related <file>...   the tests of the changed files (Dart b
                                           ignored as a whole does not count); --fresh runs without the lookup, needed
                                           after regenerating such a folder
 
-Exit 0 green, the runner's own code when red, 2 usage or no supported runner, 3 no related test found.
+In a worktree slot with linked env files the run gets the database variables of the repo (DATABASE_URL and DIRECT_URL unless
+`agent-hub worktree database-env` declared others) set to the slot's own database, and is refused without one; a repo declared
+with --none runs as it is.
+
+Exit 0 green, the runner's own code when red, 2 usage, no supported runner or no slot database, 3 no related test found.
 """
 import argparse
 import fcntl
@@ -25,6 +29,8 @@ import time
 from pathlib import Path
 
 import _paths
+import env_link
+import worktree_slots
 
 MANIFESTS = ("pubspec.yaml", "package.json")
 JS_LOCKFILES = (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun"),
@@ -109,15 +115,16 @@ def reuse_key(root, top, command):
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
-def run(command, root, top):
-    """Run command in root with all output in a new log; print the summary and return (exit code, log path)."""
+def run(command, root, top, variables=None):
+    """Run command in root, `variables` added to the environment, with all output in a new log; print the summary and return (exit code, log path)."""
     folder = (top or root) / SCRATCH
     folder.mkdir(exist_ok=True)
     handle, log = tempfile.mkstemp(prefix=time.strftime("test-%Y%m%d-%H%M%S-"), suffix=".log", dir=folder)
     started = time.monotonic()
     with os.fdopen(handle, "wb") as out:
         try:
-            code = subprocess.run(command, cwd=str(root), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT).returncode
+            code = subprocess.run(command, cwd=str(root), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                                  env={**os.environ, **(variables or {})}).returncode
         except OSError as err:
             out.write(("cannot run %s: %s\n" % (command[0], err)).encode())
             code = 127
@@ -212,6 +219,10 @@ def related(names, cwd, top):
             uncovered.append(path)
         else:
             groups.setdefault(root, []).append(path)
+    variables = {}
+    for root in groups:   # all before any run, so one refusal runs nothing
+        toplevel = git(root, "rev-parse", "--show-toplevel")
+        variables[root] = slot_database(Path(toplevel.strip()).resolve()) if toplevel else {}
     code = 0
     ran = False
     for root, files in groups.items():
@@ -222,7 +233,7 @@ def related(names, cwd, top):
             command = vitest_related(root, top, files)
         if command is None:
             continue
-        result, log = run(command, root, top)
+        result, log = run(command, root, top, variables[root])
         if result and "No test files found" in Path(log).read_text(encoding="utf-8", errors="replace"):
             uncovered += files
             continue
@@ -261,6 +272,20 @@ def full(cwd, top, fresh):
     return code
 
 
+def slot_database(top):
+    """-> the variables the tests of a slot with linked env files must get, naming its own database; {} anywhere else.
+
+    The env files are looked up in both checkouts: the links come from the main one, whose ignore rules the branch of the slot may lack."""
+    slot = worktree_slots.slot_at(top)
+    if slot is None:
+        return {}
+    listed = set(env_link.env_files(slot.repo.main)) | set(env_link.env_files(top))
+    if not any((top / name).is_symlink() for name in listed):
+        return {}
+    names = worktree_slots.database_vars(slot.repo)
+    return dict.fromkeys(names, worktree_slots.database_url(slot)) if names else {}
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="agent-hub test", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     modes = parser.add_subparsers(dest="mode", required=True)
@@ -270,6 +295,12 @@ def main(argv):
     cwd = Path.cwd().resolve()
     toplevel = git(cwd, "rev-parse", "--show-toplevel")
     top = Path(toplevel.strip()).resolve() if toplevel else None
+    try:
+        variables = slot_database(top) if args.mode == "full" and top else {}
+    except (worktree_slots.Refused, worktree_slots.sweep.Timeout, OSError) as err:
+        print("agent-hub test: %s" % err, file=sys.stderr)
+        return 2
+    os.environ.update(variables)
     lock_path = _paths.config_dir() / "agent-hub-test.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path, "a", encoding="utf-8") as lock:
@@ -282,6 +313,9 @@ def main(argv):
             return related(args.files, cwd, top) if args.mode == "related" else full(cwd, top, args.fresh)
         except Unsupported as err:
             print("agent-hub test: no supported test runner: %s; run the project's own test command" % err, file=sys.stderr)
+            return 2
+        except (worktree_slots.Refused, worktree_slots.sweep.Timeout, OSError) as err:
+            print("agent-hub test: %s" % err, file=sys.stderr)
             return 2
 
 

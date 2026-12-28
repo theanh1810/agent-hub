@@ -1,6 +1,7 @@
 """Tests for `agent-hub test`: related-test selection, green-run reuse and the one-run-at-a-time lock."""
 import ast
 import fcntl
+import json
 import os
 import stat
 import subprocess
@@ -243,6 +244,171 @@ class JsTests(Fixture):
         result = self.hub('full')
         self.assertEqual(result.returncode, 2)
         self.assertIn('no supported test runner', result.stderr)
+
+# The address a stub task-db.sh answers `url` with; no database exists behind it.
+STUB_URL = 'postgresql://stub:stubsecret@127.0.0.1:5432/stub_db'
+FAKE_TASK_DB = """#!/bin/sh
+echo "task-db.sh $*" >> "$FAKE_CALLS"
+[ "$1" = url ] && echo "%s"
+exit "${FAKE_DB_EXIT:-0}"
+""" % STUB_URL
+
+
+class SlotDatabaseTests(Fixture):
+    """A slot with linked env files runs its tests only against the database its record names."""
+
+    def setUp(self):
+        super().setUp()
+        self.executable(self.fakebin / 'task-db.sh', FAKE_TASK_DB)
+        self.executable(self.fakebin / 'npm', '#!/bin/sh\necho "npm $*" >> "$FAKE_CALLS"\n'
+                        'printf "%s" "$DATABASE_URL" > "$FAKE_SEEN"\n'
+                        'printf "%s" "$DIRECT_URL" > "$FAKE_SEEN.direct"\n'
+                        'printf "%s" "$PRISMA_URL" > "$FAKE_SEEN.prisma"\n')
+        self.seen = self.tmp / 'seen.txt'
+        self.env = {**self.env, 'HOME': str(self.tmp), 'GIT_CONFIG_GLOBAL': os.devnull, 'FAKE_SEEN': str(self.seen),
+                    'DATABASE_URL': 'inherited',
+                    'DIRECT_URL': 'inherited', 'PRISMA_URL': 'inherited'}
+        self.env.pop('WORKTREE_SWEEP_TASK_DB', None)
+        self.write('package.json', '{"scripts": {"test": "x"}}\n')
+        self.write('.gitignore', '.env\n.cm-tmp/\n')
+        for args in (['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false',
+                                     'commit', '-qm', 'init'], ['branch', '-M', 'main']):
+            subprocess.run(['git', *args], cwd=self.repo, check=True, env=self.env)
+
+    def worktree(self, *args, cwd=None):
+        done = subprocess.run([sys.executable, str(AGENT_HUB), 'worktree', *args], cwd=cwd or self.repo, env=self.env,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def slot(self, linked_env=True):
+        if linked_env:
+            self.write('.env', 'FAKE=1\n')
+        return Path(self.worktree('new', 'one'))
+
+    def seen_as(self, name):
+        return (self.tmp / ('seen.txt.' + name)).read_text()
+
+    def assert_no_address_shown(self, done):
+        self.assertNotIn('stubsecret', done.stdout + done.stderr)
+
+    def test_slot_database_required(self):
+        slot = self.slot()
+        refused = self.hub('full', cwd=slot)
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertIn('agent-hub worktree database', refused.stderr)
+        self.assertEqual(self.calls(), [])
+        self.worktree('database', 'proj', cwd=slot)
+        done = self.hub('full', cwd=slot)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.seen.read_text(), STUB_URL)
+        self.assertEqual(self.seen_as('direct'), STUB_URL)
+        self.assertIn('task-db.sh url proj ' + slot.name, self.calls())
+        self.assert_no_address_shown(done)
+
+    def test_slot_on_a_branch_that_does_not_ignore_the_env_file_is_refused(self):
+        commit = ['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qam', 'bare']
+        subprocess.run(['git', 'switch', '-q', '-c', 'bare'], cwd=self.repo, check=True, env=self.env)
+        self.write('.gitignore', '.cm-tmp/\n')
+        subprocess.run(commit, cwd=self.repo, check=True, env=self.env)
+        subprocess.run(['git', 'switch', '-q', 'main'], cwd=self.repo, check=True, env=self.env)
+        self.write('.env', 'FAKE=1\n')
+        slot = Path(self.worktree('new', 'bare'))
+        refused = self.hub('full', cwd=slot)
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertIn('agent-hub worktree database-env --none', refused.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_declared_variables_replace_the_default_pair(self):
+        slot = self.slot()
+        self.worktree('database-env', 'PRISMA_URL')
+        self.assertEqual(self.worktree('database-env'), 'PRISMA_URL')
+        self.assertEqual(self.hub('full', cwd=slot).returncode, 2)
+        self.worktree('database', 'proj', cwd=slot)
+        done = self.hub('full', cwd=slot)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.seen_as('prisma'), STUB_URL)
+        self.assertEqual((self.seen.read_text(), self.seen_as('direct')), ('inherited', 'inherited'))
+        self.assert_no_address_shown(done)
+
+    def test_repo_declared_without_a_database_runs_with_the_inherited_environment(self):
+        slot = self.slot()
+        self.worktree('database-env', '--none')
+        done = self.hub('full', cwd=slot)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((self.seen.read_text(), self.seen_as('direct')), ('inherited', 'inherited'))
+        self.assertNotIn('task-db.sh', ' '.join(self.calls()))
+
+    def test_declaration_of_a_hub_repo_is_kept_in_the_registry_beside_other_keys(self):
+        hub = self.tmp / 'hub'
+        (hub / '.agent-hub').mkdir(parents=True)
+        (hub / '.agent-hub' / 'project.json').write_text(
+            json.dumps({'repos': {'api': {'path': str(self.repo), 'base_branch': 'main'}}}))
+        registry = self.tmp / 'config' / 'agent-hub' / 'projects.json'
+        registry.parent.mkdir(parents=True)
+        registry.write_text(json.dumps({'parents': [str(hub)]}))
+        slot = self.slot()
+        self.assertEqual(slot, hub / '.worktrees' / 'api--1')
+        self.worktree('database-env', '--none', '--repo', str(slot), cwd=hub)
+        self.assertEqual(json.loads(registry.read_text()),
+                         {'parents': [str(hub)], 'database_env': {str(self.repo): []}})
+        self.assertEqual(self.hub('full', cwd=slot).returncode, 0)
+
+    def test_bad_declaration_is_refused_and_nothing_is_written(self):
+        for args in (['not-a-name'], ['A=B'], ['DATABASE_URL', '--none']):
+            done = subprocess.run([sys.executable, str(AGENT_HUB), 'worktree', 'database-env', *args], cwd=self.repo,
+                                  env=self.env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.worktree('database-env'), 'DATABASE_URL DIRECT_URL')
+        self.assertFalse((self.tmp / 'config' / 'agent-hub' / 'projects.json').exists())
+
+    def test_related_run_without_a_database_is_refused(self):
+        slot = self.slot()
+        self.executable(slot / 'node_modules/.bin/vitest', FAKE_RUNNER)
+        result = self.hub('related', 'src/a.ts', cwd=slot)
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn('agent-hub worktree database', result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_related_run_from_outside_the_slot_still_needs_its_database(self):
+        slot = self.slot()
+        self.executable(slot / 'node_modules/.bin/vitest',
+                        '#!/bin/sh\nprintf "%s\\n" "$DATABASE_URL" >> "$FAKE_SEEN"\n')
+        outside = self.tmp / 'outside'
+        outside.mkdir()
+        for cwd in (self.repo, outside):
+            with self.subTest(cwd=cwd.name, database='none'):
+                refused = self.hub('related', str(slot / 'src/a.ts'), cwd=cwd)
+                self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+                self.assertIn('agent-hub worktree database', refused.stderr)
+                self.assertFalse(self.seen.exists())
+        self.worktree('database', 'proj', cwd=slot)
+        for cwd in (self.repo, outside):
+            with self.subTest(cwd=cwd.name, database='recorded'):
+                self.seen.unlink(missing_ok=True)
+                done = self.hub('related', str(slot / 'src/a.ts'), cwd=cwd)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(self.seen.read_text(), STUB_URL + '\n')
+                self.assert_no_address_shown(done)
+
+    def test_failed_address_lookup_starts_no_runner(self):
+        slot = self.slot()
+        self.worktree('database', 'proj', cwd=slot)
+        done = self.hub('full', cwd=slot, FAKE_DB_EXIT='2')
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertNotIn('npm test', self.calls())
+        self.assert_no_address_shown(done)
+
+    def test_slot_without_linked_env_runs_as_before(self):
+        slot = self.slot(linked_env=False)
+        self.assertEqual(self.hub('full', cwd=slot).returncode, 0)
+        self.assertEqual(self.seen.read_text(), 'inherited')
+
+    def test_main_checkout_runs_as_before(self):
+        self.write('.env', 'FAKE=1\n')
+        self.assertEqual(self.hub('full').returncode, 0)
+        self.assertEqual(self.seen.read_text(), 'inherited')
+
 
 class Usage(unittest.TestCase):
     def test_docstring_says_a_folder_ignored_as_a_whole_is_not_counted(self):
