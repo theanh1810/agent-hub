@@ -61,7 +61,7 @@ Statuses: `completed` | `needs_user_input` | `failed`. Return a header line `[ba
   "open_items_count": 0, "questions": [] }
 ```
 
-`## Next Step` names the build for main thread: `agent-hub docs build --docs-dir {root}/docs/ba/{slug} --doc <doc> --note "<one line>"`; in mode `start` the built `yeu-cau.pdf` and its source are brainstorm's input. A re-run rewrites the same file in place, ids kept; the version is added by the build, never by you.
+`## Next Step`: in mode `start` it names no build, the YAML source being brainstorm's input; in mode `end` it names the build for main thread, `agent-hub docs build --docs-dir {root}/docs/ba/{slug} --doc <doc> --note "<one line>"`. A re-run rewrites the same file in place, ids kept; the version is added by the build, never by you.
 
 # Forbidden
 

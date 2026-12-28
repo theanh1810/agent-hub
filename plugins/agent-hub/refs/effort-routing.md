@@ -85,8 +85,10 @@ User 2026-10-10. A `devops` spawn runs with `model: sonnet`, `effort: low` only 
 1. a plain `git push` of a branch (never a force push), or opening a merge request;
 2. start, stop, restart or status of an application service through pm2, systemd or docker, on a host listed in `docs/devops/SERVER-INFO.md`;
 3. a read-only fetch of logs, health, process or disk state;
+4. commit listed files: one commit of only the files the brief names;
+5. merge without conflicts. Before a merge run `git merge-tree --write-tree <into> <branch>`; a conflict there (exit 1) is outside this list, so return `devops_op_not_simple` and leave the merge to opus;
 
-and none of the `needs_approval` rows of `agents/devops.md` § Gates holds, and no step changes a firewall, SSH, network, user or permission setting or restarts sshd or a firewall service. Any doubt: the frontmatter model, opus. Main thread decides it; devops never lowers itself, and returns `needs_revision` with `reason: devops_op_not_simple`, naming the step and running nothing, when a step is outside this list.
+and none of the `needs_approval` rows of `agents/devops.md` § Gates holds, and no step changes a firewall, SSH, network, user or permission setting or restarts sshd or a firewall service. Any doubt: the frontmatter model, opus. Main thread decides it; devops never lowers itself, and returns `needs_revision` with `reason: devops_op_not_simple`, naming the step, when a step is outside this list. It checks every step before running any, so nothing has run; only a merge conflict shows later, just before that merge: the merge stays unrun and the return lists the steps already done.
 
 ## Lean mode
 

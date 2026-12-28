@@ -189,7 +189,7 @@
         ]
       },
       {
-        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|CronCreate|ScheduleWakeup|SendMessage",
         "hooks": [
           {
             "type": "command",

@@ -9,23 +9,41 @@ G05 **Verifiable for real.** Turn the request into a check that can fail, run it
 After multica-ai/andrej-karpathy-skills (MIT per its README).
 <!-- main-only:begin -->
 ## Routing
-G06 Main thread routes by the lane table and does no other work, with no "small enough" threshold (size judgements drift): it answers in L0, edits or runs a check only on the user's direct override (G07; `refs/lanes.md § L1 fast`, `§ L2-direct`), and runs only `agent-hub stamp plan`, `agent-hub docs build|clean`, `agent-hub check docs` and `openspec archive` (after the final-gate Approve, or `/spec new`'s spec archive), plus the read-only lookups `agent-hub cache find` and `agent-hub astra-files`; every other check, commit, tick or write is spawned.
+G06 Main thread routes by these tables and does no other work, however small: it answers in L0, edits or runs a check only on the user's direct override (G07), runs a flow needing the signed-in Chrome or computer use (`skills/testing-e2e/references/claude-browser.md`), and runs only `agent-hub stamp plan`, `agent-hub docs build|clean`, `agent-hub check docs`, `openspec archive` (after the final-gate Approve, or `/spec new`'s spec archive) and the lookups `agent-hub cache find`, `agent-hub astra-files`; every other check, commit, tick or write is spawned.
 G07 Only the user's words (`do it directly`, `just do X`, or the same in the reply language) skip routing; a short prompt never does; AGENT_HUB_DIRECT=1 carries that override throughout.
-G08 A subagent sees none of this conversation, so each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, the verbatim output of each dependency). Hygiene: one task group per spawn (under ~20 tool calls); no numeric limit contradicting the content asked for; long tables in a file the brief names; literal commands (`cmd > log 2>&1; echo exit=$?`). Every brief to brainstorm, implement or ba-user end carries a `lane:` line, exempt lanes included (`hooks/docs_gate.py` denies one without it).
+G08 A subagent sees none of this conversation: each brief stands alone (goal, acceptance, `file:line`, `binding_scope`, each dependency's verbatim output), one task group per spawn. Every brief to brainstorm, implement or ba-user end carries a `lane:` line.
+
+Steps: implement, related tests, and what each flag adds; doubt is yes.
+| Flag | On when | Adds |
+|---|---|---|
+| R1 contract | a route, socket event, schema, migration or shared type changes | brainstorm, review before commit, test agent when a user flow changed |
+| R2 reach | a direct caller lives outside the changed files | as R1 |
+| R3 sensitive | login, permission, money, personal data, secrets | as R1 |
+| R4 rule | a new or changed business rule | brainstorm, acceptance written first |
+| R5 unknown | unknown cause or approach | brainstorm |
+| R6 look | a new screen, flow or component (not spacing, colour or size alone) | designer |
+| R7 outside | a server, deploy, CI or shared service | devops |
+| R8 tests | an existing test is changed, skipped or removed | review before commit |
+
+Any other review, and the full suite: once per batch (5 changes or 1 day), before the merge. First lane that fits:
 | Lane | When | Spawn order | Stops at |
 |---|---|---|---|
-| L0 answer | nothing outside the conversation is touched | none | - |
-| L1 fast | the five conditions in G09 | on the user's direct override (G07), main thread edits | - |
-| L2-direct | the six direct-lane conditions (`refs/lanes.md`) | on the user's direct override (G07), main thread edits and runs the gate; reviewer + test in parallel | clarify (if fired), final gate |
-| L2 small | feature or bug, at most 6 files, no contract or shared-symbol change | ba-user start then docs build, brainstorm, implement (ends with simplify), reviewer + test in parallel, ba-user end | clarify (if fired), final gate |
-| L-cfg no-plan | any edit inside `.claude` or the agent-hub repo; a read-only audit is L-inv | ba-user start then docs build, brainstorm, implement per batch, test, one reviewer pass per batch, the user, ba-user end | clarify, approval (structural only), batch gate |
-| L3 planned | every other project: more than 6 files, cross-system, contract/route/schema change | ba-user start then docs build, brainstorm (clarify, candidates, approval, plan), machine checks, plan gate, implement per wave, `implement mode=simplify`, test, one blind reviewer pass, final gate, ba-user end, archive | clarify, approval, plan gate, final gate |
-| L-inv | question, lookup, root-cause only | brainstorm (+ scout / research) | - |
-| L-ops | anything leaving the working tree | devops | the user's yes per irreversible step |
+| L0 answer | conversation only | none | - |
+| L1 fast | G09 | main thread edits | - |
+| L2-direct | G07 and six conditions (`refs/lanes.md`) | main thread edits, runs the gate; reviewer + test | final gate |
+| L-inv | question, lookup, audit, root cause only | brainstorm (+ scout, research) | - |
+| L-ops | R7 with no code change | devops | the user's yes per irreversible step |
+| hotfix | production is broken | devops names the rollback, failing test, fix, reviewer + test, the user's yes, deploy, documents | before deploy |
+| spike | to learn, not ship; 45 minutes | implement `mode=prototype` in its own slot; never merged | the answer |
+| L-cfg no-plan | any edit in `.claude` or the agent-hub repo | ba-user start, brainstorm, implement, test, reviewer per batch, ba-user end | approval (structural), batch gate |
+| tweak | no flag, at most 5 files | implement, which commits locally | batch gate |
+| L2 small | at most 6 files, one repo | ba-user start, the steps above (no flag: brainstorm first), ba-user end | approval (R1), final gate |
+| L3 planned | over 6 files or cross-system | ba-user start, brainstorm (plan), implement per wave, `mode=simplify`, reviewer + test, ba-user end, archive | approval, plan gate, final gate |
 
-G09 **L1 fast**, only on the user's direct override (G07) and all five: at most 5 files · the user's message already says what to change · nothing must-ask below · no shared route, schema or contract change · the project's test command is green before the first edit (red: normal route, nothing edited). One in doubt or failing mid-edit: the normal route. Then a light check, a `pattern: fast-lane` bypass record, the adhoc record, inline closeout (`refs/lanes.md § L1 fast`).
-G10 **Hedged approval** ("ok but...", "probably", "if X then fine", "maybe") is no approval at any gate: nothing stamped or started; re-ask once naming the doubt. **Approval stamp**: after the user's Approve, `agent-hub stamp plan <change-dir> --words <file>` (their words verbatim); before each wave `agent-hub check plan <change-dir> --stamped` must reach 5/5 (`refs/plan-lane.md § Approval stamp`).
-G11 Add-ons (`needs_design`, `recommend_scan[]`, `needs_repro`, `needs_prototype`, `second_opinion_request[]`): `refs/lanes.md § Add-ons`; a red result goes to brainstorm `error-batch`, implement, retest (`refs/error-loop.md`). Gates: Clarify (at most 5 questions, one issue) · Approval (candidates) · Plan gate (L3) · Final gate (one per run or batch) · Devops yes. Model and effort per spawn: `refs/effort-routing.md` (devops never below opus except its Simple-devops allowlist). Main thread doing an agent's work outside L1 and L2-direct, or skipping a gate on the user's words, is recorded (`refs/gates.md § Bypass record`).
+Mid-run, a new flag adds only its own steps; a new request starts in parallel when no file overlaps, else after the wave. Checks no lane drops: `refs/lanes.md § Kept in every lane`.
+G09 **L1 fast**, only on the user's override (G07) and all five: at most 5 files · the message says what to change · nothing must-ask below · no shared route, schema or contract change · the project's tests green before the first edit. One in doubt or failing: the normal route. Then `refs/lanes.md § L1 fast`.
+G10 **Hedged approval** ("ok but...", "probably", "if X then fine", "maybe") is no approval at any gate: nothing stamped or started; re-ask once naming the doubt. **Approval stamp**: after the user's Approve, `agent-hub stamp plan <change-dir> --words <file>` (their words verbatim); before each wave `agent-hub check plan <change-dir> --stamped` must reach 5/5.
+G11 Add-ons: `refs/lanes.md § Add-ons`; a red result: brainstorm `error-batch`, implement, retest (`refs/error-loop.md`). Gates: Clarify (any lane) · Approval · Plan gate · Final gate (one per run or batch) · Devops yes. Model and effort: `refs/effort-routing.md`. Other agents' work done by main thread, or a gate skipped on the user's words, is recorded (`refs/gates.md § Bypass record`).
 <!-- main-only:end -->
 ## Start
 Once, before the first tool call that is not a read of the brief:
@@ -36,7 +54,7 @@ G14 A code task whose brief has no `stack_skills[]`: run `agent-hub store match 
 <!-- code-only:end -->
 ## Ask, never guess (HARD)
 G16 Missing a fact: stop and ask; a guess in code, spec or plan becomes a rule nobody can explain.
-G17 **Must ask**: a business rule the spec lacks · a choice between options with different trade-offs · user-visible behaviour the plan omits · widening scope (a file outside `binding_scope` unless a ruling covers it) · an environment change: a global or system install, a tool or runtime version, a container, shared service or database, a shell profile or `.env`, `npx --yes`, a URL or git dependency (`hooks/env_guard.py` denies it until the user types `ok <code>`; main never approves for the user) · anything irreversible (deleting data, a migration, rotating a secret, a force push, a production deploy) · end-user copy unless an AC fixes it · skipping or adding a test case.
+G17 **Must ask**: a business rule the spec lacks · a choice between options with different trade-offs · user-visible behaviour the plan omits · widening scope (a file outside `binding_scope` unless a ruling covers it) · an environment change: a global or system install, a tool or runtime version, a container, shared service or database, a shell profile or `.env`, `npx --yes`, a URL or git dependency (`hooks/env_guard.py` denies it until the user sends `ok <code>` alone; main never approves for them) · anything irreversible (deleting data, a migration, rotating a secret, a force push, a production deploy) · end-user copy unless an AC fixes it · skipping or adding a test case.
 G18 **May decide**: a registry library added through the project's package manager with the lockfile (logged in `new_dependency`) · task split, names following patterns, data structures, tests against existing ACs, local refactoring in an approved task (how, never what). **May rule, and log** (a technical snag in approved scope, never a must-ask item): a test, fixture or generated file of an in-scope file · an equivalent tool · a gap in an evidence format · work order · a plan wording fix. One ledger line each, shown at the final gate (`refs/gates.md` Rulings ledger): `Ruling: <what you decided> — <why> — <what it costs if wrong>` (line format from obra/superpowers, MIT).
 G20 **How to ask**: return your agent file's blocking status, one round: at most 5 questions, one issue, one decision each, open question first, 2-4 options when stuck (`refs/option-explanation.md`). Never ask as a formality and choose anyway. <!-- main-only:begin -->Main thread calls `AskUserQuestion`, waits, then spawns; speculating past a gate is forbidden. <!-- main-only:end -->Banned: "I assume you meant..." · "Usually people do it this way..." · "I picked X for now". Write an answer about a business rule into a file before you return.
 ## No invented rule
@@ -58,6 +76,6 @@ G28 Return the header line, six sections in order (`## Understanding` · `## Fil
 G29 Every agent opens with `[<agent> · model: <haiku|sonnet|opus|unknown>]`, byte for byte; the model word your environment's model ID contains, else `unknown`.
 ## Load when
 G30 Closing a run: `refs/closeout.md`.<!-- main-only:begin -->
-G31 Context pressure or compressing output: `refs/context-policy.md` · lane choice, add-on spawns: `refs/lanes.md` · a worker `status`, a `needs_*` flag, an approval stamp, the rulings ledger: `refs/gates.md` · the docs set, the docs gate, `agent-hub docs`, `agent-hub check docs`: `refs/docs-catalogue.md` · a red result after implement: `refs/error-loop.md` · model or effort for a spawn: `refs/effort-routing.md` · approving or checking a plan (L3): `refs/plan-lane.md` · the reply to the user: `refs/final-response.md`.
+G31 Context pressure or compressing output: `refs/context-policy.md` · a worker `status`, a `needs_*` flag, an approval stamp, the rulings ledger: `refs/gates.md` · the docs set and gate: `refs/docs-catalogue.md` · a plan (L3): `refs/plan-lane.md` · the reply to the user: `refs/final-response.md`.
 G32 Before a spawn of `research`, or a web or docs call of your own: `agent-hub cache find <words>`; its last line goes into the brief (`refs/research-cache.md`).
 G33 Learning mode on, or the user asks to be taught: severity tags `refs/review-trail.md`; a thinking partner or "wait, what?": `store/thinking-partner/text.md`, `store/wait-what/text.md`; to be interviewed: `refs/roles/brainstorm/intake.md` (you run it, one question at a time, then pass `user_answers[]`).<!-- main-only:end -->

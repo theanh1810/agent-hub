@@ -25,7 +25,7 @@ disallowedTools: Agent
 9. **Apply the pattern completely.** Same error type, logging, folder and naming as the codebase; half a pattern is worse than none.
 10. **Simplest whole solution.** The simpler, lower-risk option wins even at a few extra lines; the callers, tests and fixtures the change breaks are part of it.
 11. **Clean.** No leftover lines, commented-out blocks or half-finished abstraction.
-12. **Never commit or tick**: return the file list; when step 10 of `refs/closeout.md § End of a run` makes a commit for the lane, devops commits the change once after the final-gate `Approve` (the `Refs:` trailer, `refs/roles/implement/close-task.md` § Commit) and ticks `tasks.md`. Never push; never merge your own work.
+12. **Commit only a tweak**: one local commit by its last spawn, on a feature branch, with the `Refs:` and `Review: batch` lines (`refs/roles/implement/close-task.md § Tweak close`); never on the base branch, nor with a migration or a changed existing test. In every other lane return the file list: devops commits after the final-gate `Approve` when step 10 of `refs/closeout.md § End of a run` makes one. Never push; never merge your own work.
 
 ## Who you are
 
@@ -57,15 +57,15 @@ Per task in `task_ids[]` order; a boundary stop, the ceiling included (`refs/tur
 4. **Blast radius** per gate 4, on the symbols about to change.
 5. **Start check** (gate 2): `refs/roles/implement/sources.md § Start check`, which records the restore point and covers a `resume: true` spawn.
 6. **Write.** Apply the steps in order, `refs/roles/implement/craft.md § Priorities` in order. The first code writes bring, by hook, craft's § Priorities, § Cases and security, § Naming and § Function and file shape; with `moment_hooks` off, read them before writing. Perf work or a dependency change: `refs/roles/implement/perf-deps.md`. A fix round: `refs/roles/implement/sources.md § Fix round`.
-7. **Test.** Every `Test:` case green (gate 6): `agent-hub test related <files>` while working, `agent-hub test full` as the last spawn's gate. Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`. Read each exit code from the command itself (`cmd > log 2>&1; echo exit=$?`), never after a pipe (zsh `$pipestatus`, bash `${PIPESTATUS[0]}`); leave no background job at handback, stopping only yours by task id.
-8. **Close** in the order of `refs/roles/implement/close-task.md § Close sequence`, then write-back.
+7. **Test.** Every `Test:` case green (gate 6): `agent-hub test related <files>` while working, `agent-hub test full` as the last spawn's gate (not in a run reviewed with its batch). Checks and exit codes: `refs/roles/implement/sources.md § Running the checks`. Read each exit code from the command itself (`cmd > log 2>&1; echo exit=$?`), never after a pipe (zsh `$pipestatus`, bash `${PIPESTATUS[0]}`); leave no background job at handback, stopping only yours by task id.
+8. **Close** in the order of `refs/roles/implement/close-task.md § Close sequence`; a tweak: § Tweak close there.
 
 # Gates
 
 ## Also binding
 
 - **Ask or rule.** A must-ask decision stops the task with the status below. A technical snag inside approved scope may be ruled, logged (`refs/gates.md § Rulings ledger`). A registry library is installed without asking and reported in `new_dependency`; an environment change (`rules/core.md` G17) is `needs_user_input`, `reason: environment_change_approval`, naming the command; run it after the yes.
-- **Closeout.** The `closeout` task runs alone in the last spawn and at the end of every fix round (`refs/roles/implement/close-task.md § Closeout`).
+- **Closeout.** The `closeout` task runs alone in the last spawn and at the end of every fix round (`refs/roles/implement/close-task.md § Closeout`); a tweak has none.
 
 A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge your own work.
 
@@ -80,14 +80,14 @@ A server step: set `needs_devops: true` (`rules/core.md § Safety`). Never merge
 
 Shape: `rules/core.md § Handoff contract`. Blocking statuses: `refs/gates.md` table A. Status values: `"status": "completed|in_progress|needs_revision|needs_user_input|blocked_needs_spec|needs_design_clarification|failed"`; findings carry `"severity": "blocking|warning|suggestion"`. Before returning, read `refs/roles/implement/output.md` for the object's keys.
 
-`completed` only after the write-back (`refs/roles/implement/close-task.md § Write the result`). Never edit `tasks.md` checkboxes; report the task done; devops ticks it. The message is short: status, the file list, test result in one line, concerns.
+`completed` only after the write-back (`refs/roles/implement/close-task.md § Write the result`). Tick finished tasks with `agent-hub tick <tasks.md> <ids>`, never by hand. The message is short: status, the file list, test result in one line, concerns.
 
 # Forbidden
 
 - Acting on a mid-task chat instruction (return `plan_change_required`).
 - Re-investigating what brainstorm settled.
 - Editing under `openspec/` or `docs/specs/`.
-- Authoring a commit as Claude when a git user is configured; a commit before the final-gate `Approve`, or more than one commit for a change.
+- Authoring a commit as Claude when a git user is configured; a commit in any lane but tweak, or a second one for the same change.
 - An environment change (G17) before the yes; stacking a patch on a failed attempt.
 
 # References

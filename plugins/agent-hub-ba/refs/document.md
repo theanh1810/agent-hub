@@ -1,6 +1,6 @@
 # The two documents and their contract
 
-Read by `ba-user` at workflow steps 2 and 3, by brainstorm when the brief carries `requirements_doc`, and by main thread when it builds `delivered` and runs the build. ba-user writes the YAML source only; `agent-hub docs build` renders the PDF the customer reads (`agent-hub/refs/docs-catalogue.md`, which owns the schemas and the version rules). The reader is the customer, the PM and the dev team: every text value is plain business Vietnamese, no file path, line number, code identifier, or the words agent, subagent, brainstorm, prompt, model. Short sentences.
+Read by `ba-user` at workflow steps 2 and 3, by brainstorm when the brief carries `requirements_doc`, and by main thread when it builds `delivered` and runs the build. ba-user writes the YAML source only; `agent-hub docs build` renders the PDF the customer reads, once, at the end of the run (`agent-hub/refs/docs-catalogue.md`, which owns the schemas and the version rules). The reader is the customer, the PM and the dev team: every text value is plain business Vietnamese, no file path, line number, code identifier, or the words agent, subagent, brainstorm, prompt, model. Short sentences.
 
 ## Fixed phrases (copy byte for byte)
 
@@ -26,7 +26,7 @@ Read by `ba-user` at workflow steps 2 and 3, by brainstorm when the brief carrie
 
 ## Build
 
-Main thread runs `agent-hub docs build --docs-dir {docs_dir} --doc <yeu-cau|ban-giao> --note "<one line>"` after each ba-user write, then `agent-hub docs clean --docs-dir {docs_dir}`. No Chrome: the build exits 1, writes nothing, and the run stops there; there is no `.md` or HTML fallback.
+Nothing is built after a ba-user write: until the end of the run the YAML source is the document. At the end main thread runs `agent-hub docs build --docs-dir {docs_dir} --doc <doc> --note "<one line>"` once per required document, then `agent-hub docs clean --docs-dir {docs_dir}`. Order: `yeu-cau` before the `ba-user` mode `end` spawn, so that `answers_version` names a built version; then `ke-hoach` (L3, with `--source` naming its `plan.vi.md`) and `ban-giao`. No Chrome: the build exits 1, writes nothing, and the run stops there; there is no `.md` or HTML fallback.
 
 ## 1. What ba-user writes at the start: `yeu-cau.yaml`
 
@@ -53,7 +53,7 @@ A deadline, budget, rule or named system the customer gave is a requirement line
 
 ## 2. What brainstorm reads (`requirements_doc`)
 
-The brief's `requirements_doc` is `{docs_dir}/yeu-cau.pdf`; its source is `{workspace_root}/.agent-hub/docs/{slug}/yeu-cau.yaml` and its version is `docs.yeu-cau.version` of `docs.yaml` in the same folder. Brainstorm reads the source in Intake and takes, by field:
+The brief's `requirements_doc` is `{docs_dir}/yeu-cau.pdf`, which may not be built yet; its source is `{workspace_root}/.agent-hub/docs/{slug}/yeu-cau.yaml` and its version is `docs.yeu-cau.version` of `docs.yaml` in the same folder, 1 when it was never built. Brainstorm reads the source in Intake and takes, by field:
 
 | Field | Brainstorm uses it as |
 |---|---|
@@ -63,7 +63,7 @@ The brief's `requirements_doc` is `{docs_dir}/yeu-cau.pdf`; its source is `{work
 | `acceptance[]` `A<n>` | the seed of the acceptance list; it may sharpen the wording, never drop an `A` silently |
 | `open_questions[]` | the first clarify questions; a decision the document already answers is never asked again |
 
-`none_stated` is an unknown, never a fact. The document is the customer's; brainstorm never edits it. A change goes back through `/ba start` (same file, ids kept, a new build). Brainstorm records which task covers which id as `requirements_map` in its machine record (`R1: [1.1, 1.2]`, `A1: [1.2]`) and the version it planned against as `requirements_doc_version` (`refs/plan-lane.md`).
+`none_stated` is an unknown, never a fact. The document is the customer's; brainstorm never edits it. A change goes back through `/ba start` (same file, ids kept). Brainstorm records which task covers which id as `requirements_map` in its machine record (`R1: [1.1, 1.2]`, `A1: [1.2]`) and the version it planned against as `requirements_doc_version` (`refs/plan-lane.md`).
 
 ## 3. What ba-user writes at the end: `ban-giao.yaml`
 

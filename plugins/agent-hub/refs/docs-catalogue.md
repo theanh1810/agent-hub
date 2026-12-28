@@ -10,13 +10,13 @@ Reader-facing documents are PDF only, Vietnamese, one file per document and no `
 
 Folder `{workspace_root}/docs/ba/{slug}/` holds these PDFs and nothing else; the folder name has no date, so a re-run updates the same files.
 
-| Id | File | Reader | Content by | Rendered by | Created at |
+| Id | File | Reader | Content by | Rendered by | Source written at |
 |---|---|---|---|---|---|
 | H1 | `yeu-cau.pdf` | customer, PM, dev | ba-user | `agent-hub docs build --doc yeu-cau` | S1 `ba-user` mode start |
 | H2 | `ban-giao.pdf` | customer, PM | ba-user | `agent-hub docs build --doc ban-giao` | S5 `ba-user` mode end |
-| H3 | `ke-hoach.pdf` | the user at the plan gate | brainstorm (`plan.vi.md`) | `agent-hub docs build --doc ke-hoach` | S2 after plan-write, L3 only |
+| H3 | `ke-hoach.pdf` | the user, PM | brainstorm (`plan.vi.md`) | `agent-hub docs build --doc ke-hoach` | S2 after plan-write, L3 only |
 
-Main thread runs `docs build` (ba-user has no Bash). No Chrome on the machine: the build exits 1 `FAIL no Chrome, PDF not built`, writes nothing, and the gate blocks the run; there is no HTML or `.md` fallback.
+Order of work: acceptance and plan approval in text (the sources, `plan.vi.md`), then code, then every required PDF built once, at the end of the run (`refs/closeout.md § End of a run`, step 8). Main thread runs `docs build` (ba-user has no Bash). No Chrome on the machine: the build exits 1 `FAIL no Chrome, PDF not built`, writes nothing, and the gate blocks the run; there is no HTML or `.md` fallback.
 
 ## AI set
 
@@ -36,6 +36,7 @@ English or machine format, never shown to the customer as a deliverable.
 - Each version has `date` (`YYYY-MM-DD`) and `note`, one non-empty line given to `docs build --note`; only a changed source of a doc that already has a version needs it (exit 2 without), the first build has a default note.
 - The PDF prints its version and date under the title and ends with a version-history table (version, date, note) rendered from the manifest history.
 - H2 and H3 record `answers: {yeu-cau: N}` and print the requirements version they answer; `design.yaml` carries `requirements_doc_version: N`.
+- `docs build --wording-only` records `wording_only: true` on the new version: it changes words, not meaning. An answer to an older version stays current (D4, D5) while every version after it has that mark.
 - A change updates the same file in place: source, `docs build --note`, no copy and no version suffix in a file name.
 
 ## Stages and checks
@@ -44,26 +45,30 @@ English or machine format, never shown to the customer as a deliverable.
 
 | Check | What | Stages |
 |---|---|---|
-| D1 | each required PDF exists, one per document, starts `%PDF-`, at most 10 MB | all, per the matrix |
-| D2 | sha256 of the PDF equals the manifest's (built by the tool, not stale or hand-edited) | all |
-| D3 | history versions strictly increase, the last equals `version`, dates do not decrease, each note is non-empty | all |
-| D4 | `answers.yeu-cau` of H2 or H3 equals H1's `version` | plan (H3), end |
-| D5 | `design.yaml requirements_doc_version` equals H1's `version`; checked only when the brief names `plan_dir:` | plan |
+| D1 | each required document is there: at `end` its PDF (starts `%PDF-`, at most 10 MB); before `end` its source (`yeu-cau.yaml`; `plan.vi.md` for H3) or a sound built PDF | all, per the matrix |
+| D2 | sha256 of the PDF equals the manifest's (built by the tool, not stale or hand-edited) | `end`; earlier a failing PDF passes on its source |
+| D3 | history versions strictly increase, the last equals `version`, dates do not decrease, each note is non-empty | all, for a document with a manifest entry |
+| D4 | `answers.yeu-cau` of H2 or H3 equals H1's `version`, or an older one with only wording-only versions after it | plan (H3, once built), end |
+| D5 | `design.yaml requirements_doc_version` passes the same test as D4; checked only when the brief names `plan_dir:`; the version is compared once H1 has a build | plan |
 | D6 | every `R<n>` and `A<n>` id of H1's current version has a row in H2 | end |
 | D7 | the allowlist of `refs/artifact-layout.md` holds: `docs/ba/{slug}/` has only catalogue PDFs, `.agent-hub/docs/{slug}/` only the manifest and sources (dotfiles ignored in both), no `.cm-tmp/docs-build-{slug}-{doc}` folder of this slug is left | all |
 
 ## Lanes and steps
 
-Docs are required in L2 small, L-cfg and L3. L0, L1, L2-direct, L-inv, L-ops and a hotfix (`lane: hotfix` or `hotfix: true`) are exempt and skip every check.
+Docs are required in L2 small, L-cfg and L3. L0, L1, L2-direct, L-inv, L-ops, tweak, spike and a hotfix (`lane: hotfix` or `hotfix: true`) are exempt and skip every check.
+
+The `docs` key of a registered project's `project.json` sets what `hooks/docs_gate.py` checks: `required` (default, also any other value) every stage, sources early and PDFs at the end; `end-only` stage `end` alone; `off` no docs check.
+
+`openspec archive <change>` is refused, in every `docs` setting, while `tasks.md` has an open box without a `(partial: <note>)` mark (`refs/plan-lane.md § Close`). Its `end` check runs when the change has a docs manifest or `yeu-cau.yaml`; with neither it warns and passes.
 
 | Step | Before | Requires (stage) |
 |---|---|---|
 | S1 | `agent-hub-ba:ba-user` mode start (`/ba start`) | nothing |
-| S2 | `agent-hub:brainstorm` | H1 (`start`: D1-D3, D7) |
-| S3 | `agent-hub:implement`, each wave and fix round | H1, D5; plus H3 and D4 in L3 (`plan`) |
+| S2 | `agent-hub:brainstorm` | H1 source (`start`: D1, D3, D7) |
+| S3 | `agent-hub:implement`, each wave and fix round | H1 source, D5; plus H3 source and D4 in L3 (`plan`) |
 | S4 | reviewer, test, final gate | no new gate |
-| S5 | `agent-hub-ba:ba-user` mode end | H1 (`pre-end`) |
-| S6 | `openspec archive`, then the `after_approve` spawn | H1 and H2, D4, D6, D7 (`end`) |
+| S5 | `agent-hub-ba:ba-user` mode end | H1 source (`pre-end`) |
+| S6 | `openspec archive`, then the `after_approve` spawn | the H1 and H2 PDFs, plus H3 in L3; D2-D4, D6, D7 (`end`) |
 
 `ke-hoach.pdf` exists only where `plan.vi.md` exists, which is L3 (`refs/lanes.md`: L2 small and L-cfg have no plan files).
 
@@ -73,7 +78,7 @@ Same parsing style as `hooks/route_guard.py` (one `key: value` per line of the s
 
 | Line | Value |
 |---|---|
-| `lane:` | `L0`, `L1`, `L2-direct`, `L2`, `L-cfg`, `L3`, `L-inv` or `L-ops`; `hotfix` also as `hotfix: true` |
+| `lane:` | `L0`, `L1`, `L2-direct`, `L2`, `L-cfg`, `L3`, `L-inv`, `L-ops`, `tweak` or `spike`; `hotfix` also as `hotfix: true` |
 | `docs_dir:` | `{workspace_root}/docs/ba/{slug}`, written absolute |
 | `plan_dir:` | `{workspace_root}/openspec/changes/{plan_id}`, written absolute (L3) |
 | `mode:` | the spawn's mode, `end` for ba-user end |
@@ -106,5 +111,5 @@ docs:
     version: 2
     sha256: hex              # of the PDF on disk
     answers: {}              # ban-giao, ke-hoach: {yeu-cau: N}
-    history: [{version: 1, date: YYYY-MM-DD, note: str, sha256: hex, source_sha256: hex}]
+    history: [{version: 1, date: YYYY-MM-DD, note: str, sha256: hex, source_sha256: hex}]   # plus wording_only: true on a wording-only version
 ```

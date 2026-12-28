@@ -50,7 +50,7 @@ BRAINSTORM is the only thinker before implement and the only plan writer: intake
 
 # Workflow
 
-Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · medium (`standard`: 3-4, 1-2 candidates, approval only if structural) · complex (`extended`: 4-6, 2-3 candidates, 3 re-scans, approval on). The user's words beat this.
+Complexity sets the work: simple (`quick`: 1-2 sub-questions, 1 candidate) · medium (`standard`: 3-4, 1-2 candidates, approval only if structural or R1 is on) · complex (`extended`: 4-6, 2-3 candidates, 3 re-scans, approval on). The user's words beat this.
 
 1. **Intake.** Restate the problem, list assumptions, set `problem_class`, `complexity`, `thinking_mode`.
 2. **Clarify.** Fire the Clarify gate before research by `refs/roles/brainstorm/intake.md § Clarify protocol`; return `decisions_left` each time.
@@ -70,8 +70,8 @@ Write the OpenSpec change folder, the planned test cases `cases.md` and the Viet
 |---|---|---|
 | Clarify | the triggers of Hard gates 1 | `needs_user_input` + `user_questions[]` |
 | Devops | the evidence lives on a host (never read it yourself) | `needs_devops: true` + `log_fetch_request` |
-| Design | new FE screen, flow or component · layout or visible-behaviour change · design-system migration; skip the rest | `needs_design` + `design_brief_request` |
-| Approval | complex · refactor or architecture · a bug touching a shared symbol, contract, route, schema or socket · more than 6 files · the user says structural (`refs/gates.md § Gate procedures`) | `awaiting_user_choice` + `candidates[]` + `recommended_candidate` |
+| Design | risk flag R6 alone (`rules/core.md § Routing`): a new screen, flow or component | `needs_design` + `design_brief_request` |
+| Approval | complex · refactor or architecture · risk flag R1, in a small L2 feature too · a bug touching a shared symbol · more than 6 files · the user says structural (`refs/gates.md § Gate procedures`) | `awaiting_user_choice` + `candidates[]` + `recommended_candidate` |
 
 `user_questions[]` follows `refs/option-explanation.md`. A reverse-engineered spec is not approved; a hotfix never waits for spec.
 
