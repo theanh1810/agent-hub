@@ -97,6 +97,14 @@ class RunCost(unittest.TestCase):
         _, d = self.run_cost()
         self.assertEqual(d["main"]["spawn_cap_denies"], 1)
 
+    def test_machine_cap_deny_counted(self):
+        write(self.root / "s2.jsonl", [
+            asst("z1", [use("x", "Agent")], usage(1, 1, 1, 1)),
+            result("x", CAP.replace("in this session", "on this machine").replace("CAP)", "CAP_TOTAL)")),
+        ])
+        _, d = self.run_cost()
+        self.assertEqual(d["main"]["spawn_cap_denies"], 2)
+
     def test_hook_deny_counted_by_name(self):
         _, d = self.run_cost()
         self.assertEqual(d["implement"]["hook_denies"], {"context-mode": 1})
