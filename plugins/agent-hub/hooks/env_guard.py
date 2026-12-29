@@ -30,7 +30,9 @@ a `pending/` folder or `env-ok` in a commit message pass. The same holds for the
 (`agent-hub-batch`, scripts/batch.py), for the green runs a batch close trusts (`agent-hub-green`, scripts/test_run.py),
 for running env_approve.py by hand, and for submitting an approval as a prompt: `approve batch` with a sha or a shell
 expansion in a shell command, `ok <code>` in one that also names claude, send-keys or osascript, either of them as the
-whole text of a scheduled prompt or a message. env_approve.py itself refuses an approval typed in a headless session.
+whole text of a scheduled prompt or a message. Words that are only data do not count: the arguments of a grep or rg and
+the message of a git commit, when every command of the line is one acting_text knows and nothing in it is expanded or
+redirected (a message built with `$(cat <<EOF)` still counts). env_approve.py itself refuses an approval typed in a headless session.
 Not stopped: an agent that assembles such a path at run time (string concatenation, an interpreter), types assembled
 text into an interactive terminal, or sets CLAUDE_CODE_ENTRYPOINT for a session it starts can approve itself. It is not
 a defence against a determined attacker on the same account.
@@ -84,6 +86,16 @@ RUNS_APPROVE_HOOK = re.compile(
     r"\bpython[\d.]*\b(?:[^|;&\n]*|[^|;&\n]*(?:<<|\s-\w*c\b)[\s\S]*)" + APPROVE_HOOK   # an argument, stdin, -c or a heredoc
     + r"|" + APPROVE_HOOK + r"[^;&\n]*\|\s*(?:\S*/)?python"   # piped into the interpreter
     r"|(?:^|[|;&(\n])\s*(?:\S*/)?" + APPROVE_HOOK)   # run directly
+PLAIN_TOKEN = re.compile(
+    r"""(?P<end>&&|\|\||[|;\n])|[ \t]+|2>(?:/dev/null|&1)(?=[ \t\n;|]|$)"""
+    r"""|(?P<word>(?:[\w./:,@%+~=-]|'[^']*'|"(?:[^"$`\\]|\\[^\n])*")+)""")   # nothing here expands, redirects to a file or runs text
+SEARCHES = {"grep", "egrep", "fgrep", "rg"}
+SEARCH_OPTION = re.compile(   # not --pre, --hostname-bin, --filter, --pager, --view or -Q, which start a program
+    r"-[A-PR-Za-z0-9]+|--(?:include|exclude|exclude-dir|glob|type|files-with-matches|count|ignore-case|line-number|fixed-strings"
+    r"|word-regexp|hidden|no-ignore|color|no-heading|context)(?:=.*)?", re.S)
+INERT = {"cd", "head", "tail", "wc"}
+INERT_GIT = {"add", "status", "diff", "log"}
+COMMIT_OPTIONS = {"-a", "-q", "-s", "--all", "--quiet", "--signoff", "--amend", "--no-edit", "--allow-empty", "--"}
 BATCH_PROMPT = re.compile(r"\s*approve\s+batch\b\s*\S*\s*", re.I)
 PROMPT_TOOLS = {"CronCreate": "prompt", "ScheduleWakeup": "prompt", "SendMessage": "message"}
 FILE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -490,6 +502,58 @@ def submits_code(cmd):
     return bool(SESSION_INPUT.search(cmd) and CODE_APPROVAL.search(unicodedata.normalize("NFC", cmd)))
 
 
+def forges(text, is_command):
+    """True when a path or a command names an approval record, runs env_approve.py or submits an approval."""
+    if FORGE.search(text) or (is_command and (RUNS_APPROVE_HOOK.search(text) or submits_code(text))):
+        return True
+    try:
+        return _state.state_dir() in text
+    except (OSError, ValueError):
+        return False
+
+
+def acting_words(words):
+    """The words of one simple command without a search's arguments and a commit's messages; None for a command not known to be inert."""
+    if not words or words[0] in INERT:
+        return words
+    if words[0] in SEARCHES:
+        return words[:1] if all(SEARCH_OPTION.fullmatch(w) for w in words[1:] if w.startswith("-")) else None
+    verb = 3 if words[1:2] == ["-C"] else 1
+    if words[0] != "git" or len(words) <= verb:
+        return None
+    if words[verb] in INERT_GIT:
+        return words
+    if words[verb] != "commit":
+        return None
+    kept, rest = words[:verb + 1], iter(words[verb + 1:])
+    for word in rest:
+        if re.fullmatch(r"-[aqs]*m|--message", word):
+            next(rest, None)
+        elif re.match(r"-[aqs]*m|--message=", word):
+            continue
+        elif word.startswith("-") and word not in COMMIT_OPTIONS:
+            return None
+        else:
+            kept.append(word)
+    return kept
+
+
+def acting_text(cmd):
+    """cmd without the words that are only data, or cmd itself unless every part of it is plain and inert."""
+    commands, at = [[]], 0
+    while at < len(cmd):
+        token = PLAIN_TOKEN.match(cmd, at)
+        if not token:
+            return cmd
+        at = token.end()
+        if token["end"]:
+            commands.append([])
+        elif token["word"]:
+            commands[-1] += shlex.split(token["word"])
+    kept = [acting_words(words) for words in commands]
+    return cmd if None in kept else "\n".join(" ".join(words) for words in kept)
+
+
 def record_pending(cmd):
     try:
         folder = os.path.join(_state.state_dir(), "pending")
@@ -545,12 +609,7 @@ def main():
         if not isinstance(target, str) or not target:
             return 0
         cmd = None
-    forged = FORGE.search(target) or (cmd and (RUNS_APPROVE_HOOK.search(cmd) or submits_code(cmd)))
-    try:
-        forged = forged or (_state.state_dir() in target)
-    except (OSError, ValueError):
-        pass
-    if forged:
+    if forges(target, bool(cmd)) and (cmd is None or forges(acting_text(cmd), True)):
         sys.stdout.write(deny("agent-hub environment guard: the approval files are written only by the user's own "
                               "approval message, typed in an interactive session; do not touch them or submit one. Return needs_user_input with reason: "
                               "environment_change_approval instead.") + "\n")

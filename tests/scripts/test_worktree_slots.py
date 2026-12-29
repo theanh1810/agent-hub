@@ -198,6 +198,31 @@ class SlotTest(unittest.TestCase):
         done = self.run_cli('release', slot.name, code=1)
         self.assertIn('dirty:src/build/work.ts', done.stderr)
 
+    def test_gitnexus_index_does_not_hold_a_slot_but_work_beside_it_does(self):
+        slot = self.new('one')
+        put(slot / '.gitnexus' / '.gitignore', '*\n')   # as `gitnexus analyze` leaves it
+        put(slot / '.gitnexus' / 'lbug', 'index\n')
+        put(slot / 'notes.txt', 'work\n')
+        self.assertIn('dirty:notes.txt', self.run_cli('release', slot.name, code=1).stderr)
+        (slot / 'notes.txt').unlink()
+        self.run_cli('release', slot.name)
+        self.assertEqual(self.new('two'), slot)
+
+    def test_gitnexus_wiki_holds_a_slot(self):
+        slot = self.new('one')
+        put(slot / '.gitnexus' / '.gitignore', '*\n')
+        put(slot / '.gitnexus' / 'wiki' / 'overview.md', 'wiki\n')
+        self.assertIn('dirty:.gitnexus/wiki/overview.md', self.run_cli('release', slot.name, code=1).stderr)
+
+    def test_release_of_a_linked_gitnexus_index_keeps_its_target(self):
+        slot = self.new('one')
+        target = self.tmp / 'shared-index'
+        put(target / 'lbug', 'index\n')
+        put(self.repo / '.git' / 'info' / 'exclude', '.gitnexus\n')
+        (slot / '.gitnexus').symlink_to(target)
+        self.run_cli('release', slot.name)
+        self.assertEqual((target / 'lbug').read_text(), 'index\n')
+
     def test_sweep_apply_keeps_a_slot(self):
         for how in ('unregistered', 'hub'):
             with self.subTest(how):
@@ -371,6 +396,46 @@ class SlotTest(unittest.TestCase):
         dirty = next(ln for ln in lines if str(other) in ln)
         self.assertIn('dirty:new.txt', dirty)
         self.assertNotIn('age', dirty)
+
+    def test_list_reports_links_that_are_broken_or_lead_into_another_worktree_and_keeps_them(self):
+        one, two = self.new('one'), self.new('two')
+        put(self.repo / 'shared' / 'x', 'x\n')
+        (two / 'node_modules').rmdir()
+        links = {'into-slot': one / 'node_modules', 'gone': self.tmp / 'removed' / 'node_modules', 'to-main': self.repo / 'shared', 'own': two / 'a.txt'}
+        for name, target in links.items():
+            (two / name).symlink_to(target)
+        (self.repo / 'node_modules').symlink_to(self.tmp / 'removed' / 'node_modules')
+        done = self.run_cli('list')
+        self.assertEqual(len(done.stdout.splitlines()), 2)
+        reported = done.stderr.splitlines()
+        self.assertEqual(len(reported), 3, done.stderr)
+        for link, state in ((two / 'into-slot', 'leads into the worktree %s' % one), (two / 'gone', 'is broken'), (self.repo / 'node_modules', 'is broken')):
+            self.assertEqual(len([ln for ln in reported if '%s -> ' % link in ln and state in ln]), 1, done.stderr)
+        self.assertTrue(all((two / name).is_symlink() for name in links))
+
+    def test_a_tracked_broken_link_is_not_reported(self):
+        (self.repo / 'fixture').symlink_to('nowhere')
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-qm', 'fixture')
+        self.new('one')
+        self.assertEqual(self.run_cli('list').stderr, '')
+
+    def test_release_reports_the_links_into_the_released_slot_and_keeps_them(self):
+        one, two, three = self.new('one'), self.new('two'), self.new('three')
+        (three / 'into-one').symlink_to(one / 'node_modules')
+        (three / 'into-two').symlink_to(two / 'node_modules')
+        done = self.run_cli('release', one.name)
+        self.assertIn('released', done.stdout)
+        self.assertIn('%s -> ' % (three / 'into-one'), done.stderr)
+        self.assertNotIn('into-two', done.stderr)
+        self.assertTrue((three / 'into-one').is_symlink())
+
+    def test_node_modules_that_is_a_link_is_installed_not_copied_as_a_link(self):
+        put(self.tmp / 'elsewhere' / 'pkg' / 'index.js', 'x\n')
+        (self.repo / 'node_modules').symlink_to(self.tmp / 'elsewhere')
+        slot = self.new('one')
+        self.assertFalse((slot / 'node_modules').is_symlink())
+        self.assertEqual(len(self.calls('npm')), 1)
 
     def test_a_folder_that_is_not_a_slot_is_left_alone(self):
         first = self.new('one')

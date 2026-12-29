@@ -147,6 +147,29 @@ class WorktreeHooksTest(unittest.TestCase):
         self.assertFalse((t / "dist").exists())
         self.assertTrue((self.base / ".a.complete").exists())
 
+    def test_untracked_node_modules_symlink_not_carried(self):
+        r = self.tmp / 'repo'; (r / 'a' / 'b' / 'c' / 'd').mkdir(parents=True)
+        git(r, 'init', '-q', '-b', 'main')
+        (r / '.gitignore').write_text('node_modules/\n')   # ignores folders only, so a link stays untracked
+        git(r, 'add', '-A', '.'); git(r, 'commit', '-q', '-m', 'init')
+        ext = self.tmp / 'ext'; ext.mkdir()
+        links = ('node_modules', 'a/b/c/d/node_modules')
+        for rel in links:
+            os.symlink(ext, r / rel)
+        p = self.create(r, 'w')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        for rel in links:
+            self.assertFalse(os.path.lexists(self.base / 'w' / rel), rel)
+
+    def test_archive_copy_leaves_the_gitnexus_index(self):
+        r = self.tmp / 'plain'; (r / '.gitnexus').mkdir(parents=True)
+        (r / '.gitnexus' / 'lbug').write_text('index\n')
+        (r / 'f.txt').write_text('x')
+        p = self.create(r, 'a')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue((self.base / 'a' / 'f.txt').exists())
+        self.assertFalse((self.base / 'a' / '.gitnexus').exists())
+
     def test_remove_refuses_outside_root(self):
         r = self.repo()
         outside = self.tmp / "victim"; outside.mkdir(); (outside / "keep").write_text("x")

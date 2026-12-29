@@ -44,7 +44,7 @@ plugins/agent-hub-local-services/lib/yaml/scanner.py	PORT	plugins/agent-hub-loca
 plugins/agent-hub-local-services/lib/yaml/serializer.py	PORT	plugins/agent-hub-local-services/lib/yaml/serializer.py	A
 plugins/agent-hub-local-services/lib/yaml/tokens.py	PORT	plugins/agent-hub-local-services/lib/yaml/tokens.py	A
 plugins/agent-hub-local-services/refs/local-postgres.md	PORT+EDIT	plugins/agent-hub-local-services/refs/local-postgres.md	A
-plugins/agent-hub-local-services/refs/local-services.md	PORT	plugins/agent-hub-local-services/refs/local-services.md	A
+plugins/agent-hub-local-services/refs/local-services.md	PORT+EDIT	plugins/agent-hub-local-services/refs/local-services.md	A
 plugins/agent-hub/.claude-plugin/plugin.json	PORT+EDIT	plugins/agent-hub/.claude-plugin/plugin.json	L
 plugins/agent-hub/agents/brainstorm.md	REWRITE	plugins/agent-hub/agents/brainstorm.md	H
 plugins/agent-hub/agents/designer.md	REWRITE	plugins/agent-hub/agents/designer.md	H

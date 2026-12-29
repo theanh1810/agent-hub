@@ -251,6 +251,24 @@ class DocsBuild(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", str(CLI), "build", "--docs-dir", str(self.pdf("yeu-cau").parent),
                             "--doc", "yeu-cau", "--note", "sửa", *extra], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_wording_only_names_the_answered_versions_it_exempts(self):
+        self.assertEqual(self.run_build("yeu-cau").returncode, 0)
+        one = self.edit_yeu_cau("theo tháng.", "theo từng tháng.", "--wording-only")
+        self.assertIn("WORDING-ONLY yeu-cau version 2: D4 and D5 still accept an answer to version 1\n", one)
+        self.assertNotIn("WORDING-ONLY", self.edit_yeu_cau("Xuất file CSV", "Xuất file Excel"))
+        self.assertIn("accept an answer to version 3\n", self.edit_yeu_cau("từng tháng.", "mỗi tháng.", "--wording-only"))
+        self.assertIn("accept an answer to version 3, 4\n", self.edit_yeu_cau("mỗi tháng.", "từng tháng.", "--wording-only"))
+
+    def test_wording_only_that_exempts_nothing_says_so(self):
+        first = self.run_build("yeu-cau", "--wording-only").stdout
+        self.assertIn("WORDING-ONLY yeu-cau version 1: exempts no answered version from D4 and D5\n", first)
+        self.assertEqual(self.run_build("ban-giao").returncode, 0)
+        source = self.src / "ban-giao.yaml"
+        source.write_text(source.read_text(encoding="utf-8") + "# x\n", encoding="utf-8")
+        again = self.run_build("ban-giao", "--note", "x", "--wording-only").stdout
+        self.assertIn("WORDING-ONLY ban-giao version 2: exempts no answered version from D4 and D5\n", again)
 
     def test_wording_only_version_keeps_answers_current_until_a_real_change(self):
         (self.root / "change").mkdir()

@@ -11,6 +11,8 @@ a release that names a clean spike/* slot frees it unmerged, its branch keeping 
 `agent-hub test` then points at the slot's database; with neither it prints them. Default: DATABASE_URL DIRECT_URL.
 `release --merged` does that for every taken slot of the repo, or of every repo of its project: it also keeps a slot that is in use
 or was just taken, keeps on any error, and starts no further slot after --budget seconds.
+`list` and `release` name on stderr, and never delete, the untracked symlinks in the checkouts of the repo that are broken or lead into
+another worktree (`release`: into the released slot); a link inside an untracked folder is not seen.
 A slot is named by number, folder name, path or branch; `release` without one takes the slot of the current folder.
 Exit 0, 1 refused or failed (the reason is on stderr), 2 on bad arguments."""
 import argparse
@@ -152,7 +154,7 @@ class Slot:
                 return 'dirty:' + rel
             if rel.startswith('.cm-tmp/test-') and rel.endswith('.log'):   # logs of `agent-hub test`
                 continue
-            if code == '!!' and any(part in REGENERABLE for part in rel.split('/')):
+            if code == '!!' and sweep.regenerable(rel, REGENERABLE):
                 continue
             here, there = os.path.join(self.path, rel), os.path.join(self.repo.main, rel)
             if os.path.islink(here) and os.path.realpath(here) == os.path.realpath(there):
@@ -377,6 +379,25 @@ def unmerged(repo, slot):
     return reap.condition_merged(repo.main, str(slot.path), repo.base, False)
 
 
+def report_links(repo, slot=None):
+    """warns of the untracked symlinks that are broken or lead into another linked worktree (only into slot when given); keeps them"""
+    try:
+        main, linked = sweep.linked_worktrees(repo.main)
+        targets = [os.path.realpath(slot.path)] if slot else linked
+        for root in filter(os.path.isdir, [main or repo.main, *linked]):
+            for rel in filter(None, git(root, 'ls-files', '-z', '--others', '--directory').stdout.split('\0')):
+                link = os.path.join(root, rel)
+                if not os.path.islink(link):
+                    continue
+                target = os.path.realpath(link)
+                into = next((t for t in targets if t != root and R.inside(target, t)), None)
+                state = 'is broken' if not os.path.exists(link) else into and 'leads into the worktree %s' % into
+                if state:
+                    hook.warn('worktree: link %s -> %s %s; kept' % (link, os.readlink(link), state))
+    except (sweep.Timeout, OSError) as exc:
+        hook.warn('worktree: links not checked: %s' % exc)
+
+
 def release(repo, wanted, guard=None):
     with repo.locked(wait=guard is None):
         slot = find(repo, wanted)
@@ -399,6 +420,7 @@ def release(repo, wanted, guard=None):
         git_ok(slot.path, 'switch', '-q', '--detach')
         slot.save({**record, 'state': 'free'})
     print('released %s' % slot.name)
+    report_links(repo, slot)
     return 0
 
 
@@ -429,6 +451,7 @@ def release_merged(path, budget):
 def show(repo):
     lines = [s.describe() for s in repo.slots() if s.record() or os.path.lexists(s.path)]
     print('\n'.join(lines) or 'no slots')
+    report_links(repo)
     return 0
 
 

@@ -2,6 +2,16 @@
 
 One entry per release. All plugins carry the same version number.
 
+## 0.2.25 - 2026-12-29
+
+- Worktrees: a `.gitnexus` index no longer holds a slot or blocks the sweep (`gitnexus analyze` rebuilds it), and no index is built in a linked worktree; its queries read the main checkout's index.
+- `agent-hub worktree list` and `release` name, and never delete, untracked symlinks that are broken or lead into another worktree; a symlinked `node_modules` is no longer copied into a new worktree.
+- Local services: local work changes the one shared instance of a service instead of adding a copy, and tests that truncate tables use their own database there.
+- `agent-hub test` fails a Python run in which every test was skipped.
+- `docs build --wording-only` prints which answered versions it still accepts.
+- The docs gate accepts `openspec archive` after a leading `cd $(git rev-parse --show-toplevel)`.
+- Environment guard: a path or command that appears only as a search argument or a commit message is no longer refused.
+
 ## 0.2.24 - 2026-12-28
 
 - Risk flags R1 to R8 choose the steps of a change; the lanes gain `tweak` (no flag, at most 5 files), `spike` (45 minutes, never merged) and a written `hotfix` order.

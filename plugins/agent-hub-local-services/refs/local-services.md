@@ -20,6 +20,7 @@ The hook accepts exactly these container names: `shared-postgres`, `shared-redis
 Rules:
 
 1. Never start another instance of these four services in any project, for any reason; any second S3-compatible container (minio, or a second seaweedfs) counts as a duplicate. Use the shared one.
+   For local work, meet a new need by changing the existing instance of that service, also where a repo doc says to start one or to forward a remote database.
 2. Every published port, of any container, binds `127.0.0.1` only, as `127.0.0.1:host:container`; never `0.0.0.0`, a bare `host:container` pair, `-P`/`--publish-all` or host networking.
 3. A project's own compose files define none of the four.
 4. `deploy/` stacks are exempt.

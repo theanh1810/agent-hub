@@ -130,6 +130,51 @@ class WorktreeSweepTest(unittest.TestCase):
         self.assertIn(f'PASS remove {wt}', out)
         self.assertFalse(wt.exists())
 
+    def gitnexus_index(self, folder):
+        """as `gitnexus analyze` leaves it: the index folder ignores itself"""
+        folder.mkdir()
+        (folder / '.gitignore').write_text('*\n')
+        (folder / 'lbug').write_text('index\n')
+
+    def test_gitnexus_index_removed(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        self.gitnexus_index(wt / '.gitnexus')
+        out = sweep('--apply', '--repo', str(repo)).stdout
+        self.assertIn(f'PASS remove {wt}', out)
+        self.assertFalse(wt.exists())
+
+    def test_gitnexus_wiki_is_kept(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        self.gitnexus_index(wt / '.gitnexus')
+        (wt / '.gitnexus' / 'wiki').mkdir()
+        (wt / '.gitnexus' / 'wiki' / 'overview.md').write_text('wiki\n')
+        out = sweep('--apply', '--repo', str(repo)).stdout
+        self.assertIn(f'KEEP {wt}: dirty:.gitnexus/wiki/overview.md', out)
+        self.assertTrue((wt / '.gitnexus' / 'wiki' / 'overview.md').exists())
+
+    def test_work_beside_a_gitnexus_index_is_kept(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        self.gitnexus_index(wt / '.gitnexus')
+        (wt / 'notes.txt').write_text('work\n')
+        out = sweep('--apply', '--repo', str(repo)).stdout
+        self.assertIn(f'KEEP {wt}: dirty:notes.txt', out)
+        self.assertTrue((wt / '.gitnexus' / 'lbug').exists())
+
+    def test_linked_gitnexus_index_keeps_its_target(self):
+        repo = self.repo()
+        wt = self.worktree(repo)
+        target = self.tmp / 'shared-index'
+        self.gitnexus_index(target)
+        (repo / '.git' / 'info' / 'exclude').write_text('.gitnexus\n')
+        (wt / '.gitnexus').symlink_to(target)
+        out = sweep('--apply', '--repo', str(repo)).stdout
+        self.assertIn(f'PASS remove {wt}', out)
+        self.assertFalse(wt.exists())
+        self.assertEqual((target / 'lbug').read_text(), 'index\n')
+
     def test_empty_orphan_removed(self):
         orphans = self.tmp / 'orphans'
         child = orphans / 'old-task'

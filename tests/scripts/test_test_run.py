@@ -413,6 +413,9 @@ class SlotDatabaseTests(Fixture):
 PASSING = 'import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n'
 FAILING = 'import unittest\n\nclass T(unittest.TestCase):\n    def test_bad(self):\n        self.fail("boom")\n'
 
+SKIPPED = 'import unittest\n\n@unittest.' 'skip("no database")\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n'
+PARTLY = 'import unittest\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.skip' 'Test("x")\n    def test_b(self):\n        %s\n'
+
 
 class PythonTests(Fixture):
     def setUp(self):
@@ -446,6 +449,49 @@ class PythonTests(Fixture):
         self.write('tests/a/test_alpha.py', 'X = 1\n')
         self.assertIn('no tests ran', self.assert_full(5).stdout)
         self.assertNotIn('reused', self.assert_full(5).stdout)
+
+    def test_run_where_every_test_is_skipped_is_not_green(self):
+        self.write('tests/a/test_alpha.py', SKIPPED)
+        self.write('tests/b-2/test_beta.py', PARTLY % 'self.skip' 'Test("y")')
+        for mode in (['full'], ['full'], ['related', 'tests/a/test_alpha.py']):
+            with self.subTest(mode=mode):
+                result = self.hub(*mode)
+                self.assertEqual(result.returncode, 5, result.stdout + result.stderr)
+                self.assertIn('every test was skipped', result.stdout)
+                self.assertNotIn('reused', result.stdout)
+
+    def test_a_skip_of_a_whole_class_or_module_counts_only_when_nothing_else_ran(self):
+        body = '    def test_a(self):\n        pass\n'
+        in_setup = '    @classmethod\n    def setUpClass(cls):\n        raise unittest.' 'SkipTest("x")\n'
+        (self.repo / 'tests/a/test_alpha.py').unlink()
+        for name, head in (('class', 'class T(unittest.TestCase):\n' + in_setup), ('module', 'raise unittest.' 'SkipTest("x")\nclass T(unittest.TestCase):\n')):
+            with self.subTest(name=name):
+                self.write('tests/b-2/test_beta.py', 'import unittest\n' + head + body)
+                self.assertIn('every test was skipped', self.assert_full(5).stdout)
+                self.write('tests/b-2/test_gamma.py', PASSING)
+                self.assert_full(0)
+                (self.repo / 'tests/b-2/test_gamma.py').unlink()
+
+    def test_partial_skips_stay_green(self):
+        self.write('tests/a/test_alpha.py', SKIPPED)
+        self.assertIn('every test was skipped', self.assert_full(0).stdout)   # the other folder ran
+        (self.repo / 'tests/a/test_alpha.py').unlink()
+        for body in ('pass', 'with self.subTest():\n            pass\n        with self.subTest():\n            self.skip' 'Test("z")'):
+            with self.subTest(body=body):
+                self.write('tests/b-2/test_beta.py', PARTLY % body)
+                self.assertNotIn('every test was skipped', self.assert_full(0).stdout)
+        self.write('tests/b-2/test_beta.py', PASSING.replace('    def', '    @unittest.expectedFailure\n    def').replace('pass', 'self.fail()'))
+        self.assert_full(0)
+
+    def test_a_skipped_folder_does_not_hide_a_red_one_or_a_killed_run(self):
+        self.write('tests/a/test_alpha.py', SKIPPED)
+        self.write('tests/b-2/test_beta.py', FAILING)
+        self.assert_full(1)
+        self.write('tests/a/test_alpha.py', PASSING)
+        for code in range(1, 8):
+            with self.subTest(code=code):
+                self.write('tests/b-2/test_beta.py', PASSING.replace('pass', 'import os; os._exit(%d)' % code))
+                self.assert_full(code)
 
     def test_tests_unittest_cannot_see_are_red(self):
         method = '\n    def test_x(self):\n        assert False\n'

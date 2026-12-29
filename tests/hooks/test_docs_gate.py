@@ -419,6 +419,37 @@ class UntilEndTests(GateCase):
         self.assertIn("write the path out", why)
         self.assertEqual(from_folder(self.ws, "cd %s && ls" % self.ws), (0, None, ""))
 
+    def test_archive_from_the_top_of_the_checkout_is_judged_there(self):
+        subprocess.run(["git", "init", "-q", str(self.ws)], check=True)
+        self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
+        self.write("openspec/changes/ready/tasks.md", "- [x] 1.1 done\n")
+        self.write("sub/openspec/changes/chg/tasks.md", "- [x] 1.1 done\n")
+        self.write("sub/openspec/changes/ready/tasks.md", "- [ ] 1.2 open below\n")
+
+        def from_sub(command, cwd=self.ws / "sub"):
+            return self.run_hook({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd)})
+
+        for start in ("cd $(git rev-parse --show-toplevel) && ", 'cd "$(git rev-parse --show-toplevel)" && ', "cd $( git rev-parse --show-toplevel );"):
+            with self.subTest(start=start):
+                rc, dec, why = from_sub(start + "openspec archive chg --yes")
+                self.assertEqual((rc, dec), (0, "deny"))
+                self.assertIn("1.2 open", why)
+                self.assertEqual(from_sub(start + "openspec archive ready --yes")[:2], (0, None))
+        for command in ("cd '$(git rev-parse --show-toplevel)' ; openspec archive ready", "cd $(git -C /x rev-parse --show-toplevel) && openspec archive ready",
+                        "git() { echo /x; }; cd $(git rev-parse --show-toplevel) && openspec archive ready",
+                        "GIT_WORK_TREE=/x; cd $(git rev-parse --show-toplevel) && openspec archive ready",
+                        "cd $(git rev-parse --show-toplevel)/$X && openspec archive ready",
+                        "cd $(git rev-parse --show-toplevel) && cd $X && openspec archive ready",
+                        "cd $(git\nrev-parse --show-toplevel) && openspec archive ready",
+                        "cd $(git rev-parse --show-toplevel || echo /x) && openspec archive ready"):
+            with self.subTest(command=command):
+                self.assertEqual(from_sub(command)[1], "deny")
+        outside = self.root / "outside"
+        outside.mkdir()
+        rc, dec, why = from_sub("cd $(git rev-parse --show-toplevel) && openspec archive ready", outside)
+        self.assertEqual(dec, "deny")
+        self.assertIn("write the path out", why)
+
     def test_archive_named_only_in_quoted_text_is_not_an_archive(self):
         self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
         for command in ('cd "$X" && git commit -m "docs: after openspec archive chg"',

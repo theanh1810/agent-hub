@@ -96,7 +96,7 @@ An `ac_check` entry whose `met: true` the diff contradicts (the cited line does 
 
 | Field | What a bad value means |
 |---|---|
-| `reindex` | The GitNexus graph still describes pre-diff code; every later `impact` is answered confidently from a stale graph |
+| `reindex` | The GitNexus graph still describes pre-diff code; every later `impact` is answered confidently from a stale graph. `n/a - linked worktree` is correct, not a gap |
 | `diff_matches_plan: false` | Files changed that no task named: scope creep or an unrecorded decision. Read the listed paths first |
 | `plan_written_back: false` **with `status: done`** | **🔴 blocking.** The plan claims work it holds no record of; the one case that blocks alone (see `result_write_back`) |
 | `spec_synced` empty while `spec_required: true` | The UC still describes old behaviour; overlaps `spec_drift`, report the closer fit, not both |

@@ -20,6 +20,7 @@ One product, several repos. Each folder below is one repo.
 - Find every consumer in the other repos before changing a route or a response.
 
 ## Local services and env
-- Never start a second copy of a local service that already runs.
+- Local work uses the machine's shared services (`infra_dir` plugin setting), one instance per distinct service: change that instance, never add a copy. This overrides a repo doc that starts its own or forwards a remote database.
+- Tests that truncate tables use their own database in the same Postgres.
 - Each repo's main checkout holds the only real env file; worktrees link to it.
 - Never open or print an env file. Ask before adding a variable.
