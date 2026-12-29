@@ -20,7 +20,7 @@ import project_registry  # noqa: E402
 from _paths import config_dir  # noqa: E402
 
 LOCKFILES = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb")
-SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".nuxt", "coverage", ".turbo", ".cache"}
+SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".nuxt", "coverage", ".turbo", ".cache", ".gitnexus"}
 NOT_CLONED = "worktree-create: node_modules not cloned (%s); run the lockfile install"
 
 
@@ -129,6 +129,9 @@ def clone_modules(root, target):
         warn(NOT_CLONED % "lockfile differs")
         return
     for nm in modules:
+        if os.path.islink(nm):   # copied as a link it would be shared live
+            warn(NOT_CLONED % "it is a symlink")
+            continue
         rel = os.path.relpath(nm, root)
         dst = Path(target) / rel
         if not dst.parent.is_dir() or dst.exists():
@@ -188,6 +191,9 @@ def carry_uncommitted(root, target):
             dst = Path(target) / f
             dst.parent.mkdir(parents=True, exist_ok=True)
             src = Path(root) / f
+            if src.is_symlink() and src.name == "node_modules":   # a folder-only ignore rule leaves the link untracked
+                warn("worktree-create: skipped untracked symlink %s" % f)
+                continue
             if src.is_symlink():
                 os.symlink(os.readlink(src), dst)
             else:

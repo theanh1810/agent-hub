@@ -4,9 +4,9 @@
 Agent spawns it reads: `agent-hub:brainstorm` (docs check stage start), `agent-hub:implement` (stage plan; stage end with
 `after_approve: true`) and `agent-hub-ba:ba-user` with `mode: end` (stage pre-end). Bash: `openspec archive <id>` (refused while
 openspec/changes/<id>/tasks.md has an open box with no `(partial: <note>)` mark; then stage end, only when the change has a docs
-manifest or yeu-cau.yaml). Every archive of the call is checked, in the folder `cd` leaves it in; one whose folder the text does
-not show is refused. The `docs` key of a registered project's project.json: `required` (default, also for any other value)
-checks every stage, `end-only` only stage end, `off` none (open task boxes are refused all the same). Brief lines: `lane:`, `docs_dir:`, `plan_dir:`, `mode:`,
+manifest or yeu-cau.yaml). Every archive of the call is checked, in the folder `cd` leaves it in (a call that starts
+with `cd $(git rev-parse --show-toplevel)` runs at the top of the checkout of cwd); one whose folder the text does not show is
+refused. The `docs` key of a registered project's project.json: `required` (default, also for any other value) checks every stage, `end-only` only stage end, `off` none (open task boxes are refused all the same). Brief lines: `lane:`, `docs_dir:`, `plan_dir:`, `mode:`,
 `after_approve:`, `hotfix:` (one `key: value` per line, as hooks/route_guard.py; bold, backticked and JSON forms are read too).
 In a registered project a relative `docs_dir` and the archive's docs folder sit under the project folder only; a set of the same name in
 one of its repos is named, not used. Elsewhere they sit under the nearest folder, from cwd up to plan_paths.artifact_root(cwd), that holds
@@ -32,6 +32,7 @@ from _common import read_stdin_json, utf8_stdio  # noqa: E402
 LANES = ("L0", "L1", "L2-direct", "L2", "L-cfg", "L3", "L-inv", "L-ops", "hotfix", "tweak", "spike")
 CHECKED = ("L2", "L-cfg", "L3")
 ARCHIVE = re.compile(r"(?:^|[;&|(]\s*|\s)openspec\s+archive\b([^;&|\n]*)")
+CD_TOPLEVEL = re.compile(r"""\s*cd[ \t]+("?)\$\([ \t]*git[ \t]+rev-parse[ \t]+--show-toplevel[ \t]*\)\1(?=[ \t]*(?:&&|;|\n))""")
 GATED = {"agent-hub:brainstorm": "start", "agent-hub:implement": "plan", "agent-hub-ba:ba-user": "pre-end"}
 
 
@@ -241,6 +242,17 @@ def archive_ids(words):
     return []
 
 
+def with_toplevel(command, cwd):
+    """-> the command with a leading `cd $(git rev-parse --show-toplevel)` written out. Only as the first command: nothing
+    before it can have changed the folder, GIT_DIR or what `git` means."""
+    import project_registry
+    start = CD_TOPLEVEL.match(command)
+    checkout = project_registry.git_folders(cwd) if start else None
+    if not checkout or (not start.group(1) and re.search(r"[\s*?\[]", checkout[0])):   # unquoted, the shell would split it
+        return command
+    return "cd " + shlex.quote(checkout[0]) + command[start.end():]
+
+
 def decide_bash(command, cwd):
     """-> the hook output for the `openspec archive` commands of a Bash call, each judged in the folder it runs in: the first
     deny, else the joined warnings, or None"""
@@ -250,7 +262,7 @@ def decide_bash(command, cwd):
     import commit_tests_guard
     import git_guard
     folder, outer, warnings = cwd, [], []
-    for text, writes in commit_tests_guard.commands(command):
+    for text, writes in commit_tests_guard.commands(with_toplevel(command, cwd)):
         if writes is None:   # a `cd` inside a subshell ends with it
             if text == "(":
                 outer.append(folder)

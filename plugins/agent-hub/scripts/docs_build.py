@@ -5,7 +5,8 @@ usage: docs_build.py ROOT SLUG DOC [--note TEXT] [--source REL_PATH] [--wording-
   ROOT    the workspace root; SLUG the docs folder name; DOC one of yeu-cau, ban-giao, ke-hoach
   --note  the changelog line of a new version (required when the doc already has a version and its source changed)
   --source  source path relative to ROOT (default .agent-hub/docs/SLUG/DOC.yaml; ke-hoach: the plan.vi.md path, required)
-  --wording-only  the new version only rewords: what answered the version before it still counts as current (D4, D5)
+  --wording-only  the new version only rewords: what answered the version before it still counts as current (D4, D5);
+                  the build prints which answered versions that exempts
 Output PDF: ROOT/docs/ba/SLUG/DOC.pdf. Same source and template bytes -> `NOOP`, nothing touched.
 Exit: 0 built or no-op; 1 no Chrome or the PDF was not produced; 2 bad usage or source, a PDF with no manifest entry is in the way, or the temp folder is a symlink."""
 import argparse
@@ -205,6 +206,14 @@ def remove_work_files(work, doc):
         work.rmdir()
 
 
+def exempted(doc, entry):
+    """the answered versions that D4 and D5 still accept beside the current one, as text; they compare yeu-cau only"""
+    versions = [str(v) for v in range(1, entry['version']) if M.still_answers(entry, v)] if doc == 'yeu-cau' else []
+    if not versions:
+        return 'exempts no answered version from D4 and D5'
+    return f'D4 and D5 still accept an answer to version {", ".join(versions)}'
+
+
 def build(root, slug, doc, note, source_rel, wording_only=False):
     root = Path(root)
     template = Path(__file__).resolve().parents[1] / 'templates' / 'docs' / f'{doc}.html'
@@ -257,10 +266,12 @@ def build(root, slug, doc, note, source_rel, wording_only=False):
         os.replace(work / f'{doc}.pdf', pdf)
     finally:
         remove_work_files(work, doc)
-    M.bump(manifest, doc, file=pdf_rel, source=source_rel, pdf_sha=M.sha256_file(pdf),
+    entry = M.bump(manifest, doc, file=pdf_rel, source=source_rel, pdf_sha=M.sha256_file(pdf),
            source_sha=source_sha, note=note, date=today, answers=answers, wording_only=wording_only)
     M.save(root, slug, manifest)
     print(f'BUILT {doc} version {version} -> {pdf_rel}')
+    if wording_only:
+        print(f'WORDING-ONLY {doc} version {version}: {exempted(doc, entry)}')
     return 0
 
 

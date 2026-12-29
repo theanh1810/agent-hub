@@ -24,6 +24,10 @@ The primary code graph: use it before reading files when dependency or impact ma
 
 Use before changing a shared or exported symbol or a route or handler contract, or when a wave order or consumer list depends on the answer. Skip for a one-file edit with full context, a docs or config tweak.
 
+## In a linked worktree
+
+`git rev-parse --git-dir` and `--git-common-dir` differ: never run `gitnexus analyze` there (each index costs 92-318 MB). Pass the main checkout (the first entry of `git worktree list`) as `repo` to every query and compare its own HEAD in step 1; refresh a stale index in the main checkout only. That index is the base-branch view, not the worktree's edits: for files the branch changed use `Grep` and `LSP`, and say so in `Risks`. `detect_changes` also takes `worktree: <absolute worktree path>`.
+
 ## Steps
 
 1. `list_repos`: confirm the repo is indexed. Then compare the `Commit:` of the repo's `gitnexus list` entry with `git rev-parse HEAD` in its git root; behind or not indexed: an agent with `Bash` runs `gitnexus analyze --force --skip-skills --index-only` first (§ Stale index); without `Bash`: grep or Glob, report the conclusion as stale.
@@ -48,7 +52,7 @@ Bug fix: grep every caller of the function about to be touched, then fix the roo
 
 ## Stale index
 
-A graph missing recent files: an agent with `Bash` runs `gitnexus analyze --force --skip-skills --index-only` in each sub-repo's own git root (not `{workspace_root}`; closeout step 1, `refs/closeout.md`); cross-repo: `group_sync`. Without `analyze`: grep or Glob, record the limitation in `Risks`, report the conclusion as stale. The index holds analyzed files only: a file with uncommitted edits, or an untracked one, is invisible to `impact` and `api_impact` unless `--force` ran after the edit; for those files use `Grep` and `LSP`, and say so in `Risks`.
+A graph missing recent files: an agent with `Bash` runs `gitnexus analyze --force --skip-skills --index-only` in each sub-repo's own git root (its main checkout, § In a linked worktree; not `{workspace_root}`; closeout step 1, `refs/closeout.md`); cross-repo: `group_sync`. Without `analyze`: grep or Glob, record the limitation in `Risks`, report the conclusion as stale. The index holds analyzed files only: a file with uncommitted edits, or an untracked one, is invisible to `impact` and `api_impact` unless `--force` ran after the edit; for those files use `Grep` and `LSP`, and say so in `Risks`.
 
 ## Who calls it
 
@@ -56,7 +60,7 @@ Your row is in `refs/gitnexus/callers.md`: `brainstorm` · `implement` · `revie
 
 ## Key rules
 
-1. GitNexus runs only in a project repo's git root; `~/.claude` is never indexed (user, 2026-09-26: "what would it need inside claude, delete it").
+1. GitNexus indexes only a project repo's main checkout, never a linked worktree; `~/.claude` is never indexed (user, 2026-09-26: "what would it need inside claude, delete it").
 2. Reindex is closeout step 1 plus § Stale index; no hook reindexes.
 
 ## Gotchas

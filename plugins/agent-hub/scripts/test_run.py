@@ -11,16 +11,16 @@ usage: agent-hub test related <file>...   the tests of the changed files (Dart b
 
 A folder with no pubspec.yaml or package.json is a Python project when `tests/` or its root holds `test_*.py`. Its test files are
 the `test_*.py` at its root, under a folder named `tests`, or elsewhere when they define a test (fixtures and testdata folders left
-out); every folder holding one runs in its own `python3 -B -I -u` unittest discovery, the project root put back on sys.path. A folder that runs no test, or a test
-unittest cannot see (a file name that is no identifier, a bare `def test_*`, or a `class Test*` with no base but `object`), is
-red. `related` runs the test files named `test_<module>*.py` or importing the module, and every folder when a changed file has no such test. Where a
+out); every folder holding one runs in its own `python3 -B -I -u` unittest discovery, the project root put back on sys.path. A folder that runs no test, a run
+whose tests are all skipped (some skipped is green), or a test unittest cannot see (a file name that is no identifier, a bare
+`def test_*`, or a `class Test*` with no base but `object`), is red. `related` runs the test files named `test_<module>*.py` or importing the module, and every folder when a changed file has no such test. Where a
 manifest exists, its runner is used and the Python tests are not run.
 
 In a worktree slot with linked env files the run gets the database variables of the repo (DATABASE_URL and DIRECT_URL unless
 `agent-hub worktree database-env` declared others) set to the slot's own database, and is refused without one; a repo declared
 with --none runs as it is.
 
-Exit 0 green, the runner's own code when red (5 for a Python folder that runs no test), 2 usage, no supported runner or no slot database, 3 no related test found.
+Exit 0 green, the runner's own code when red (5 for a Python folder that runs no test, or a run that skips them all), 2 usage, no supported runner or no slot database, 3 no related test found.
 """
 import argparse
 import ast
@@ -52,7 +52,25 @@ PYTHON_DEPENDENCIES = ("requirements*.txt", "pyproject.toml", "setup.py", "setup
                        "poetry.lock", "uv.lock")
 NOT_TEST_FOLDERS = {"fixtures", "testdata", "node_modules", "__pycache__", SCRATCH}
 # -I also drops the project root from sys.path; unittest is imported before it returns, so no project file shadows the runner
-UNITTEST = ["python3", "-B", "-I", "-u", "-c", "import os, sys, unittest; sys.path.insert(0, os.getcwd()); unittest.main(module=None)"]
+ALL_SKIPPED = "every test was skipped"
+RUNNER = """import os, sys, unittest
+sys.path.insert(0, os.getcwd())
+class Result(unittest.TextTestResult):
+    ran = False
+    def addSuccess(self, test):
+        self.ran = True
+        super().addSuccess(test)
+    def addSubTest(self, test, subtest, err):
+        self.ran = self.ran or err is None
+        super().addSubTest(test, subtest, err)
+class Runner(unittest.TextTestRunner):
+    resultclass = Result
+result = unittest.main(module=None, testRunner=Runner, exit=False).result
+if result.wasSuccessful() and result.skipped and not (result.ran or result.expectedFailures):
+    print("%s")
+sys.exit(not result.wasSuccessful())
+""" % ALL_SKIPPED   # the skip count of the summary line also counts skipped classes and subtests, so it cannot be compared with `Ran N`
+UNITTEST = ["python3", "-B", "-I", "-u", "-c", RUNNER]
 UNITTEST_SUMMARY = re.compile(r"^Ran (\d+) tests? in [\d.]+s\s*$", re.M)
 GREEN_TAIL, RED_TAIL = 3, 30
 DART_DIRECTIVE = re.compile(r"""^\s*(import|export|part)\s+(['"][^;]*);""", re.M)
@@ -133,6 +151,11 @@ def reuse_key(root, top, command, interpreter=None):
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
+def shown(command):
+    """The command as one line for the screen."""
+    return " ".join("unittest" if word == RUNNER else word for word in command)
+
+
 def run(command, root, top, variables=None, verdict=None):
     """Run command in root, `variables` added to the environment, with all output in a new log; print the summary and return (exit code, log path).
 
@@ -152,9 +175,8 @@ def run(command, root, top, variables=None, verdict=None):
     if verdict:
         code = verdict(output, code)
     lines = output.splitlines()
-    shown = " ".join([Path(command[0]).name] + command[1:])
     status = "ok  " if code == 0 else "FAIL (exit %d)" % code
-    print("%s %s (%ds) log: %s" % (status, shown, time.monotonic() - started, log))
+    print("%s %s (%ds) log: %s" % (status, shown([Path(command[0]).name] + command[1:]), time.monotonic() - started, log))
     print("\n".join(lines[-(GREEN_TAIL if code == 0 else RED_TAIL):]), flush=True)
     return code, log
 
@@ -294,8 +316,14 @@ def discover_command(root, folder, pattern):
     return command + ["-t", str(top_level.relative_to(root))] if top_level != folder else command
 
 
+def all_skipped(output):
+    return ALL_SKIPPED in output.splitlines()
+
+
 def ran_tests(output, code):
     summaries = UNITTEST_SUMMARY.findall(output)
+    if code == 0 and all_skipped(output):
+        return code   # run_python judges it with the other folders
     if code == 0 and (not summaries or int(summaries[-1]) == 0):
         return NO_TESTS
     return code
@@ -319,14 +347,18 @@ def unseen_by_unittest(path):
 
 
 def run_python(commands, root, top, variables=None):
-    """Every command runs, red or not; -> (first non-zero exit code or 0, the log paths)."""
-    code, logs = 0, []
+    """Every command runs, red or not; -> (first non-zero exit code, NO_TESTS when all of them only skipped, or 0; the log paths)."""
+    code, logs, skipped = 0, [], []
     for command in commands:
         result, log = run(command, root, top, variables, verdict=ran_tests)
         if result == NO_TESTS:
-            print("no tests ran: %s" % " ".join(command))
+            print("no tests ran: %s" % shown(command))
         code = code or result
         logs.append(log)
+        skipped.append(result == 0 and all_skipped(Path(log).read_text(encoding="utf-8", errors="replace")))
+    if skipped and all(skipped):
+        print("FAIL no tests ran: %s" % ALL_SKIPPED)
+        code = NO_TESTS
     return code, " ".join(logs)
 
 
@@ -426,7 +458,7 @@ def full(cwd, top, fresh):
         age = time.time() - entry.stat().st_mtime
         if age < REUSE_SECONDS:
             print("reused: green on this tree %dh%02dm ago, no run: %s (log: %s)"
-                  % (age // 3600, age % 3600 // 60, " ".join(command), entry.read_text(encoding="utf-8")))
+                  % (age // 3600, age % 3600 // 60, shown(command), entry.read_text(encoding="utf-8")))
             return 0
     code, log = start()
     if code == 0:

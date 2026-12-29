@@ -28,7 +28,8 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I leaves the script folder off sys.path
 from _paths import config_dir
 
-REGENERABLE = ('node_modules', 'dist', 'build', '.next', 'target', 'coverage', '.turbo', '__pycache__', '.venv')
+REGENERABLE = ('node_modules', 'dist', 'build', '.next', 'target', 'coverage', '.turbo', '__pycache__', '.venv',
+               '.gitnexus')   # rebuilt by `gitnexus analyze`
 TASK_DB = 'task-db.sh'   # found by task_db_command()
 APPLY = False      # set by main(); read by judge_worktree
 JSON_OUT = False   # set by main(); keeps stdout valid JSON
@@ -126,8 +127,10 @@ def condition_saved(wt, name, apply):
     return None
 
 
-def regenerable(rel):
-    return any(part in REGENERABLE for part in rel.split('/'))
+def regenerable(rel, names=REGENERABLE):
+    if '/.gitnexus/wiki/' in f'/{rel}/':   # written by `gitnexus wiki`; analyze does not rebuild it
+        return False
+    return any(part in names for part in rel.split('/'))
 
 
 def same_bytes(wt, main, rel):
