@@ -17,6 +17,8 @@ when the sha is its HEAD, else in the one repository where a refused `agent-hub 
 A request only locates the repository: its HEAD must still be that commit, and the systemMessage names the repository. The
 sha is the HEAD in full, or a prefix of 7 or more characters that no other object of the repository shares; anything else
 is refused with a systemMessage. It is recorded with AGENT_HUB_BLOCKS=0 too, because git_guard.py asks for it either way.
+`ch\u1ed1t done <code>` and `ch\u1ed1t \u0111\u00f3ng <code>` (or unaccented) as the whole prompt confirm a feature's done items or close
+it (scripts/feature.py), under the same rules: not from an agent or a headless session, and with AGENT_HUB_BLOCKS=0 too.
 Limit: same-uid trust. This stops accidents and casual forging, not a determined attacker on the same account, who can
 set CLAUDE_CODE_ENTRYPOINT.
 """
@@ -38,6 +40,9 @@ APPROVAL = re.compile(
 LINE_END = re.compile(r"[ \t]*[.!]?\s*")
 BATCH_APPROVAL = re.compile(r"\s*approve[ \t]+batch\b[ \t]*(\S*)\s*", re.I)
 SHA_PREFIX = re.compile(r"[0-9a-f]{7,64}")
+CONFIRM_PHRASE = r"ch(?:\u1ed1|o)t[ \t]+(done|\u0111\u00f3ng|dong)[ \t]+([0-9a-f]{8})\b"
+CONFIRMATION = re.compile(r"\s*" + CONFIRM_PHRASE + r"[ \t]*[.!]?\s*", re.I)
+CONFIRM_LINE = re.compile(r"^[ \t]*" + CONFIRM_PHRASE, re.I | re.M)
 TTL_S = 30 * 60
 HEADLESS_REFUSAL = ("Nothing was approved: a session run by `claude -p` or the SDK cannot approve. "
                     "Type the same message in an interactive Claude Code session.")
@@ -139,6 +144,33 @@ def headless():
     return os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("sdk")
 
 
+def confirm_kind(word):
+    return "done" if word.lower() == "done" else "close"
+
+
+def confirm_feature(prompt):
+    """Act on a `ch\u1ed1t done` or `ch\u1ed1t \u0111\u00f3ng` phrase whose code waits; return the message for the user, or None."""
+    text = unicodedata.normalize("NFC", prompt)
+    named = [(confirm_kind(word), code.lower()) for word, code in CONFIRM_LINE.findall(text)]
+    if not named:
+        return None
+    try:
+        sys.path.insert(0, str(_common.plugin_root() / "scripts"))
+        import feature
+        waiting = [(kind, code) for kind, code in named
+                   if (feature.confirm_folder() / "pending" / ("%s-%s.json" % (kind, code))).is_file()]
+        if not waiting:
+            return None
+        if not CONFIRMATION.fullmatch(text):
+            return ("Nothing was confirmed: a confirmation counts only when it is the whole message, and this one holds "
+                    "other text. Send the phrase and its code alone.")
+        if headless():
+            return HEADLESS_REFUSAL
+        return feature.confirmed_by_user(*waiting[0])
+    except Exception as err:   # the user typed a confirmation: say that it was not stored
+        return "Nothing was confirmed: %s: %s" % (type(err).__name__, err)
+
+
 def approve_codes(prompt):
     """Act on the pending codes a prompt names; return the message for the user, or None."""
     waiting = {code: cmd for code in quoted_codes(prompt) if (cmd := pending_command(code)) is not None}
@@ -159,7 +191,7 @@ def main():
         if batch_approval:
             message = HEADLESS_REFUSAL if headless() else approve_batch(batch_approval.group(1).lower(), data.get("cwd"))
         else:
-            message = None if _state.blocks_off() else approve_codes(prompt)
+            message = confirm_feature(prompt) or (None if _state.blocks_off() else approve_codes(prompt))
         if message:
             sys.stdout.write(_common.envelope("UserPromptSubmit", system_message=message) + "\n")
     except Exception:

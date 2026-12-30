@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""docs_check: the docs gate checks D1-D7 and `clean` (refs/docs-catalogue.md, refs/artifact-layout.md).
+"""docs_check: the docs gate checks D1-D10 and `clean` (refs/docs-catalogue.md, refs/artifact-layout.md).
 
 usage: docs_check.py check DOCS_DIR --stage start|plan|pre-end|end [--plan-dir DIR]
        docs_check.py clean ROOT [--apply] [--whole-workspace]
@@ -34,10 +34,12 @@ STAGES = ('start', 'plan', 'pre-end', 'end')
 MAX_PDF_BYTES = 10 * 1024 * 1024
 SOURCES = {'yeu-cau': 'yeu-cau.yaml', 'ban-giao': 'ban-giao.yaml'}
 PDFS = {f'{d}.pdf' for d in M.DOCS}
+AI_FILES = ('docs.yaml', 'feature.yaml', *SOURCES.values())   # what .agent-hub/docs/<slug>/ may hold
 # the only names clean may remove: what docs_build writes in its work folder and docs_manifest.save's mkstemp file
 GENERATED = re.compile(rf'\.cm-tmp/docs-build-[^/]+-({"|".join(M.DOCS)})/\1\.(html|pdf)|\.agent-hub/docs/[^/]+/\.docs-[a-z0-9_]{{8}}\.tmp')
 REFS = Path(__file__).resolve().parents[1] / 'refs' / 'artifact-layout.md'
 ALLOW_SECTIONS = ('Where writing is allowed', 'Parent project and worktrees')
+DROPPED = '(b\u1ecf)'   # a dropped requirement or item keeps its row with this prefix
 SKIP_DIRS = ('.git', '.worktrees', 'node_modules')
 PROTECTED_NAMES = ('CLAUDE.md', 'AGENTS.md')   # a workspace root may carry these untracked: never listed
 PROTECTED_PREFIXES = ('openspec/', 'docs/brainstorm/', '.claude/')   # the spec layer, the inbox row's extra files, local settings
@@ -109,12 +111,46 @@ def check_pdf(root, slug, doc, entry):
     return out
 
 
+def default_source(slug, doc, plan_dir):
+    """-> where the source of a doc is when its manifest entry names none"""
+    return f'{plan_dir}/plan.vi.md' if doc == 'ke-hoach' else f'.agent-hub/docs/{slug}/{doc}.yaml'
+
+
+def find_source(root, rel):
+    """-> the source file of a doc, also after `openspec archive` moved its change folder; None when there is none"""
+    path = Path(root) / rel
+    if path.is_file():
+        return path
+    change = path.parent
+    if change.parent.name != 'changes':
+        return None
+    moved = re.compile(r'(\d{4}-\d{2}-\d{2}-)?' + re.escape(change.name))
+    found = sorted(p / path.name for p in (change.parent / 'archive').glob('*') if moved.fullmatch(p.name) and (p / path.name).is_file())
+    return found[-1] if found else None
+
+
+def check_fresh(root, slug, doc, entry, plan_dir):
+    """D8 of one built doc: its source is still what the PDF was built from -> list of (id, reason)"""
+    history = (entry or {}).get('history')
+    if not history:
+        return []   # D3 reports it
+    rel = entry.get('source') or default_source(slug, doc, plan_dir)
+    source = find_source(root, rel)
+    if source is None:
+        return [('D8', f'{doc}: source {rel} is missing, so nothing says the PDF is current')]
+    last = history[-1]
+    if last.get('input_sha256'):
+        current = M.sha256_file(source) == last['input_sha256']
+    else:   # built before input_sha256 was stored: the same inputs with today's template
+        current = M.build_sha(source, doc, entry.get('answers') or {}) == last.get('source_sha256')
+    return [] if current else [('D8', f'{doc}: {rel} is not what the PDF was built from; rebuild with agent-hub docs build')]
+
+
 def check_source(root, slug, doc, entry, plan_dir):
     """D1 of one doc before its PDF is due: its source is there, or its PDF is already built -> list of (id, reason)"""
     if not check_pdf(root, slug, doc, entry):
         return []
-    default = f'{plan_dir}/plan.vi.md' if doc == 'ke-hoach' else f'.agent-hub/docs/{slug}/{doc}.yaml'
-    rel = (entry or {}).get('source') or default
+    rel = (entry or {}).get('source') or default_source(slug, doc, plan_dir)
     path = Path(root) / rel
     found = path.is_file() and path.stat().st_size if doc == 'ke-hoach' else read_yaml(path)
     return [] if found else [('D1', f'{doc}: source {rel} is missing, unreadable or empty')]
@@ -179,6 +215,49 @@ def check_rows(root, docs):
     return [('D6', f'ban-giao has no row for {", ".join(missing)}')] if missing else []
 
 
+def is_dropped(row):
+    """-> True for a requirement or item that was dropped: its row stays with this prefix"""
+    return unicodedata.normalize('NFC', str(row.get('text') or '')).strip().startswith(DROPPED)
+
+
+def check_status(root, slug, docs):
+    """D9 -> list of (id, reason): each R and A row of ban-giao is done with a note, or feature.yaml waives it with a reason"""
+    yc = read_yaml(Path(root) / ((docs.get('yeu-cau') or {}).get('source') or ''))
+    bg = read_yaml(Path(root) / ((docs.get('ban-giao') or {}).get('source') or ''))
+    if yc is None or bg is None:
+        return []   # D6 reports it
+    waivers = (read_yaml(Path(root) / '.agent-hub' / 'docs' / slug / 'feature.yaml') or {}).get('waivers')
+    waived = {w.get('what') for w in (waivers if isinstance(waivers, list) else [])
+              if isinstance(w, dict) and str(w.get('reason') or '').strip()}
+    dropped = {r.get('id') for key in ('requirements', 'acceptance') for r in yc.get(key) or [] if isinstance(r, dict) and is_dropped(r)}
+    wanted = set(ids_of(yc)) - waived - dropped
+    bad = [i['id'] for i in (bg.get('items') or []) if isinstance(i, dict) and i.get('id') in wanted
+           and (i.get('status') != 'done' or not str(i.get('note') or '').strip())]
+    return [('D9', f'ban-giao rows not done with a note and not waived: {", ".join(bad)}')] if bad else []
+
+
+def other_sets(root, slug):
+    """-> the folders under or above root that hold a set of this slug, besides root's own two"""
+    root = Path(os.path.abspath(root))
+    own = (root / '.agent-hub' / 'docs' / slug, root / 'docs' / 'ba' / slug)
+    found = [p / '.agent-hub' / 'docs' / slug for p in root.parents]
+    shown = []
+    for base, dirs, _ in os.walk(root):
+        # a linked worktree (`.git` is a file) and the scratch folders hold copies, not sets
+        dirs[:] = sorted(d for d in dirs if d not in (*SKIP_DIRS, '.cm-tmp') and not os.path.isfile(os.path.join(base, d, '.git')))
+        found.append(Path(base) / '.agent-hub' / 'docs' / slug)
+        shown.append(Path(base) / 'docs' / 'ba' / slug)
+    found = [p for p in found if any((p / name).is_file() for name in AI_FILES)]
+    found += [p for p in shown if any((p / name).is_file() for name in PDFS)]
+    return [p for p in found if p not in own]
+
+
+def check_single(root, slug):
+    """D10 -> list of (id, reason): a duplicate, nested or misplaced set"""
+    own = Path(os.path.abspath(root)) / '.agent-hub' / 'docs' / slug
+    return [('D10', f'{slug} has another set at {p} beside {own}') for p in other_sets(root, slug)]
+
+
 def check_allowlist(root, slug):
     """D7 -> list of (id, reason)"""
     root, out = Path(root), []
@@ -188,9 +267,9 @@ def check_allowlist(root, slug):
                 if not p.name.startswith('.') and p.name not in PDFS]
     ai = root / '.agent-hub' / 'docs' / slug
     if ai.is_dir():
-        out += [('D7', f'.agent-hub/docs/{slug}/{p.name} is not the manifest or a source')
+        out += [('D7', f'.agent-hub/docs/{slug}/{p.name} is not the manifest, the feature record or a source')
                 for p in sorted(ai.iterdir())
-                if not p.name.startswith('.') and p.name != 'docs.yaml' and p.name not in SOURCES.values()]
+                if not p.name.startswith('.') and p.name not in AI_FILES]
     # the exact folders docs_build makes: a `docs-build-{slug}-*` glob would also take the build of slug `{slug}-x`
     out += [('D7', f'.cm-tmp/docs-build-{slug}-{doc} is a leftover of a docs build')
             for doc in M.DOCS if (root / '.cm-tmp' / f'docs-build-{slug}-{doc}').exists()]
@@ -216,6 +295,11 @@ def check_docs(root, slug, stage, plan_dir=None):
         found += check_design(root, plan_dir, docs.get('yeu-cau'))
     if stage == 'end':
         found += check_rows(root, docs)
+        found += check_status(root, slug, docs)
+        found += check_single(root, slug)
+        for doc in M.DOCS:
+            if doc in docs:
+                found += check_fresh(root, slug, doc, docs[doc], plan_dir)
     found += check_allowlist(root, slug)
     return [f'FAIL {i} {r}' for i, r in found]
 
@@ -262,7 +346,7 @@ def classify(rel, patterns, managed):
             return 'unmanaged'
         return 'ok' if len(parts) == 4 and parts[3] in PDFS else 'unknown'
     if parts[:2] == ['.agent-hub', 'docs'] and len(parts) > 3:
-        return 'ok' if len(parts) == 4 and parts[3] in ('docs.yaml', *SOURCES.values()) else 'unknown'
+        return 'ok' if len(parts) == 4 and parts[3] in AI_FILES else 'unknown'
     return 'ok' if any(p.fullmatch(rel) for p in patterns) else 'unknown'
 
 

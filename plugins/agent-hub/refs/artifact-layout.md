@@ -39,6 +39,7 @@ Every path below resolves from `{workspace_root}` (§ Where the workspace root i
 | `{plan_dir}/errors.yaml` | any | with the change; byte-exact, never compressed |
 | `{plan_dir}/questions.md` | brainstorm | each clarify round's questions and the user's answers, written before brainstorm returns |
 | `{plan_dir}/review.md` | reviewer · test | one file, one section per review round, earlier rounds kept (`refs/review-trail.md § Trigger and location`) |
+| `{plan_dir}/test-report.md`, `{plan_dir}/dev-result.md`; with no plan the same two names in the run's `docs/changes/` record folder | main thread, from the return of the agent that ran the tests or tried the build on dev | the evidence files of a docs-lane feature record (`refs/docs-catalogue.md § Done items and the feature record`) |
 | `{plan_dir}/reviews/annex-<n>.md` | main thread | a second opinion's result, beside `review.md` (`refs/gates.md`) |
 | `docs/changes/adhoc/{YYYY-MM-DD}-{slug}/reviews/annex-<n>.md` | main thread | a second opinion's result of a run with no plan, beside its `independent.md` (`refs/gates.md`) |
 | `{plan_dir}/evidence/` | reviewer · test | only when images or logs must outlive the run: **at most 3 files** per task, only what a finding cites |
@@ -93,7 +94,7 @@ Paths of a parent project, resolved from `{workspace_root}`; they are not in the
 | `CLAUDE.md` | the same `--scaffold` | a relative link to the hub's `AGENTS.md` |
 | `{sub_repo}/CLAUDE.local.md` | the same commands with `--bridge` | untracked link in a linked repo's main checkout to the hub's `AGENTS.md` |
 | `.agent-hub/analysis/{slug}.md` | the agent whose brief names it | an analysis report (measurement, audit, design study) that a record lists under `sources:`; with the workspace |
-| `.agent-hub/docs/{slug}/` | ba-user (`yeu-cau.yaml`, `ban-giao.yaml`); `agent-hub docs build` (`docs.yaml`) | the AI set of the docs: sources and the manifest, nothing else; living |
+| `.agent-hub/docs/{slug}/` | ba-user (`yeu-cau.yaml`, `ban-giao.yaml`); `agent-hub docs build` (`docs.yaml`); `agent-hub feature` (`feature.yaml`) | the AI set of the docs: sources, the manifest and the feature record, nothing else; living |
 | `.agent-hub/project.json` | `agent-hub project init` / `add-repo` | the parent project's registry: name, `docs` setting, repos with path and base branch |
 | `.agent-hub/worktrees/{repo}--{name}.json` | the worktree hook | the marker of one worktree of a parent project; deleted by `agent-hub worktree-reap` with the worktree |
 | `.worktrees/{repo}--{name}/` | the worktree hook | a git worktree of a parent project's repo, removed by `agent-hub worktree-reap` (§ Parent project and worktrees) |

@@ -10,7 +10,7 @@ Spawn cap (RAM): at most 3 subagents or `claude -p` runs at once; wait for one t
 
 ## Docs lanes
 
-L2 small, L-cfg and L3 produce the docs set of `refs/docs-catalogue.md`: they start with `agent-hub-ba:ba-user` mode start (the text sources; when each PDF is built: that file), every later brief carries `lane:` and `docs_dir:` (L3 also `plan_dir:`), and after the final-gate `Approve` `ba-user` mode end runs before the archive (`refs/closeout.md § End of a run`, step 8). Exempt lanes: `refs/docs-catalogue.md § Lanes and steps`.
+L2 small, L-cfg and L3 produce the docs set of `refs/docs-catalogue.md`: they start with `agent-hub-ba:ba-user` mode start (the text sources; when each PDF is built: that file), every later brief carries `lane:` and `docs_dir:` (L3 also `plan_dir:`), and after the final-gate `Approve` `ba-user` mode end runs before the archive (`refs/closeout.md § End of a run`, step 8). The user confirms the done items before the first implement spawn, and closes the feature after its merge and dev try-out (`refs/docs-catalogue.md § Done items and the feature record`). Exempt lanes: `refs/docs-catalogue.md § Lanes and steps`.
 
 ## L0 answer
 

@@ -43,7 +43,7 @@ Workflow step 5, in every mode that reaches it. Owe: the cited root cause; candi
 
 **Amendments.** Edit only the changed tasks, in place, and name their ids in the handoff. Living files are never copied (`refs/plan-lane.md § Where the files live`).
 
-**Returns.** `completed` with `plan_check`; `needs_user_input` when a user fact is missing; `needs_design` for a new screen, flow or component (`refs/lanes.md`).
+**Returns.** `completed` with `plan_check` and the done items (`refs/roles/brainstorm/intake.md § Intake`); `needs_user_input` when a user fact is missing; `needs_design` for a new screen, flow or component (`refs/lanes.md`).
 
 ## `error-batch`
 
