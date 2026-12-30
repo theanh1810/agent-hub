@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """check: the package repo's one check command.
 
-usage: tools/check.py ruleset           run tools/check-ruleset.sh over plugins/agent-hub (needs bash; Windows: Git Bash or WSL), then the dead-pointer check over every plugin
+usage: tools/check.py ruleset           run tools/check-ruleset.sh over plugins/agent-hub (needs bash; Windows: Git Bash or WSL), then the dead-pointer check over every plugin and the one-version check of plugin.json and CHANGELOG.md
        tools/check.py plan PLAN [args]  the Exec rule (every task names Exec: sonnet|astra; astra never covers business logic), then the plugin's plan-check.py; --exec-only stops after the Exec rule
        tools/check.py plan-render PLAN  plan.vi.md carries design.yaml's id, Files, Covers and Test, one block per task
        tools/check.py installed [--cache DIR] [PLUGIN...]  read-only: compare each plugin's files with the installed cache copy of the same version (default cache ~/.claude/plugins/cache/agent-hub); exit 1 on drift
        tools/check.py layers [--fixture NAME] [--core FILE] [FILES]  check CLAUDE.md layers (tools/layers_check.py)
 """
+import json
 import os
 import re
 import subprocess
@@ -234,6 +235,21 @@ def pointer_problems(repo):
     return out
 
 
+def version_problems(repo):
+    """Every plugin.json carries the version of the newest dated CHANGELOG.md entry; an `## Unreleased` section is not one."""
+    repo = Path(repo)
+    log = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    entry = re.search(r"(?m)^## (\d+\.\d+\.\d+) - \d{4}-\d{2}-\d{2}[ \t]*$", log)
+    if not entry:
+        return ["CHANGELOG.md has no `## X.Y.Z - YYYY-MM-DD` entry"]
+    out = []
+    for path in sorted(repo.glob("plugins/*/.claude-plugin/plugin.json")):
+        version = json.loads(path.read_text(encoding="utf-8")).get("version")
+        if version != entry.group(1):
+            out.append("%s is %s; the newest CHANGELOG.md entry is %s" % (path.relative_to(repo).as_posix(), version, entry.group(1)))
+    return out
+
+
 def main(argv):
     if argv[:1] == ["installed"]:
         return _installed(argv[1:])
@@ -259,7 +275,10 @@ def main(argv):
         dead = pointer_problems(REPO)
         for line in dead:
             print("FAIL pointer " + line)
-        rc = rc or int(bool(dead))
+        versions = version_problems(REPO)
+        for line in versions:
+            print("FAIL version " + line)
+        rc = rc or int(bool(dead or versions))
     return rc
 
 

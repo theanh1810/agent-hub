@@ -17,6 +17,26 @@ A person, not an agent, runs `/doctor prompt-audit plugins/agent-hub` in an inte
 4. Package with `python3 tools/package.py`. It validates the tree first; `--no-validate` is for debugging only, never for a release.
 5. Add one short `CHANGELOG.md` entry for the release, taking the Unreleased section.
 
+## Versions and tags
+
+- Versions follow SemVer 2.0.0. While 0.x, new behaviour or a stricter or breaking gate takes a new MINOR and fixes alone take a new PATCH; 1.0.0 is the user's call.
+- All plugins carry one version.
+- `CHANGELOG.md` holds one entry per released version, `## X.Y.Z - YYYY-MM-DD`, with that version and its release date; `check.py ruleset` compares the newest one with every `plugin.json`.
+- Each release has an annotated tag `vX.Y.Z` on its `release` commit, and the tag message holds the source commit sha.
+- A published tag stays where it is, under its name; a bad release is fixed by a new PATCH.
+- `release` moves by fast-forward only.
+
+## Publishing
+
+After the gates above, on the maintainer's say-so:
+
+1. Commit and push the source branch.
+2. Run `python3 tools/package.py` on that commit; it writes `build/release/`.
+3. In a worktree of `origin/release`, `rsync -a --delete --exclude .git --exclude .agent-hub-package <source>/build/release/ ./`, then commit `agent-hub release X.Y.Z`.
+4. `git tag -a vX.Y.Z -m "agent-hub X.Y.Z, source <source commit sha>"`.
+5. `git push origin HEAD:release vX.Y.Z`.
+6. `claude plugin marketplace update agent-hub`, then `claude plugin update <name>@agent-hub` for each plugin; restart the session so new hooks load.
+
 ## Working rules
 
 - Edit shipped rules under `plugins/`; `tools/` and `tests/` hold maintainer scripts and are not shipped.

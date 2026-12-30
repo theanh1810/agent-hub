@@ -502,6 +502,7 @@ tests/tools/fixtures/layers/ok/workspace.CLAUDE.md	NEW	offload-9router	OFF
 tests/tools/test_check_layers.py	NEW	offload-9router	OFF
 tests/tools/test_check_plan_exec.py	NEW	offload-9router	OFF
 tests/tools/test_check_installed.py	NEW	check installed drift report	OFF
+tests/tools/test_check_versions.py	NEW	versioning rule 0.3.0	OFF
 tests/tools/test_plan_render.py	NEW	offload-9router	OFF
 tools/layers_check.py	NEW	offload-9router	OFF
 plugins/agent-hub/templates/plan/design-template.yaml	NEW	offload-9router	OFF

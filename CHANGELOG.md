@@ -2,7 +2,7 @@
 
 One entry per release. All plugins carry the same version number.
 
-## 0.2.26 - 2026-12-30
+## 0.3.0 - 2026-12-30
 
 - Feature record: `agent-hub feature confirm|check|link|status|close` keeps one `feature.yaml` per feature, from its done items (each with the way it is verified) to the close.
 - Two messages only the user can type, each a fixed phrase and a code printed by `feature confirm` or `feature close`, confirm the done items and close a feature; agents are refused writing them or moving `feature_gate_from` of a project.
