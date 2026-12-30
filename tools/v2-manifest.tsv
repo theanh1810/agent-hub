@@ -1286,3 +1286,7 @@ plugins/agent-hub/scripts/batch.py	NEW	tang-toc-quy-trinh-hub	OFF
 plugins/agent-hub/scripts/tick.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_batch.py	NEW	tang-toc-quy-trinh-hub	OFF
 tests/scripts/test_tick.py	NEW	tang-toc-quy-trinh-hub	OFF
+plugins/agent-hub/hooks/feature_note.py	NEW	feature-done-gates	OFF
+plugins/agent-hub/scripts/feature.py	NEW	feature-done-gates	OFF
+tests/hooks/test_feature_note.py	NEW	feature-done-gates	OFF
+tests/scripts/test_feature.py	NEW	feature-done-gates	OFF

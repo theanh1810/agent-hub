@@ -13,6 +13,7 @@
 - First message after a stated request: restate in your words, name what the findings touch and what the user may not have thought of (a constraint, a conflict, a cheaper path), then the questions.
 - "Just guess" or "what do you think" → propose one concrete answer to confirm; do not ask again.
 - **A `requirements_doc` in the brief**: read it before the first question and use it by `agent-hub-ba/refs/document.md § 2`: each `R<n>` is covered or named out of scope with its reason, `A<n>` seed the acceptance list, the open-items table is the first clarify questions, `none_stated` is unknown not fact. Never edit the file; record `requirements_map` (`R<n>` and `A<n>` to task ids) in the machine record.
+- **Done items** (a docs lane): return each live `A<n>` under `## Changes / Plan` with its text in the "Khi ... thì ..." form, `covers` and `how`, plus each item you propose to add, so that main thread can ask the user about them one by one (`refs/docs-catalogue.md § Done items and the feature record`). A vague word gets a number or a named example, or a question.
 - "Need to know" includes goals, non-goals and anti-goals (what makes it fail though technically correct).
 - Say size in plain words ("small", "a whole project"). A job growing mid-way: stop, say so, raise the design-document size; never continue silently.
 - Some grounding done and the work **complex** → offer to look deeper (code, files, web), saying what would be searched; the user decides (`needs_user_input`). Simple and medium work scans by default.

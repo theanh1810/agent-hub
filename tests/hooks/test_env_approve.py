@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -149,6 +150,74 @@ class EnvApprove(unittest.TestCase):
                 p = approve("hello " + CODE, self.state, raw=raw) if raw is not None else approve("hello " + CODE, self.state)
                 self.assertEqual((p.returncode, p.stdout), (0, ""))
         self.assertFalse(self.marker.exists())
+
+
+class Confirmations(unittest.TestCase):
+    """`chốt done <code>` and `chốt đóng <code>`: the user's own message stores a feature confirmation (AC-2.2-1, AC-2.2-2)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.state = str(self.tmp / "state")
+        self.root = self.tmp / "hub"
+        ai = self.root / ".agent-hub" / "docs" / "demo"
+        ai.mkdir(parents=True)
+        (ai / "yeu-cau.yaml").write_text(
+            "requirements:\n  - {id: R1, text: a}\nacceptance:\n  - {id: A1, text: 'Khi a th\u00ec b', covers: [R1], how: h}\n",
+            encoding="utf-8")
+        self.folder = self.tmp / "state" / "config" / "agent-hub" / "confirm"
+        env = dict(os.environ, CLAUDE_CONFIG_DIR=str(self.tmp / "state" / "config"))
+        p = subprocess.run([sys.executable, str(SCRIPT.parents[1] / "scripts" / "feature.py"), "confirm",
+                            str(self.root / "docs" / "ba" / "demo")], capture_output=True, text=True, env=env, encoding="utf-8")
+        self.code = p.stdout.split()[-1]
+
+    def stored(self):
+        return list(self.folder.glob("done/*.json"))
+
+    def say(self, prompt, extra_env=None, **extra):
+        p = approve(None, self.state, raw=json.dumps({"prompt": prompt, **extra}), extra_env=extra_env)
+        self.assertEqual((p.returncode, p.stderr), (0, ""))
+        return json.loads(p.stdout)["systemMessage"] if p.stdout else ""
+
+    def test_the_whole_message_stores_the_confirmation_and_says_so(self):
+        for prompt in ("ch\u1ed1t done " + self.code, "Chot Done %s.\n" % self.code.upper(),
+                       unicodedata.normalize("NFD", "ch\u1ed1t done " + self.code)):
+            with self.subTest(prompt=prompt):
+                self.assertIn("Done items of demo confirmed", self.say(prompt))
+                self.assertEqual(len(self.stored()), 1)
+                self.stored()[0].unlink()
+
+    def test_the_close_message_is_judged_as_a_closing(self):
+        (self.folder / "pending" / ("close-%s.json" % self.code)).write_text(
+            (self.folder / "pending" / ("done-%s.json" % self.code)).read_text())
+        for phrase in ("ch\u1ed1t \u0111\u00f3ng ", "CH\u1ed0T \u0110\u00d3NG ", "chot dong "):
+            with self.subTest(phrase=phrase):
+                self.assertIn("Nothing was confirmed", self.say(phrase + self.code))
+                self.assertEqual(self.stored(), [])
+
+    def test_blocks_off_still_stores_it(self):
+        self.say("ch\u1ed1t done " + self.code, {"AGENT_HUB_BLOCKS": "0"})
+        self.assertEqual(len(self.stored()), 1)
+
+    def test_an_agent_prompt_stores_nothing(self):
+        self.assertEqual(self.say("ch\u1ed1t done " + self.code, agent_id="a1"), "")
+        self.assertEqual(self.stored(), [])
+
+    def test_a_headless_session_stores_nothing_and_says_why(self):
+        self.assertIn("interactive", self.say("ch\u1ed1t done " + self.code, {"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"}))
+        self.assertEqual(self.stored(), [])
+
+    def test_a_longer_message_stores_nothing_and_says_why(self):
+        line = "ch\u1ed1t done " + self.code
+        for prompt in (line + " please", "ok then\n" + line, "<task-notification>\n%s\n</task-notification>" % line):
+            with self.subTest(prompt=prompt):
+                self.assertIn("whole message", self.say(prompt))
+                self.assertEqual(self.stored(), [])
+
+    def test_an_unknown_code_is_silent(self):
+        self.assertEqual(self.say("ch\u1ed1t done deadbeef"), "")
+        self.assertEqual(self.say("note:\nch\u1ed1t done deadbeef"), "")
 
 
 class BatchApprove(unittest.TestCase):

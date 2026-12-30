@@ -1,5 +1,6 @@
 """docs_manifest: load, save and bump the manifest `.agent-hub/docs/{slug}/docs.yaml` of one docs set."""
 import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -26,6 +27,12 @@ def sha256_bytes(data):
 
 def sha256_file(path):
     return sha256_bytes(Path(path).read_bytes())
+
+
+def build_sha(source, doc, answers):
+    """the hash of one build's inputs: the source bytes, the template bytes and the answered versions"""
+    template = Path(__file__).resolve().parents[1] / 'templates' / 'docs' / f'{doc}.html'
+    return sha256_bytes(Path(source).read_bytes() + template.read_bytes() + json.dumps(answers, sort_keys=True).encode())
 
 
 def load(root, slug):
@@ -74,12 +81,14 @@ def still_answers(entry, answered):
     return bool(later) and all(h.get('wording_only') for h in later)
 
 
-def bump(manifest, doc, *, file, source, pdf_sha, source_sha, note, date, answers=None, wording_only=False):
+def bump(manifest, doc, *, file, source, pdf_sha, source_sha, note, date, answers=None, wording_only=False,
+         input_sha=None):
     """record a new version of a doc in the manifest dict and return the entry"""
     entry = manifest['docs'].setdefault(doc, {})
     version = next_version(entry)
     history = list(entry.get('history') or [])
     history.append({'version': version, 'date': date, 'note': note, 'sha256': pdf_sha, 'source_sha256': source_sha,
+                    **({'input_sha256': input_sha} if input_sha else {}),
                     **({'wording_only': True} if wording_only else {})})
     entry.clear()
     entry.update({'file': file, 'source': source, 'version': version, 'sha256': pdf_sha,

@@ -1,5 +1,6 @@
 """scripts/docs_check.py: the docs gate checks D1-D7 per stage and `clean` against the artifact-layout allowlist."""
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -39,10 +40,14 @@ class Fixture(unittest.TestCase):
         self.save()
 
     def add(self, doc, answers=None, pdf=PDF, source=None):
+        """a version as an earlier release recorded it: no input_sha256, source_sha256 over source, template and answers"""
         rel = f"docs/ba/{self.slug}/{doc}.pdf"
+        source = source or f".agent-hub/docs/{self.slug}/{doc}.yaml"
         write(self.root / rel, pdf)
-        M.bump(self.manifest, doc, file=rel, source=source or f".agent-hub/docs/{self.slug}/{doc}.yaml", pdf_sha=hashlib.sha256(pdf).hexdigest(),
-               source_sha="s", note="first", date="2026-12-01", answers=answers)
+        src, template = self.root / source, ROOT / "templates" / "docs" / f"{doc}.html"
+        data = (src.read_bytes() if src.is_file() else b"") + template.read_bytes() + json.dumps(answers or {}, sort_keys=True).encode()
+        M.bump(self.manifest, doc, file=rel, source=source, pdf_sha=hashlib.sha256(pdf).hexdigest(),
+               source_sha=hashlib.sha256(data).hexdigest(), note="first", date="2026-12-01", answers=answers)
 
     def save(self):
         M.save(self.root, self.slug, self.manifest)
@@ -182,6 +187,165 @@ class StageChecksTests(Fixture):
         got = self.check("end")
         self.assertTrue(any(l.startswith("FAIL D1 ") and "docs/ba/demo/yeu-cau.pdf" in l for l in got), got)
         self.assertTrue(any(l.startswith("FAIL D3 ") and "docs/ba/demo/yeu-cau.pdf" in l for l in got), got)
+
+
+class FreshnessTests(Fixture):
+    """D8: the PDF was built from the source as it is now"""
+
+    plan = "openspec/changes/x/plan.vi.md"
+
+    def built_plan(self):
+        write(self.root / self.plan, "# plan\n")
+        self.add("ke-hoach", answers={"yeu-cau": 1}, source=self.plan)
+        self.save()
+
+    def archive_change(self):
+        target = self.root / "openspec/changes/archive/2026-12-02-x"
+        target.parent.mkdir(parents=True)
+        os.rename(self.root / "openspec/changes/x", target)
+        return target / "plan.vi.md"
+
+    def d8(self, stage="end"):
+        return [line for line in self.check(stage) if line.startswith("FAIL D8 ")]
+
+    def test_a_source_edited_after_the_build_names_the_document(self):
+        write(self.root / f".agent-hub/docs/{self.slug}/ban-giao.yaml", BAN_GIAO.replace("note: x", "note: edited"))
+        got = self.d8()
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("ban-giao", got[0])
+
+    def test_an_old_manifest_with_an_unchanged_source_passes(self):
+        self.assertNotIn("input_sha256", self.manifest["docs"]["ban-giao"]["history"][-1])
+        self.assertEqual(self.d8(), [])
+
+    def test_input_sha256_is_compared_with_the_source_alone(self):
+        last = self.manifest["docs"]["ban-giao"]["history"][-1]
+        last["source_sha256"] = "built with an older template"
+        last["input_sha256"] = hashlib.sha256(BAN_GIAO.encode()).hexdigest()
+        self.save()
+        self.assertEqual(self.d8(), [])
+
+    def test_is_not_checked_before_the_end(self):
+        write(self.root / f".agent-hub/docs/{self.slug}/ban-giao.yaml", BAN_GIAO.replace("note: x", "note: edited"))
+        self.assertEqual(self.d8("pre-end"), [])
+
+    def test_a_source_that_is_gone_fails(self):
+        self.built_plan()
+        (self.root / self.plan).unlink()
+        self.assertIn("ke-hoach", self.d8()[0])
+
+    def test_the_plan_is_found_after_its_change_was_archived(self):
+        self.built_plan()
+        moved = self.archive_change()
+        self.assertEqual(self.d8(), [])
+        write(moved, "# plan, edited\n")
+        self.assertIn("ke-hoach", self.d8()[0])
+
+    def test_the_archived_change_of_a_longer_name_is_not_taken(self):
+        self.built_plan()
+        os.rename(self.archive_change().parent, self.root / "openspec/changes/archive/2026-12-02-x-two")
+        self.assertIn("missing", self.d8()[0])
+
+
+class RowStatusTests(Fixture):
+    """D9: each R and A row is done with evidence, or waived in feature.yaml"""
+
+    def rows(self, a1):
+        write(self.root / f".agent-hub/docs/{self.slug}/ban-giao.yaml",
+              f"answers_version: 1\nitems:\n  - {{id: R1, status: done, note: x}}\n  - {a1}\n")
+
+    def waive(self, text):
+        write(self.root / f".agent-hub/docs/{self.slug}/feature.yaml", text)
+
+    def d9(self, stage="end"):
+        return [line for line in self.check(stage) if line.startswith("FAIL D9 ")]
+
+    def test_a_row_that_is_not_done_names_its_id(self):
+        for row in ("{id: A1, status: not-done, note: y}", "{id: A1, status: partial, note: y}", "{id: A1, note: y}"):
+            with self.subTest(row=row):
+                self.rows(row)
+                got = self.d9()
+                self.assertEqual(len(got), 1, got)
+                self.assertIn("A1", got[0])
+                self.assertNotIn("R1", got[0])
+
+    def test_a_done_row_with_no_evidence_fails(self):
+        self.rows("{id: A1, status: done, note: ' '}")
+        self.assertIn("A1", self.d9()[0])
+
+    def test_a_waiver_with_a_reason_covers_the_row(self):
+        self.rows("{id: A1, status: not-done, note: y}")
+        self.waive("waivers:\n  - {what: A1, reason: the user dropped it}\n")
+        self.assertEqual(self.d9(), [])
+
+    def test_a_waiver_without_a_reason_or_for_another_id_does_not(self):
+        self.rows("{id: A1, status: not-done, note: y}")
+        for text in ("waivers:\n  - {what: A1}\n", "waivers:\n  - {what: R1, reason: r}\n", "waivers: none\n", ":\n  - ["):
+            with self.subTest(text=text):
+                self.waive(text)
+                self.assertIn("A1", self.d9()[0])
+
+    def test_a_dropped_item_needs_no_done_row(self):
+        path = self.root / f".agent-hub/docs/{self.slug}/yeu-cau.yaml"
+        self.rows("{id: A1, status: not-done, note: y}")
+        data = C.read_yaml(path)
+        for row in data["acceptance"]:
+            row["text"] = "(b\u1ecf) " + str(row.get("text", ""))
+        write(path, json.dumps(data, ensure_ascii=False))
+        self.assertEqual(self.d9(), [])
+
+    def test_is_not_checked_before_the_end(self):
+        self.rows("{id: A1, status: not-done, note: y}")
+        self.assertEqual(self.d9("pre-end"), [])
+
+
+class OtherSetTests(Fixture):
+    """D10: one slug has one set, at the root it is checked from"""
+
+    def d10(self, stage="end"):
+        return [line for line in self.check(stage) if line.startswith("FAIL D10 ")]
+
+    def test_a_nested_set_of_the_same_slug_prints_both_paths(self):
+        other = self.root / f"docs/app/.agent-hub/docs/{self.slug}"
+        write(other / "yeu-cau.yaml", YEU_CAU)
+        got = self.d10()
+        self.assertEqual(len(got), 1, got)
+        self.assertIn(str(other), got[0])
+        self.assertIn(str(self.root / f".agent-hub/docs/{self.slug}"), got[0])
+
+    def test_a_shown_folder_of_the_same_slug_in_a_repo_fails(self):
+        (self.root / "api/.git").mkdir(parents=True)
+        write(self.root / f"api/docs/ba/{self.slug}/ban-giao.pdf", PDF)
+        self.assertIn(str(self.root / f"api/docs/ba/{self.slug}"), self.d10()[0])
+
+    def test_a_set_checked_from_inside_another_one_fails(self):
+        inner = self.root / "docs/app"
+        write(inner / f".agent-hub/docs/{self.slug}/yeu-cau.yaml", YEU_CAU)
+        got = [line for line in C.check_docs(inner, self.slug, "end") if line.startswith("FAIL D10 ")]
+        self.assertEqual(len(got), 1, got)
+        self.assertIn(str(self.root / f".agent-hub/docs/{self.slug}"), got[0])
+
+    def test_other_slugs_empty_folders_and_copies_in_skipped_folders_pass(self):
+        write(self.root / ".agent-hub/docs/demo-two/yeu-cau.yaml", YEU_CAU)
+        (self.root / f"api/.agent-hub/docs/{self.slug}").mkdir(parents=True)
+        for skipped in (".worktrees/w", ".cm-tmp/t", "node_modules/n", "linked"):
+            write(self.root / skipped / f".agent-hub/docs/{self.slug}/yeu-cau.yaml", YEU_CAU)
+        write(self.root / "linked/.git", "gitdir: elsewhere\n")
+        self.assertEqual(self.d10(), [])
+
+    def test_is_not_checked_before_the_end(self):
+        write(self.root / f"api/.agent-hub/docs/{self.slug}/yeu-cau.yaml", YEU_CAU)
+        self.assertEqual(self.d10("pre-end"), [])
+
+
+class FeatureRecordTests(Fixture):
+    def test_feature_yaml_is_an_allowed_file_of_a_set(self):
+        rel = f".agent-hub/docs/{self.slug}/feature.yaml"
+        write(self.root / rel, "lane: L2\n")
+        self.assertEqual(self.check("end"), [])
+        lines = []
+        C.clean(self.root, out=lines.append)
+        self.assertNotIn(f"KEEP unknown {rel}", lines)
 
 
 class UntilEndTests(Fixture):

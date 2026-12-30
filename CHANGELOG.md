@@ -2,6 +2,15 @@
 
 One entry per release. All plugins carry the same version number.
 
+## 0.2.26 - 2026-12-30
+
+- Feature record: `agent-hub feature confirm|check|link|status|close` keeps one `feature.yaml` per feature, from its done items (each with the way it is verified) to the close.
+- Two messages only the user can type, each a fixed phrase and a code printed by `feature confirm` or `feature close`, confirm the done items and close a feature; agents are refused writing them or moving `feature_gate_from` of a project.
+- Docs lanes: an implement spawn is refused until the done items are confirmed; `openspec archive` and the `after_approve` spawn are refused until the set is ready (documents, lane, cases, tests, review, confirmed waivers), and so is a dated change with no docs set where feature records apply.
+- Guard: an agent's pull or merge request, or merge or push into the base branch, needs every feature its commits name with `Refs: <slug>` to be ready; work naming none passes only with small (at most 5 files) or `hotfix` commits.
+- Docs checks: D8 (a PDF is older than its source), D9 (a hand-over row not done with a note and not waived) and D10 (a second, nested or misplaced set of the same slug).
+- Session start names the features that are merged and not closed. A set built before this release can fail these checks; `feature_gate_from` of `project.json` marks older sets as legacy, which the feature gate asks for documents only.
+
 ## 0.2.25 - 2026-12-29
 
 - Worktrees: a `.gitnexus` index no longer holds a slot or blocks the sweep (`gitnexus analyze` rebuilds it), and no index is built in a linked worktree; its queries read the main checkout's index.

@@ -101,6 +101,17 @@ class DocsBuild(unittest.TestCase):
         self.assertIn("Lịch sử phiên bản", html)
         self.assertIn("Xuất file CSV", html)
 
+    def test_a_hand_over_source_edited_after_its_build_fails_d8(self):
+        self.run_build("yeu-cau")
+        self.run_build("ban-giao")
+        source = self.src / "ban-giao.yaml"
+        self.assertEqual(self.manifest()["docs"]["ban-giao"]["history"][-1]["input_sha256"], M.sha256_file(source))
+        self.assertEqual([line for line in D.check_docs(self.root, "demo", "end") if " D8 " in line], [])
+        source.write_text(BAN_GIAO.replace("Đã xuất", "Đã sửa"), encoding="utf-8")
+        got = [line for line in D.check_docs(self.root, "demo", "end") if line.startswith("FAIL D8 ")]
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("ban-giao", got[0])
+
     def test_same_source_does_not_bump_or_touch_the_pdf(self):
         self.run_build("yeu-cau")
         before = self.manifest()

@@ -36,7 +36,7 @@ The brief's `docs_dir:` line is `{root}/docs/ba/{slug}`, absolute; `{root}` come
 Schemas, ids, fixed phrases and the PDF labels they print as: `${CLAUDE_PLUGIN_ROOT}/refs/document.md`.
 
 1. **Read** `customer_words` and each path in `source_paths[]`; for `end` also `yeu-cau.yaml` and `docs.yaml` of the same folder. Nothing else.
-2. **Mode `start`.** Fill `yeu-cau.yaml` from the sources only. Anything missing becomes an `open_questions` entry, not a guess. When the file exists, edit that same file and keep every id (a dropped line stays, marked per `refs/document.md § Stable ids`).
+2. **Mode `start`.** Fill `yeu-cau.yaml` from the sources only. Anything missing becomes an `open_questions` entry, not a guess. When the file exists, edit that same file and keep every id (a dropped line stays, marked per `refs/document.md § Stable ids`). The user's answers about the done items arrive as `customer_words`: apply each reword, drop, new line and `how` in the user's words.
 3. **Mode `end`.** Fill `ban-giao.yaml`: `answers_version` is `docs.yeu-cau.version` of `docs.yaml`, and each `R<n>` and `A<n>` of `yeu-cau.yaml` gets one `items` row from `delivered`, ids kept. A requirement with no stated outcome is `not-done` with the `no_outcome` note, never assumed done. A check result is copied with its source, never re-run or judged.
 4. **Write** the one file, then re-read it once against rules 2, 4 and 7 and against the schema (every id present, quoted strings). Return.
 

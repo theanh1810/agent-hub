@@ -16,10 +16,47 @@ PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "agent-hub"
 SCRIPT = PLUGIN / "hooks" / "docs_gate.py"
 sys.path.insert(0, str(PLUGIN / "scripts"))
 import docs_manifest as M  # noqa: E402
+import feature as F  # noqa: E402
 
 PDF = b"%PDF-1.4\nfixture\n"
 BRAINSTORM, IMPLEMENT, BA_USER = "agent-hub:brainstorm", "agent-hub:implement", "agent-hub-ba:ba-user"
 EXEMPT = ("L0", "L1", "L2-direct", "L-inv", "L-ops", "hotfix")
+REQUIREMENTS = "title: T\nrequirements:\n  - {id: R1, text: a}\n"
+DONE_ITEMS = "acceptance:\n  - {id: A1, text: 'Khi a th\u00ec b', covers: [R1], how: h}\n"
+
+
+def confirm_done(cfg, root, slug="demo"):
+    """gives the set of root clear done items and stores the user's confirmation of them"""
+    path = Path(root) / ".agent-hub" / "docs" / slug / "yeu-cau.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = path.read_text(encoding="utf-8") if path.is_file() else REQUIREMENTS
+    path.write_text(text if "acceptance:" in text else text + DONE_ITEMS, encoding="utf-8")
+    with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(cfg)}):
+        assert F.confirmed_by_user("done", F.offer(Path(root), slug, "done"))
+
+
+def make_ready(root, slug="chg", lane="L2"):
+    """a docs set of root that passes `feature check --stage ready`"""
+    root = Path(root)
+    ai = root / ".agent-hub" / "docs" / slug
+    ai.mkdir(parents=True, exist_ok=True)
+    (ai / "yeu-cau.yaml").write_text(REQUIREMENTS + DONE_ITEMS, encoding="utf-8")
+    (ai / "ban-giao.yaml").write_text("answers_version: 1\nitems:\n  - {id: R1, status: done, note: x}\n"
+                                      "  - {id: A1, status: done, note: y}\n", encoding="utf-8")
+    manifest = {"slug": slug, "docs": {}}
+    for doc, answers in (("yeu-cau", None), ("ban-giao", {"yeu-cau": 1})):
+        pdf = root / "docs" / "ba" / slug / f"{doc}.pdf"
+        pdf.parent.mkdir(parents=True, exist_ok=True)
+        pdf.write_bytes(PDF)
+        M.bump(manifest, doc, file=f"docs/ba/{slug}/{doc}.pdf", source=f".agent-hub/docs/{slug}/{doc}.yaml",
+               pdf_sha=hashlib.sha256(PDF).hexdigest(), source_sha="s", input_sha=M.sha256_file(ai / f"{doc}.yaml"),
+               note="first", date="2026-12-01", answers=answers)
+    M.save(root, slug, manifest)
+    record = ["lane: %s" % lane, "evidence:"]
+    for name in ("cases", "tests", "review"):
+        (root / f"{slug}-{name}.md").write_text(name, encoding="utf-8")
+        record.append(f"  {name}: {slug}-{name}.md")
+    (ai / "feature.yaml").write_text("\n".join(record) + "\n", encoding="utf-8")
 
 
 class GateCase(unittest.TestCase):
@@ -113,6 +150,7 @@ class DocsCheckTests(GateCase):
 
     def test_a_session_cwd_below_the_openspec_folder_checks_the_docs_of_that_workspace(self):
         self.build_docs()
+        confirm_done(self.cfg, self.ws)
         (self.ws / "openspec").mkdir()
         (self.ws / "backend").mkdir()
         brief = "lane: L2\ndocs_dir: docs/ba/demo\nDo it."
@@ -135,6 +173,7 @@ class DocsCheckTests(GateCase):
 
     def test_implement_l2_passes_with_yeu_cau(self):
         self.build_docs()
+        confirm_done(self.cfg, self.ws)
         self.assertEqual(self.spawn(IMPLEMENT, "lane: L2\ndocs_dir: docs/ba/demo\nDo it.")[:2], (0, None))
 
     def test_after_approve_implement_checks_stage_end(self):
@@ -168,6 +207,7 @@ class RootAndSpellingTests(GateCase):
         self.outside = self.root / "outside"
         self.outside.mkdir()
         self.build_docs(("yeu-cau", "ke-hoach"))
+        confirm_done(self.cfg, self.ws)
         env = mock.patch.dict(os.environ, {"CODE_ROOT": str(self.code)})
         env.start()
         self.addCleanup(env.stop)
@@ -263,11 +303,121 @@ class ArchiveTests(GateCase):
         self.assertEqual((rc, dec), (0, "deny"))
         self.assertIn("ban-giao", why)
 
-    def test_archive_without_a_manifest_for_the_change_is_allowed_with_a_warning(self):
+    def commit_change(self, change, date):
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@example.com", GIT_CONFIG_GLOBAL=os.devnull, GIT_AUTHOR_DATE=date + "T10:00:00",
+                   GIT_COMMITTER_DATE=date + "T10:00:00")
+        self.write("openspec/changes/%s/proposal.md" % change, change)
+        for args in (("init", "-q"), ("add", "openspec"), ("commit", "-q", "-m", change)):
+            subprocess.run(["git", "-C", str(self.ws), *args], check=True, capture_output=True, env=env)
+
+    def test_archive_with_no_set_outside_the_record_gate_only_warns(self):
         rc, dec, warning = self.bash("openspec archive other --yes")
         self.assertEqual((rc, dec), (0, None))
-        self.assertIn(str(self.ws / ".agent-hub" / "docs" / "other" / "docs.yaml"), warning)
+        self.assertIn("no docs set", warning)
+
+    def test_an_exempt_record_with_no_set_is_archived(self):
+        self.write(".agent-hub/project.json", "{}")
+        for lane in ("hotfix", "tweak"):
+            with self.subTest(lane=lane):
+                self.write(".agent-hub/docs/chg/feature.yaml", "lane: %s\n" % lane)
+                self.assertEqual(self.bash("openspec archive chg --yes"), (0, None, ""))
+        self.write(".agent-hub/docs/chg/feature.yaml", ": [")
+        self.assertEqual(self.bash("openspec archive chg --yes")[1], "deny")
+
+    def test_a_change_older_than_the_gate_is_archived_with_a_warning(self):
+        self.commit_change("old", "2026-12-01")
+        self.commit_change("new", "2026-12-20")
+        self.write(".agent-hub/project.json", '{"feature_gate_from": "2026-12-16"}')
+        rc, dec, warning = self.bash("openspec archive old --yes")
+        self.assertEqual((rc, dec), (0, None))
+        self.assertIn("no docs set", warning)
+        self.assertEqual(self.bash("openspec archive new --yes")[1], "deny")
+
+    def test_a_change_older_than_the_gate_needs_its_documents_but_no_record(self):
+        self.commit_change("chg", "2026-12-01")
+        self.write(".agent-hub/project.json", '{"feature_gate_from": "2026-12-16"}')
+        make_ready(self.ws)
+        (self.ws / ".agent-hub/docs/chg/feature.yaml").unlink()
+        self.assertEqual(self.bash("openspec archive chg --yes")[:2], (0, None))
+        (self.ws / "docs/ba/chg/ban-giao.pdf").unlink()
+        self.assertEqual(self.bash("openspec archive chg --yes")[1], "deny")
+
+    def created(self, change, date):
+        """a change of a hub that is not under git: only its .openspec.yaml dates it"""
+        self.write("openspec/changes/%s/.openspec.yaml" % change, "schema: spec-driven\ncreated: %s\n" % date)
+
+    def test_without_git_the_created_date_of_the_change_decides(self):
+        self.write(".agent-hub/project.json", '{"feature_gate_from": "2026-12-16"}')
+        self.created("old", "2026-12-01")
+        self.created("new", "2026-12-20")
+        self.assertEqual(self.bash("openspec archive old --yes")[:2], (0, None))
+        self.assertEqual(self.bash("openspec archive new --yes")[1], "deny")
+
+    def test_no_gate_date_or_no_change_date_only_warns(self):
+        self.created("chg", "2026-12-20")
+        for settings in ("{}", '{"feature_gate_from": "9999-01-01"}'):
+            with self.subTest(settings=settings):
+                self.write(".agent-hub/project.json", settings)
+                rc, dec, warning = self.bash("openspec archive chg --yes")
+                self.assertEqual((rc, dec), (0, None))
+                self.assertIn("no docs set", warning)
+        self.write(".agent-hub/project.json", '{"feature_gate_from": "2026-12-16"}')
+        self.write("openspec/changes/undated/proposal.md", "x")
+        rc, dec, warning = self.bash("openspec archive undated --yes")
+        self.assertEqual((rc, dec), (0, None))
+        self.assertIn("no docs set", warning)
+
+    def test_archive_of_a_change_with_no_docs_set_is_denied(self):   # AC-3.1-1
+        self.write(".agent-hub/project.json", '{"feature_gate_from": "2026-12-16"}')
+        self.created("other", "2026-12-20")
+        rc, dec, why = self.bash("openspec archive other --yes")
+        self.assertIn("agent-hub feature link %s --lane <lane>" % (self.ws / "docs" / "ba" / "other"), why)
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn(str(self.ws / ".agent-hub" / "docs" / "other" / "docs.yaml"), why)
         self.assertEqual(self.bash("openspec archive"), (0, None, ""))
+
+    def test_archive_of_a_complete_record_is_allowed(self):   # AC-3.1-2
+        make_ready(self.ws)
+        self.assertEqual(self.bash("openspec archive chg --yes"), (0, None, ""))
+
+    def test_archive_needs_the_ready_record_beyond_the_documents(self):
+        make_ready(self.ws)
+        (self.ws / "chg-review.md").write_text("")
+        rc, dec, why = self.bash("openspec archive chg --yes")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("FAIL review", why)
+
+    def test_a_hotfix_record_is_never_stopped(self):
+        self.write(".agent-hub/docs/chg/yeu-cau.yaml", REQUIREMENTS)
+        self.write(".agent-hub/docs/chg/feature.yaml", "lane: hotfix\n")
+        self.assertEqual(self.bash("openspec archive chg --yes")[:2], (0, None))
+
+    def test_a_fault_in_the_ready_check_refuses_and_says_why(self):
+        make_ready(self.ws)
+        self.write(".agent-hub/docs/chg/feature.yaml", ": [")
+        rc, dec, why = self.bash("openspec archive chg --yes")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("feature.yaml", why)
+
+    def test_the_change_folder_of_the_checkout_is_the_one_judged(self):
+        make_ready(self.ws, lane="L3")
+        self.write(".agent-hub/project.json", "{}")
+        self.write("sub/openspec/changes/chg/tasks.md", "- [x] 1.1 done\n")
+        rc, dec, why = self.run_hook({"tool_name": "Bash", "cwd": str(self.ws / "sub"),
+                                      "tool_input": {"command": "openspec archive chg --yes"}})
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("FAIL cases", why)
+        self.assertNotIn("FAIL change", why)
+
+    def test_after_approve_needs_the_ready_record(self):
+        make_ready(self.ws)
+        brief = "lane: L2\ndocs_dir: docs/ba/chg\nafter_approve: true\nDo it."
+        self.assertEqual(self.spawn(IMPLEMENT, brief), (0, None, ""))
+        (self.ws / "chg-tests.md").unlink()
+        rc, dec, why = self.spawn(IMPLEMENT, brief)
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("FAIL tests", why)
 
     def test_other_bash_commands_pass(self):
         self.assertEqual(self.bash("ls; openspec validate chg")[:2], (0, None))
@@ -337,8 +487,13 @@ class RegisteredProjectTests(RepoCase):
 
     def test_archive_checks_the_hub_and_names_the_stray_set(self):
         self.build_at(self.repo, slug="chg")
+        (self.hub / ".agent-hub" / "project.json").write_text(json.dumps({"repos": {"api": {"path": str(self.repo)}},
+                                                                          "feature_gate_from": "2026-12-16"}))
+        change = self.hub / "openspec" / "changes" / "chg"
+        change.mkdir(parents=True)
+        (change / ".openspec.yaml").write_text("created: 2026-12-20\n")
         rc, dec, warning = self.run_hook({"tool_name": "Bash", "cwd": str(self.repo), "tool_input": {"command": "openspec archive chg"}})
-        self.assertEqual((rc, dec), (0, None))
+        self.assertEqual((rc, dec), (0, "deny"))
         self.assertIn(str(self.hub / ".agent-hub" / "docs" / "chg" / "docs.yaml"), warning)
         self.assertIn(str(self.repo / "docs" / "ba" / "chg"), warning)
 
@@ -381,6 +536,7 @@ class UntilEndTests(GateCase):
 
     def test_yaml_enough_until_end(self):
         self.write_sources(slug="chg")
+        confirm_done(self.cfg, self.ws, "chg")
         brief = "lane: L2\ndocs_dir: docs/ba/chg\nDo it."
         self.assertEqual(self.spawn(IMPLEMENT, brief), (0, None, ""))
         rc, dec, why = self.bash("openspec archive chg --yes")
@@ -388,7 +544,12 @@ class UntilEndTests(GateCase):
         self.assertIn("FAIL D1", why)
         self.assertIn("ban-giao.pdf", why)
 
+    def boxes_only(self):
+        """a project with docs off: only the task boxes are judged"""
+        self.write(".agent-hub/project.json", '{"docs": "off"}')
+
     def test_archive_refuses_open_boxes(self):
+        self.boxes_only()
         tasks = "openspec/changes/chg/tasks.md"
         self.write(tasks, "- [x] 1.1 done\n- [ ] 1.2 open\n- [ ] 1.3 empty note (partial: )\n")
         rc, dec, why = self.bash("openspec archive chg --yes")
@@ -400,6 +561,7 @@ class UntilEndTests(GateCase):
         self.assertEqual(self.bash("openspec archive chg --yes")[:2], (0, None))
 
     def test_every_archive_is_checked_in_the_folder_it_runs_in(self):
+        self.boxes_only()
         self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
         elsewhere = self.root / "elsewhere"
         elsewhere.mkdir()
@@ -420,6 +582,7 @@ class UntilEndTests(GateCase):
         self.assertEqual(from_folder(self.ws, "cd %s && ls" % self.ws), (0, None, ""))
 
     def test_archive_from_the_top_of_the_checkout_is_judged_there(self):
+        self.boxes_only()
         subprocess.run(["git", "init", "-q", str(self.ws)], check=True)
         self.write("openspec/changes/chg/tasks.md", "- [ ] 1.2 open\n")
         self.write("openspec/changes/ready/tasks.md", "- [x] 1.1 done\n")
@@ -509,9 +672,12 @@ class DocsSettingTests(RepoCase):
                 self.set_docs(value)
                 self.assertEqual(self.implement("docs_dir: docs/ba/chg\n")[1], "deny")
 
-    def test_end_only_checks_nothing_before_the_end(self):
+    def test_end_only_checks_no_document_before_the_end_but_still_asks_the_done_items(self):
         self.set_docs("end-only")
-        self.assertEqual(self.implement(), (0, None, ""))
+        self.assertEqual(self.implement()[1], "deny")
+        self.assertIn("feature confirm", self.implement("docs_dir: docs/ba/chg\n")[2])
+        confirm_done(self.cfg, self.hub, "chg")
+        self.assertEqual(self.implement("docs_dir: docs/ba/chg\n"), (0, None, ""))
         self.assertEqual(self.implement("docs_dir: docs/ba/chg\nafter_approve: true\n")[1], "deny")
         self.write_sources(slug="chg")
         self.assertEqual(self.archive()[1], "deny")
@@ -524,6 +690,51 @@ class DocsSettingTests(RepoCase):
         self.assertEqual(self.archive(), (0, None, ""))
         self.write("openspec/changes/chg/tasks.md", "- [ ] 1.1 open\n")
         self.assertEqual(self.archive()[1], "deny")
+
+
+class DoneItemsTests(GateCase):
+    """implement starts only on done items the user confirmed as they stand (AC-2.3-1, AC-2.3-2)."""
+
+    BRIEF = "lane: %s\ndocs_dir: docs/ba/demo\nDo it."
+
+    def setUp(self):
+        super().setUp()
+        self.build_docs()
+
+    def assert_refused(self, lane, why_part):
+        rc, dec, why = self.spawn(IMPLEMENT, self.BRIEF % lane)
+        self.assertEqual((rc, dec), (0, "deny"), why)
+        self.assertIn("agent-hub feature confirm %s" % (self.ws / "docs" / "ba" / "demo"), why)
+        self.assertIn(why_part, why)
+
+    def test_unconfirmed_items_are_refused(self):
+        self.write(".agent-hub/docs/demo/yeu-cau.yaml", REQUIREMENTS + DONE_ITEMS)
+        for lane in ("L2", "L-cfg"):
+            with self.subTest(lane=lane):
+                self.assert_refused(lane, "not confirmed")
+
+    def test_no_items_are_refused(self):
+        self.assert_refused("L2", "not clear")
+
+    def test_confirmed_items_pass_until_they_change(self):
+        confirm_done(self.cfg, self.ws)
+        self.assertEqual(self.spawn(IMPLEMENT, self.BRIEF % "L2"), (0, None, ""))
+        self.write(".agent-hub/docs/demo/yeu-cau.yaml", REQUIREMENTS + DONE_ITEMS.replace("how: h", "how: other"))
+        self.assert_refused("L2", "changed")
+
+    def test_exempt_briefs_and_brainstorm_are_not_asked(self):
+        for lane in ("tweak", "L1", "hotfix"):
+            with self.subTest(lane=lane):
+                self.assertEqual(self.spawn(IMPLEMENT, self.BRIEF % lane), (0, None, ""))
+        self.assertEqual(self.spawn(IMPLEMENT, "lane: L2\nhotfix: true\nDo it."), (0, None, ""))
+        self.assertEqual(self.spawn(BRAINSTORM, self.BRIEF % "L2"), (0, None, ""))
+
+    def test_a_fault_in_the_check_refuses_and_says_why(self):
+        confirm_done(self.cfg, self.ws)
+        self.write(".agent-hub/docs/demo/feature.yaml", ": [")
+        rc, dec, why = self.spawn(IMPLEMENT, self.BRIEF % "L2")
+        self.assertEqual((rc, dec), (0, "deny"))
+        self.assertIn("feature.yaml", why)
 
 
 class FailOpenTests(GateCase):

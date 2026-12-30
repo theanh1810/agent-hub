@@ -3,8 +3,10 @@
 
 Agent spawns it reads: `agent-hub:brainstorm` (docs check stage start), `agent-hub:implement` (stage plan; stage end with
 `after_approve: true`) and `agent-hub-ba:ba-user` with `mode: end` (stage pre-end). Bash: `openspec archive <id>` (refused while
-openspec/changes/<id>/tasks.md has an open box with no `(partial: <note>)` mark; then stage end, only when the change has a docs
-manifest or yeu-cau.yaml). Every archive of the call is checked, in the folder `cd` leaves it in (a call that starts
+openspec/changes/<id>/tasks.md has an open box with no `(partial: <note>)` mark; then refused until the set is ready: stage end
+plus `feature check --stage ready`, as for `after_approve: true`; a set whose lane needs no feature check (`feature.exempt_lane`)
+passes. With no docs set (manifest or yeu-cau.yaml) it is refused only where feature records judge the repo and the change is
+dated (first commit, else `.openspec.yaml` `created:`) on or after `feature_gate_from`; otherwise it warns.A fault in the check denies and says why). Every archive of the call is checked, in the folder `cd` leaves it in (a call that starts
 with `cd $(git rev-parse --show-toplevel)` runs at the top of the checkout of cwd); one whose folder the text does not show is
 refused. The `docs` key of a registered project's project.json: `required` (default, also for any other value) checks every stage, `end-only` only stage end, `off` none (open task boxes are refused all the same). Brief lines: `lane:`, `docs_dir:`, `plan_dir:`, `mode:`,
 `after_approve:`, `hotfix:` (one `key: value` per line, as hooks/route_guard.py; bold, backticked and JSON forms are read too).
@@ -12,11 +14,14 @@ In a registered project a relative `docs_dir` and the archive's docs folder sit 
 one of its repos is named, not used. Elsewhere they sit under the nearest folder, from cwd up to plan_paths.artifact_root(cwd), that holds
 their .agent-hub/docs/<slug>/docs.yaml or yeu-cau.yaml, else under artifact_root. A repo nobody has given a place for documents is refused with the
 commands that decide it, unless an absolute `docs_dir` passes. A relative `plan_dir` resolves from artifact_root, else from the folder
-holding docs_dir. `openspec archive` of a change with neither is allowed with a warning.
+holding docs_dir. `openspec archive` from a repo with no place for documents is allowed with a warning.
 
 Every such brief carries a `lane:` line (L0, L1, L2-direct, L2, L-cfg, L3, L-inv, L-ops, hotfix, tweak or spike); a missing or unknown value is
 denied. L0, L1, L2-direct, L-inv, L-ops, hotfix, tweak, spike and `hotfix: true` skip the docs check. L2, L-cfg and L3 run `docs_check.check_docs`
-in-process and deny with its FAIL lines. Unparsable input, an unreadable manifest or any internal error exits 0 with no output.
+in-process and deny with its FAIL lines. An implement spawn of those lanes is also denied until the user confirmed the done items
+of the set as they stand (scripts/feature.py `done_problem`), with `docs: end-only` too and not with `off` or `after_approve`;
+a fault in that check denies and says why. Unparsable input, an unreadable manifest or any other internal error exits 0 with
+no output.
 """
 import json
 import os
@@ -130,6 +135,32 @@ def run_check(root, docs_dir, stage, plan_dir):
     return None
 
 
+def ready_problem(docs_dir, change):
+    """-> why the set is not ready (documents of stage end, then its feature record), None when it is or its lane is exempt.
+    `change` is the openspec change folder at hand. A fault in this check refuses too"""
+    try:
+        import docs_check
+        import feature
+        base, slug = docs_check.split_docs_dir(docs_dir)
+        lines = feature.ready_lines(base, slug, change if change and os.path.isdir(change) else None)
+    except Exception as exc:
+        return "the ready check failed: %s: %s" % (type(exc).__name__, exc)
+    if not lines:
+        return None
+    searched = os.path.join(str(base), "docs", "ba", slug)
+    return "docs stage end failed for %s (searched %s): %s" % (slug, searched, "; ".join(lines[:8]))
+
+
+def done_items_problem(root, docs_dir):
+    """-> why implement may not start: the done items are unclear, unconfirmed or changed. A fault in this check refuses too"""
+    try:
+        import docs_check
+        import feature
+        return feature.done_problem(*docs_check.split_docs_dir(os.path.join(root, docs_dir)))
+    except Exception as exc:
+        return "the done items check failed: %s: %s" % (type(exc).__name__, exc)
+
+
 def resolve_plan_dir(plan_dir, root, docs_dir):
     """-> the absolute plan folder: under the session's workspace, else under the workspace that holds docs_dir"""
     own = os.path.join(root, plan_dir)
@@ -161,13 +192,15 @@ def check_agent(ti, cwd):
     if sub == "agent-hub:implement" and (line_value(prompt, "after_approve") or "").lower() == "true":
         stage = "end"
     setting = docs_setting(cwd)
-    if setting == "off" or (setting == "end-only" and stage != "end"):
+    documents_due = setting == "required" or (setting == "end-only" and stage == "end")
+    done_items_due = setting != "off" and sub == "agent-hub:implement" and stage == "plan"
+    if not (documents_due or done_items_due):
         return None, ""
     docs_dir = line_value(prompt, "docs_dir")
     if docs_dir is None:
         return "lane %s requires docs but the brief has no docs_dir: line (docs/ba/{slug})" % lane, ""
-    plan_dir = line_value(prompt, "plan_dir") if stage in ("plan", "end") else None
-    if stage == "plan" and lane == "L3" and plan_dir is None:
+    plan_dir = line_value(prompt, "plan_dir") if documents_due and stage in ("plan", "end") else None
+    if documents_due and stage == "plan" and lane == "L3" and plan_dir is None:
         return "lane L3 at stage plan requires the plan_dir: line (openspec/changes/{id}); its ke-hoach is required", ""
     try:
         root, ask = workspace(cwd), ""
@@ -179,7 +212,13 @@ def check_agent(ti, cwd):
         docs_dir, note = place_docs(cwd, root, docs_dir)
         if plan_dir:
             plan_dir = resolve_plan_dir(plan_dir, root, docs_dir)
-        why = run_check(root, docs_dir, stage, plan_dir)
+        why = None
+        if documents_due and stage == "end":
+            why = ready_problem(os.path.join(root, docs_dir), plan_dir)
+        elif documents_due:
+            why = run_check(root, docs_dir, stage, plan_dir)
+        if not why and done_items_due:
+            why = done_items_problem(root, docs_dir)
         if why:
             return "; ".join(part for part in (why, ask, note) if part), ""
         return None, note
@@ -201,6 +240,26 @@ def change_folder(cwd, root, change):
     return next((f / "openspec" / "changes" / change for f in folders if (f / "openspec" / "changes" / change).is_dir()), None)
 
 
+def missing_set(cwd, docs_dir, change_id, change):
+    """-> (the deny reason or None, a warning or None) of an archive whose change has no docs set. An exempt lane passes. Only a
+    change known to be of the gate date or later, in a workspace with feature records, is denied; any other warns"""
+    try:
+        import docs_check
+        import feature
+        import git_guard
+        base, slug = docs_check.split_docs_dir(docs_dir)
+        if feature.exempt_lane(base, slug):
+            return None, None
+        gated = git_guard.docs_root(cwd) is not None and feature.gate_side(base, change) == "after"
+    except Exception as exc:
+        return "the ready check failed: %s: %s" % (type(exc).__name__, exc), None
+    why = "%s has no docs set: no manifest at %s" % (change_id, base / ".agent-hub" / "docs" / slug / "docs.yaml")
+    if gated:
+        return why + (", so it cannot be archived. Write its documents first, or record a lane that needs none: "
+                      "`agent-hub feature link %s --lane <lane>`" % docs_dir), None
+    return None, why
+
+
 def check_archive(change_id, cwd):
     """-> (the deny reason or None, a warning or None) of one `openspec archive` run in cwd"""
     root = workspace(cwd)
@@ -217,14 +276,13 @@ def check_archive(change_id, cwd):
     if root == plan_paths.UNDECIDED:
         return None, "docs end check skipped for %s: %s" % (change_id, undecided_repo(cwd)[1])
     docs_dir, note = place_docs(cwd, root, os.path.join("docs", "ba", change_id))
-    if not has_set(docs_dir):
-        base, slug = docs_check.split_docs_dir(docs_dir)
-        manifest = base / ".agent-hub" / "docs" / slug / "docs.yaml"
-        return None, "; ".join(part for part in ("docs end check skipped for %s: no manifest at %s" % (change_id, manifest), note) if part)
-    why = run_check(root, docs_dir, "end", str(change) if change else None)
+    if has_set(docs_dir):
+        why, warning = ready_problem(docs_dir, str(change) if change else None), None
+    else:
+        why, warning = missing_set(cwd, docs_dir, change_id, str(change) if change else None)
     if why:
         return "; ".join(part for part in (why, note) if part), None
-    return None, note or None
+    return None, "; ".join(part for part in (warning, note) if part) or None
 
 
 def archive_ids(words):

@@ -15,7 +15,9 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "agent-hub"
 sys.path.insert(0, str(PLUGIN / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_manifest as M  # noqa: E402
+from test_docs_gate import confirm_done  # noqa: E402
 
 BLOCKED = "lane: L9\nDo it."
 VALID = "lane: L1\nDo it."
@@ -82,6 +84,7 @@ class SpawnChecks(unittest.TestCase):
         (self.tmp / "cfg" / "agent-hub" / "projects.json").write_text(json.dumps({"parents": [str(hub)]}))
         build_docs(hub)
         build_docs(repo)
+        confirm_done(self.tmp / "cfg", hub)
         return repo, repo / "docs" / "ba" / "demo"
 
     def test_docs_gate_refusals_leave_no_marker_behind(self):

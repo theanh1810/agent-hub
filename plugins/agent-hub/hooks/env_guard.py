@@ -30,7 +30,10 @@ a `pending/` folder or `env-ok` in a commit message pass. The same holds for the
 (`agent-hub-batch`, scripts/batch.py), for the green runs a batch close trusts (`agent-hub-green`, scripts/test_run.py),
 for running env_approve.py by hand, and for submitting an approval as a prompt: `approve batch` with a sha or a shell
 expansion in a shell command, `ok <code>` in one that also names claude, send-keys or osascript, either of them as the
-whole text of a scheduled prompt or a message. Words that are only data do not count: the arguments of a grep or rg and
+whole text of a scheduled prompt or a message. A feature's confirmations (`agent-hub/confirm/`, scripts/feature.py) and
+the phrases that give one are protected the same way, and so is a command that names the functions writing them. A write that
+moves `feature_gate_from` of a project.json, and any shell write of a .agent-hub/project.json, asks for the user's approval like an
+environment change. Words that are only data do not count: the arguments of a grep or rg and
 the message of a git commit, when every command of the line is one acting_text knows and nothing in it is expanded or
 redirected (a message built with `$(cat <<EOF)` still counts). env_approve.py itself refuses an approval typed in a headless session.
 Not stopped: an agent that assembles such a path at run time (string concatenation, an interpreter), types assembled
@@ -78,7 +81,11 @@ KUBE_VERBS = {"apply", "delete", "replace", "patch", "create", "scale", "rollout
 OTHER_PKG = {"port", "snap", "mas"}
 OTHER_PKG_VERBS = PKG_VERBS | {"uninstall", "refresh", "selfupdate", "purchase", "get"}
 FORGE = re.compile(r"env-ok-[0-9a-f]{8}|pending/[0-9a-f]{8}(?![\w.-])|agent-hub-moments|agent-hub-batch|agent-hub-green"
+                   r"|agent-hub[/\\]+confirm\b"   # scripts/feature.py's confirmations, also reached from inside the agent-hub folder
+                   r"|agent-hub(?![\w-])[\s\S]*(?<![\w./-])(?:\./)?confirm/(?:done|close|pending)/"
                    r"|approve\s+batch\s+[\"'\\]*(?:[0-9a-f]{7}|\$[\w({]|`)", re.I)
+CONFIRM_SENT = re.compile(r"ch(?:\u1ed1|o)t\s+(?:done|\u0111\u00f3ng|dong)\s+[\"'\\]*(?:[0-9a-f]{8}|\$[\w({]|`)", re.I)
+CONFIRM_CALL = re.compile(r"\b(?:confirmed_by_user|confirmation_path|confirm_folder)\b")
 SESSION_INPUT = re.compile(r"(?<!\.)\bclaude|\bsend-keys\b|\bosascript\b")   # `~/.claude` is a folder, not the program
 CODE_APPROVAL = re.compile(r"(?<![\w-])" + env_approve.CODE_PHRASE, re.I)
 APPROVE_HOOK = r"(?<!test_)env_approve\b"
@@ -114,6 +121,9 @@ SQL_DDL = re.compile(r"\b(create|drop)\s+(database|role|user|extension)\b", re.I
 WRAP = git_guard.WRAP | {"timeout", "stdbuf", "caffeinate", "arch", "nice", "ionice"}
 WRAP_ARG = {"sudo": git_guard.SUDO_ARG, "env": {"-u", "--unset", "-C", "--chdir"}, "timeout": {"-s", "--signal", "-k", "--kill-after"},
             "nice": {"-n", "--adjustment"}, "caffeinate": {"-t", "-w"}}
+CD_SETTINGS = re.compile(r"""\bcd[ \t]+["']?([^\s;&|"']*\.agent-hub)/?["']?(?=\s*(?:&&|;|\n|$))""")
+GATE_KEY = "feature_gate_from"   # project.json: sets started before this date skip the feature gate
+SHELL_WRITE = re.compile(r">(?!\s*(?:/dev/null|&))|\bsed\b[^|;&\n]*\s-i|\btee\b|\b(?:mv|cp)\b|\b(?:python|node|ruby|perl)[\d.]*\b")
 DURATION = re.compile(r"\d+(\.\d+)?[smhd]?")
 PIPE_TO_SHELL = re.compile(r"^\s*(?:echo|printf)\s+(.*?)\|\s*(?:\S*/)?(?:ba|z|da)?sh\b(?:\s+-\w+)*\s*$", re.S)
 SHELL_HEREDOC = re.compile(r"(?:^|[\n;&|]\s*)(?:\S*/)?(?:ba|z|da)?sh\b[^\n<]*<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)\n[ \t]*\1[ \t]*(?:\n|$)", re.S)
@@ -160,6 +170,41 @@ def protected_file(tok):
     if ENV_BASE.fullmatch(base) and not set(base.split(".")) & EXAMPLE_SUFFIX:
         return "a .env file"
     return None
+
+
+def settings_file(tok, sources=()):
+    """True when a write to `tok` changes a .agent-hub/project.json, which holds the start date of the feature gate. `sources`
+    name the files copied or moved into `tok` when it is that folder."""
+    path = os.path.normpath(os.path.join(CTX["cwd"], tok))
+    if os.path.basename(path) == ".agent-hub":
+        return any(os.path.basename(source) == "project.json" for source in sources)
+    return os.path.basename(path) == "project.json" and os.path.basename(os.path.dirname(path)) == ".agent-hub"
+
+
+def gate_of(text):
+    try:
+        return json.loads(text).get(GATE_KEY)
+    except (ValueError, AttributeError):
+        return None
+
+
+def moves_gate(path, tool_input):
+    """True when the Write or Edit call on a project.json changes the start date of the feature gate."""
+    if os.path.basename(path) != "project.json" or os.path.basename(os.path.dirname(path)) != ".agent-hub":
+        return False
+    try:
+        with open(path, encoding="utf-8") as fh:
+            before = fh.read()
+    except (OSError, ValueError):
+        before = ""
+    after = tool_input.get("content")
+    if not isinstance(after, str):
+        after = before
+        for edit in tool_input.get("edits") or [tool_input]:
+            old, new = edit.get("old_string"), edit.get("new_string")
+            if old and isinstance(new, str):
+                after = after.replace(old, new, -1 if edit.get("replace_all") else 1)
+    return gate_of(before) != gate_of(after)
 
 
 def js_pm(prog, rest):
@@ -355,6 +400,8 @@ def check_seg(prog, rest, seg):
             what = protected_file(a)
             if what:
                 return "%s changes %s (%s)" % (prog, what, a[:50])
+            if settings_file(a, targets[:-1] if prog in ("cp", "mv", "install") else ()):
+                return "%s changes the project settings (%s)" % (prog, a[-50:])
     return None
 
 
@@ -413,6 +460,8 @@ def scan(text, depth=0, own_n=False):
             return "writes to a shell profile or user config file (%s)" % m.group(0).strip()[:50]
         if any(protected_file(t) for t in REDIRECT.findall(bare)):
             return "writes to a .env file (secrets and local settings)"
+        if any(settings_file(t) for t in REDIRECT.findall(bare)):
+            return "writes to the project settings (.agent-hub/project.json)"
         m = PIPE_TO_SHELL.match(line)
         if m:
             try:
@@ -498,13 +547,15 @@ def approved(cmd):
 
 
 def submits_code(cmd):
-    """True when a command that can feed a Claude session holds an `ok <code>` approval."""
-    return bool(SESSION_INPUT.search(cmd) and CODE_APPROVAL.search(unicodedata.normalize("NFC", cmd)))
+    """True when a command that can feed a Claude session holds an `ok <code>` approval or a feature confirmation."""
+    text = unicodedata.normalize("NFC", cmd)
+    return bool(SESSION_INPUT.search(cmd) and (CODE_APPROVAL.search(text) or CONFIRM_SENT.search(text)))
 
 
 def forges(text, is_command):
-    """True when a path or a command names an approval record, runs env_approve.py or submits an approval."""
-    if FORGE.search(text) or (is_command and (RUNS_APPROVE_HOOK.search(text) or submits_code(text))):
+    """True when a path or a command names an approval record, runs env_approve.py, calls the confirmation code of
+    scripts/feature.py or submits an approval."""
+    if FORGE.search(text) or (is_command and (RUNS_APPROVE_HOOK.search(text) or CONFIRM_CALL.search(text) or submits_code(text))):
         return True
     try:
         return _state.state_dir() in text
@@ -597,7 +648,8 @@ def main():
     if os.environ.get("AGENT_HUB_ENV_OK", "").strip() == "1":
         return 0
     queued = tool_input.get(PROMPT_TOOLS.get(data.get("tool_name"), ""))
-    if isinstance(queued, str) and (BATCH_PROMPT.fullmatch(queued) or env_approve.only_approvals(queued)):
+    if isinstance(queued, str) and (BATCH_PROMPT.fullmatch(queued) or env_approve.only_approvals(queued)
+                                    or env_approve.CONFIRMATION.fullmatch(unicodedata.normalize("NFC", queued))):
         sys.stdout.write(deny("agent-hub environment guard: only the user gives an approval, by typing it. Return "
                               "needs_user_input and ask for it.") + "\n")
         return 0
@@ -615,7 +667,9 @@ def main():
                               "environment_change_approval instead.") + "\n")
         return 0
     if cmd is None:
-        what = protected_file(target) if data.get("tool_name") in FILE_TOOLS else None
+        what = None
+        if data.get("tool_name") in FILE_TOOLS:
+            what = protected_file(target) or ("the %s of project.json" % GATE_KEY if moves_gate(target, tool_input) else None)
         if what and not approved(target):
             tool = data.get("tool_name")
             sys.stdout.write(deny_envelope("%s writes %s" % (tool, what), target, "%s %s" % (tool, target)) + "\n")
@@ -624,10 +678,15 @@ def main():
     CTX["devops"] = kind in {"devops", "agent-hub:devops"}
     cwd = data.get("cwd")
     CTX["cwd"] = cwd if isinstance(cwd, str) else os.getcwd()
+    moved = CD_SETTINGS.search(cmd)   # `cd .agent-hub && ... > project.json`
+    if moved:
+        CTX["cwd"] = os.path.join(CTX["cwd"], moved.group(1))
     try:
         why = scan(cmd)
     except Exception:
         return 0
+    if not why and GATE_KEY in cmd and "project.json" in cmd and SHELL_WRITE.search(acting_text(cmd)):
+        why = "the command may write the %s of project.json" % GATE_KEY
     if why and not approved(cmd):
         sys.stdout.write(deny_envelope(why, cmd) + "\n")
     return 0

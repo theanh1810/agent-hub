@@ -9,7 +9,15 @@ unparsable input exits 0 with no output.
 
 The batch gate (`batch_refusal`) denies an agent, never the user's own session: a push, or a merge into the base branch, of a
 range holding a commit marked `Review: batch` that no closed batch covers (scripts/batch.py), and any merge of a spike/*
-branch. A pull, rebase, cherry-pick, fetch refspec, forced branch move, `gh pr create|merge` or `glab mr create|merge` counts as
+branch.
+
+The record gate (`record_gaps`) denies an agent a pull or merge request, a merge into the base branch or a push to it, in a
+registered project (not `docs: off`) or a repo that keeps its own documents, until every feature its commits name with
+`Refs: <slug>` passes `feature check --stage ready` (batch evidence closed) or has an exempt lane; work naming no record passes
+only when each commit is small or `hotfix`, and work of `hotfix` commits alone passes whatever it names. Merge commits are not
+judged for size or `hotfix`; a reset is not judged.
+
+A pull, rebase, cherry-pick, fetch refspec, forced branch move, `gh pr create|merge` or `glab mr create|merge` counts as
 what it does. When the command text does not show the repository, the branch or the commits, it is denied with the reason.
 What the base branch of the remote already has is not leaving, so it is not counted.
 Not seen: a script file, make or a package script that pushes; a program name the shell builds; a command run over ssh; a push through an API client other
@@ -400,7 +408,7 @@ class Repo:
     """A repository as the commands read so far leave it: the branch checked out, the branches and tags made."""
 
     def __init__(self, folder):
-        self.folder, self.made, self.fetched = folder, {}, False
+        self.folder, self.made, self.fetched, self.committed = folder, {}, False, False
         self.branch = (self.ask("symbolic-ref", "-q", "--short", "HEAD") or "").strip() or None   # None: detached
         self.head = "HEAD"
         self.known_base, self.bases = self.find_bases()
@@ -477,7 +485,7 @@ class Repo:
             raise Refused("this %s takes %d commit(s) marked `Review: batch` that no closed batch covers (%s). %s"
                           % (action, len(shas), ", ".join(sha[:12] for sha in shas[:3]), CLOSE_FIRST))
 
-    def enter(self, branch, name, spikes=True):
+    def enter(self, branch, name, spikes=True, record=True):
         """Refuse when commit `name` may not become part of `branch`."""
         if spikes and SPIKE.match(name):
             raise Refused(SPIKE_MERGE % name)
@@ -491,6 +499,23 @@ class Repo:
         if self.is_base(branch):
             target = [] if branch in (Unclear, None) else ["refs/heads/%s" % branch.removeprefix("refs/heads/")]
             self.refuse_open(self.unclosed(sha, *target), "merge into the base branch")
+            if record:
+                self.refuse_unready(sha)
+
+    def refuse_send(self, sha):
+        """`refuse_unready` for a push or a pull request, which sends what the commits before it in the command have not made yet."""
+        if self.committed and docs_root(self.folder) is not None:
+            raise Unclear("the same command commits first, so its commits are not known yet; push in a later call")
+        self.refuse_unready(sha)
+
+    def refuse_unready(self, sha):
+        """Refuse when a feature that commit `sha` carries to the base branch is not ready. A fault refuses too."""
+        try:
+            why = record_gaps(self, sha)
+        except Exception as err:
+            why = "the feature record check failed: %s: %s" % (type(err).__name__, err)
+        if why:
+            raise Refused(why)
 
 
 class Refused(Exception):
@@ -499,6 +524,72 @@ class Refused(Exception):
 
 SPIKE_MERGE = ("`%s` is a spike branch, or its commit is the tip of one, and a spike is never merged: its result is an answer. Write the "
                "change again on a feature branch (a spike branch with no commit of its own can be deleted)")
+
+
+# ---- the feature record gate ----
+
+REFS = re.compile(r"(?m)^Refs:[ \t]*([^\s/.][^\s/]*)")
+SMALL_FILES = 5   # the bound of the lanes that need no record
+
+
+def docs_root(folder):
+    """The workspace whose feature records judge the repository at folder: its registered project unless `docs: off`, or the repo
+    itself when it keeps its documents. None for any other repository."""
+    import project_registry
+    parent = project_registry.project_for(folder)
+    if parent:
+        return None if (project_registry.read_project(parent) or {}).get("docs") == "off" else parent
+    folders = project_registry.git_folders(folder)
+    main = project_registry.main_checkout(folders) if folders else None
+    return main if main in project_registry.own_repos() else None
+
+
+def record_gaps(repo, sha):
+    """Why the commits `sha` adds to the base branch may not leave, or None."""
+    root = docs_root(repo.folder)
+    if root is None:
+        return None
+    bases = ([ref for ref in repo.remote_bases("origin") if repo.has(ref)]
+             or [ref for ref in ("refs/heads/" + name for name in repo.bases) if repo.has(ref)])
+    if not bases:
+        return None
+    import batch
+    import docs_check
+    import feature
+    import project_registry
+    log = batch.git(repo.folder, "log", "--format=%x01%P%x02%B%x02", "--name-only", sha, "--not", *dict.fromkeys(bases))
+    commits = [entry.split("\x02") for entry in log.split("\x01")[1:]]   # [parents, message, files]
+    own = [(message.strip(), [name for name in files.split("\n") if name])   # merge commits left out
+           for parents, message, files in commits if len(parents.split()) < 2]
+    if all(message.startswith("hotfix") for message, _ in own):
+        return None
+    records = os.path.join(root, ".agent-hub", "docs")
+    named = [slug for slug in dict.fromkeys(REFS.findall("\n".join(message.strip() for _, message, _ in commits)))
+             if any(os.path.isfile(os.path.join(records, slug, name)) for name in ("yeu-cau.yaml", "feature.yaml"))]
+    if not named:
+        largest = max((len(files) for message, files in own if not message.startswith("hotfix")), default=0)
+        if largest <= SMALL_FILES:
+            return None
+        return ("a commit changes %d files and none names a feature record with `Refs: <slug>`. Put `Refs: <slug> / <task ids>` "
+                "in a commit message, the slug being its set under %s; commits of up to %d files and `hotfix` commits need none"
+                % (largest, records, SMALL_FILES))
+    checkout = project_registry.git_folders(repo.folder)[0]
+    gaps = []
+    for slug in named:
+        tasks = docs_check.find_source(checkout, "openspec/changes/%s/tasks.md" % slug)
+        lines = feature.ready_lines(root, slug, tasks.parent if tasks else None, leaving=True)
+        if lines:
+            gaps.append("%s is not ready: %s" % (slug, "; ".join(lines[:8])))
+    return ". ".join(gaps) + " (`agent-hub feature check`)" if gaps else None
+
+
+def option_value(args, *names):
+    """The value of the first of the `names` options in args, None when there is none."""
+    for at, arg in enumerate(args):
+        name, equals, value = arg.partition("=")
+        if name in names:
+            return value if equals else (args[at + 1:at + 2] or [None])[0]
+    return None
 
 
 def push(repo, args):
@@ -515,6 +606,9 @@ def push(repo, args):
         config = repo.ask("config", "--get-regexp", r"^(push\.default|remote\..*\.(push|mirror))$") or ""
         if re.search(r"(?m)^(?:push\.default matching|remote\.)", config):
             kinds = ["heads", "tags"]
+        elif re.search(r"(?m)^push\.default (?:upstream|tracking)$", config) and isinstance(repo.branch, str):
+            merge = (repo.ask("config", "branch.%s.merge" % repo.branch) or "").strip()
+            specs = ["HEAD:" + merge] if merge else specs
     names = iter(specs)
     for spec in names:
         spec = spec.lstrip("+")
@@ -528,6 +622,13 @@ def push(repo, args):
             if colon and repo.is_base(target) and repo.is_spike(source, sha):
                 raise Refused(SPIKE_MERGE % source)
             repo.refuse_open(repo.unclosed(sha, *repo.remote_bases(remote)), "push")
+            into = target if colon else source
+            if repo.is_base(repo.branch if into in ("HEAD", "@") else into):
+                repo.refuse_send(sha)
+    if "heads" in kinds:   # they send the base branch too
+        for ref in ["refs/heads/" + base for base in repo.bases]:
+            if repo.has(ref):
+                repo.refuse_send(repo.commit(ref))
     for ref in repo.open_refs(*kinds) if kinds else []:
         repo.refuse_open(repo.unclosed(repo.commit(ref)), "push")
 
@@ -618,7 +719,7 @@ def follow(repo, sub, args):
         for name in operands(args)[:1]:
             if name.startswith(("HEAD", "@")) or repo.ask("rev-parse", "--verify", "--quiet", name + "^{commit}"):   # else a path
                 if repo.is_base(repo.branch):
-                    repo.enter(repo.branch, name, spikes=False)
+                    repo.enter(repo.branch, name, spikes=False, record=False)
                 repo.head = repo.commit(name)
                 if isinstance(repo.branch, str):
                     repo.made[repo.branch] = repo.head
@@ -652,6 +753,15 @@ def forge(repo, prog, args):
                           % (prog, "pr" if prog == "gh" else "mr"))
     elif noun in ("pr", "mr") and verb in ("create", "new", "for"):
         push(repo, [])
+        if docs_root(repo.folder) is None:
+            return
+        head = option_value(rest, *(("--head", "-H") if prog == "gh" else ("--source-branch", "-s")))
+        name = head.split(":")[-1] if head else "HEAD"   # a fork head is user:branch
+        if head and name not in repo.made:
+            name = next((ref for ref in ("refs/heads/" + name, "refs/remotes/origin/" + name) if repo.has(ref)), None)
+            if name is None:
+                raise Unclear("branch `%s` is not known here; fetch it in an earlier call" % head)
+        repo.refuse_send(repo.commit(name))
     elif noun in ("pr", "mr") and verb in ("merge", "accept"):
         if any(re.match(r"(?:-R|--repo)", a) for a in rest):
             raise Unclear("a merge in another repository cannot be checked; run it inside a checkout of that repository, without -R")
@@ -671,6 +781,7 @@ def forge(repo, prog, args):
             if repo.is_spike(ref, sha):
                 raise Refused(SPIKE_MERGE % name)
             repo.refuse_open(repo.unclosed(sha, *repo.remote_bases("origin")), "merge into the base branch")
+            repo.refuse_unready(sha)
 
 
 def is_protected(prog, args):
@@ -735,6 +846,7 @@ def judge_calls(found, command, stay=False):
                 names = [] if ENDS_A_MERGE & set(rest) else operands(rest, REBASE_VALUE if sub == "rebase" else MERGE_VALUE)
                 gathered.setdefault(key, []).extend(re.split(r"\.{2,3}", name)[-1] for name in names if name != ".")
             committed = committed or sub == "am" or (sub == "commit" and may_mark(rest, command))
+            repo.committed = repo.committed or sub in ("am", "commit")
         else:
             forge(repo, prog, args)
     return seen

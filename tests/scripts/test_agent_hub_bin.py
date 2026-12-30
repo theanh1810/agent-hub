@@ -105,6 +105,12 @@ class DocsDispatchTests(unittest.TestCase):
             self.assertEqual(bad.returncode, 1)
             self.assertIn('FAIL D2 yeu-cau', bad.stdout)
 
+    def test_feature_is_a_subcommand(self):
+        r = self.run_bin('feature', '--help')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for verb in ('confirm', 'check', 'link', 'status', 'close'):
+            self.assertIn(verb, r.stdout)
+
     def test_docs_and_project_are_subcommands(self):
         self.assertEqual(self.run_bin('docs', '--help').returncode, 0)
         self.assertEqual(self.run_bin('project', '--help').returncode, 0)

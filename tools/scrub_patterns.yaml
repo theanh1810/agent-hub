@@ -43,5 +43,10 @@ allow_paths:
   - plugins/agent-hub/scripts/docs_build.py
   - plugins/agent-hub/templates/docs/*.html
   - tests/scripts/test_docs_build.py
+  # feature record: the Vietnamese done-item form and confirmation phrases the user types, and their tests.
+  - plugins/agent-hub/refs/docs-catalogue.md
+  - plugins/agent-hub/refs/roles/brainstorm/intake.md
+  - tests/hooks/test_env_approve.py
+  - tests/scripts/test_feature.py
 # Binary files that may stay unscanned (glob on the repo-relative path).
 allow_binary_paths: []

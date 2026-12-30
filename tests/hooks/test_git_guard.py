@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_docs_gate import confirm_done, make_ready
+
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "plugins" / "agent-hub" / "hooks" / "git_guard.py"
 
@@ -501,6 +503,227 @@ class BatchGate(unittest.TestCase):
         self.passes("git merge spike/idea", on="main", sender={})   # the user's own session
         self.passes("git push origin spike/idea", on="spike/idea")   # kept, not merged
         self.passes("git merge plain", on="spike/idea")
+
+
+class FeatureGate(unittest.TestCase):
+    """A registered project hub/ with the repo hub/app, and origin holding main."""
+
+    SIX = tuple("f%d" % n for n in range(6))
+    SENDS = ("gh pr create --fill", "gh pr merge feat --squash", "glab mr create", "git checkout main && git merge feat")
+
+    def setUp(self):
+        made = tempfile.TemporaryDirectory()
+        self.addCleanup(made.cleanup)
+        self.top = Path(made.name).resolve()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_ENV, HOME=str(self.top), CLAUDE_PLUGIN_DATA=str(self.top / "data"), CLAUDE_CONFIG_DIR=str(self.top / "cfg"))
+        self.hub = self.top / "hub"
+        self.repo = self.hub / "app"
+        self.project()
+        self.git("init", "-q", "--bare", "-b", "main", str(self.top / "origin.git"), at=self.top)
+        self.git("init", "-q", "-b", "main", str(self.repo), at=self.top)
+        self.git("remote", "add", "origin", str(self.top / "origin.git"))
+        self.commit("start", "chore: start")
+        self.git("push", "-q", "-u", "origin", "main")
+
+    git = BatchGate.git
+    hook = BatchGate.hook
+
+    def project(self, **more):
+        (self.hub / ".agent-hub").mkdir(parents=True, exist_ok=True)
+        data = {"repos": {"app": {"path": str(self.repo), "base_branch": "main"}}, **more}
+        (self.hub / ".agent-hub" / "project.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def commit(self, names, message):
+        for name in (names,) if isinstance(names, str) else names:
+            (self.repo / name).write_text(name, encoding="utf-8")
+            self.git("add", name)
+        self.git("commit", "-q", "-m", message)
+
+    def feature_branch(self, message="feat: x\n\nRefs: demo / 1.1", names="x"):
+        self.git("checkout", "-q", "-b", "feat", "main")
+        self.commit(names, message)
+
+    def unready(self, record=None):
+        folder = self.hub / ".agent-hub" / "docs" / "demo"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "yeu-cau.yaml").write_text("title: T\n", encoding="utf-8")
+        if record is not None:
+            (folder / "feature.yaml").write_text(record, encoding="utf-8")
+
+    def assert_refused(self, *words, commands=SENDS):
+        for cmd in commands:
+            with self.subTest(cmd=cmd):
+                self.git("checkout", "-q", "feat")
+                out = self.hook(cmd)
+                self.assertIsNotNone(out, "not refused")
+                self.assertEqual(out["permissionDecision"], "deny")
+                for word in words:
+                    self.assertIn(word, out["permissionDecisionReason"])
+
+    def assert_passes(self):
+        for cmd in self.SENDS:
+            with self.subTest(cmd=cmd):
+                self.git("checkout", "-q", "feat")
+                self.assertIsNone(self.hook(cmd))
+
+    def test_a_record_that_is_not_ready_cannot_leave(self):   # AC-3.2-1
+        self.unready()
+        self.feature_branch()
+        self.assert_refused("demo", "FAIL lane", "FAIL D1")
+        self.assertIsNone(self.hook("git push origin feat"))
+        self.assertIsNone(self.hook("gh pr create --fill", sender={}))   # the user's own session
+
+    def test_a_ready_record_leaves(self):
+        make_ready(self.hub, "demo")
+        self.feature_branch()
+        self.assert_passes()
+
+    def test_an_exempt_lane_leaves(self):
+        self.unready("lane: hotfix\n")
+        self.feature_branch(names=self.SIX)
+        self.assert_passes()
+
+    def test_small_work_without_a_record_leaves(self):
+        self.feature_branch("fix: typo", names=self.SIX[:5])
+        self.assert_passes()
+
+    def test_hotfix_commits_without_a_record_leave(self):
+        self.feature_branch("hotfix(api): stop the crash", names=self.SIX)
+        self.assert_passes()
+
+    def test_larger_work_without_a_record_is_refused(self):
+        self.feature_branch("feat: big", names=self.SIX)
+        self.assert_refused("Refs: <slug>")
+
+    def test_hotfix_commits_naming_an_unready_record_leave(self):
+        self.unready()
+        self.feature_branch("hotfix(api): stop the crash\n\nRefs: demo / 1.1", names=self.SIX)
+        self.assert_passes()
+
+    def test_a_merge_commit_does_not_end_the_hotfix_exemption(self):
+        self.git("checkout", "-q", "-b", "side", "main")
+        self.commit("side", "hotfix: side")
+        self.feature_branch("hotfix(api): stop the crash", names=self.SIX)
+        self.git("merge", "-q", "--no-ff", "-m", "Merge branch side", "side")
+        self.assert_passes()
+
+    def test_the_file_bound_is_per_commit(self):
+        self.feature_branch("fix: one", names=self.SIX[:4])
+        self.commit(("g1", "g2", "g3"), "fix: two")
+        self.assert_passes()
+        self.git("checkout", "-q", "feat")
+        self.commit(tuple("h%d" % n for n in range(6)), "feat: big")
+        self.assert_refused("Refs: <slug>")
+
+    def test_a_reset_is_not_judged_as_entering_the_base(self):
+        self.unready()
+        self.feature_branch()
+        for cmd in ("git checkout main && git reset --soft feat", "git checkout main && git reset --keep feat"):
+            with self.subTest(cmd=cmd):
+                self.git("checkout", "-q", "feat")
+                self.assertIsNone(self.hook(cmd))
+
+    def test_a_push_to_the_base_branch_is_judged(self):
+        self.unready()
+        self.feature_branch()
+        self.assert_refused("demo", commands=("git push origin feat:main", "git push origin HEAD:refs/heads/main"))
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "feat")   # the user merged it themselves
+        for cmd in ("git push", "git push origin main", "git push --all origin"):
+            with self.subTest(cmd=cmd):
+                self.assertIn("demo", self.hook(cmd)["permissionDecisionReason"])
+        self.assertIsNone(self.hook("git push origin feat"))
+
+    def test_a_hotfix_pushed_to_the_base_leaves(self):
+        self.unready()
+        self.feature_branch("hotfix: now\n\nRefs: demo / 1.1", names=self.SIX)
+        self.assertIsNone(self.hook("git push origin feat:main"))
+
+    def test_the_head_of_a_pull_request_is_found_on_the_branch_or_the_remote(self):
+        self.unready()
+        self.feature_branch()
+        self.git("push", "-q", "origin", "feat:far")
+        self.git("fetch", "-q", "origin")
+        self.git("checkout", "-q", "main")
+        for head in ("feat", "far", "someone:feat"):
+            with self.subTest(head=head):
+                self.assertIn("demo", self.hook("gh pr create --head %s" % head)["permissionDecisionReason"])
+        self.assertIn("not known here", self.hook("gh pr create --head nowhere")["permissionDecisionReason"])
+
+    def test_a_pull_request_head_is_not_resolved_outside_the_record_gate(self):
+        self.project(docs="off")
+        self.assertIsNone(self.hook("gh pr create --head someone:nowhere"))
+
+    def test_an_exempt_lane_the_user_did_not_confirm_is_not_exempt(self):
+        make_ready(self.hub, "demo", lane="L2")
+        confirm_done(self.top / "cfg", self.hub, "demo")
+        self.write_record("lane: hotfix\n")
+        self.feature_branch(names=self.SIX)
+        self.assert_refused("demo", commands=("gh pr create --fill",))
+
+    def write_record(self, text):
+        (self.hub / ".agent-hub" / "docs" / "demo" / "feature.yaml").write_text(text, encoding="utf-8")
+
+    def test_a_refs_line_naming_no_docs_set_does_not_count(self):
+        self.feature_branch("feat: big\n\nRefs: nowhere / 1.1", names=self.SIX)
+        self.assert_refused("Refs: <slug>")
+
+    def test_docs_off_leaves(self):
+        self.project(docs="off")
+        self.unready()
+        self.feature_branch(names=self.SIX)
+        self.assert_passes()
+
+    def old_set(self, since):
+        make_ready(self.hub, "demo")
+        (self.hub / ".agent-hub" / "docs" / "demo" / "feature.yaml").unlink()
+        self.project(feature_gate_from=since)
+
+    def test_a_legacy_set_needs_no_record_to_leave(self):
+        self.old_set("2026-12-16")
+        self.feature_branch()
+        self.assert_passes()
+
+    def test_a_change_older_than_the_gate_needs_no_record_to_leave(self):
+        self.old_set("2026-11-15")
+        self.feature_branch()
+        folder = self.repo / "openspec" / "changes" / "demo"
+        folder.mkdir(parents=True)
+        (folder / "tasks.md").write_text("- [x] 1.1 done\n", encoding="utf-8")
+        (folder / ".openspec.yaml").write_text("created: 2026-11-01\n", encoding="utf-8")
+        self.assert_passes()
+
+    def test_what_any_base_of_the_remote_has_is_not_leaving(self):
+        self.project(repos={"app": {"path": str(self.repo), "base_branch": "dev"}})
+        self.git("push", "-q", "origin", "main:dev")
+        self.commit(self.SIX, "feat: released")
+        self.git("push", "-q", "origin", "main")
+        self.feature_branch("fix: typo")
+        self.assertIsNone(self.hook("git push origin feat:main"))
+
+    def test_a_base_push_or_a_pull_request_after_a_commit_waits_for_a_later_call(self):
+        make_ready(self.hub, "demo")
+        self.feature_branch()
+        commit = "git commit --allow-empty -m 'fix: x' && "
+        self.assert_refused("push in a later call", commands=[commit + send for send in (
+            "git push origin feat:main", "git push origin HEAD:main", "gh pr create --fill", "git push --all origin")])
+        self.assertIsNone(self.hook(commit + "git push origin feat"))
+        self.project(docs="off")
+        self.assertIsNone(self.hook(commit + "git push origin feat:main"))
+
+    def test_a_bare_push_to_an_upstream_base_branch_is_judged(self):
+        self.unready()
+        self.feature_branch()
+        self.git("branch", "-q", "--set-upstream-to=origin/main")
+        self.assertIsNone(self.hook("git push"))
+        self.git("config", "push.default", "upstream")
+        self.assert_refused("demo", commands=("git push", "git push origin"))
+
+    def test_a_fault_in_the_record_check_refuses_and_says_why(self):
+        self.unready("a: [")
+        self.feature_branch()
+        self.assert_refused("feature.yaml", commands=("gh pr create --fill",))
 
 
 if __name__ == "__main__":

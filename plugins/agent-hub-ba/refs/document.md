@@ -36,7 +36,7 @@ Only what the sources say; a fact they lack goes to `open_questions`, never into
 title: str                   # the request's name
 summary: str                 # 1-3 sentences: who asked, what for, why; none_stated when no purpose is given
 requirements: [{id: R1, text: str}]          # "<who> can <what>, to <why>", in the customer's words
-acceptance:   [{id: A1, text: str, covers: [R1]}]   # "Khi ... thì ..." form, the R ids it checks
+acceptance:   [{id: A1, text: str, covers: [R1], how: str}]   # "Khi ... thì ..." form, the R ids it checks, the way it is verified
 out_of_scope: [str]          # only what the customer said
 open_questions: [str]        # "<question> - <who answers>"; every missing fact that matters and every contradiction, both quotes kept
 ```
@@ -48,6 +48,8 @@ open_questions: [str]        # "<question> - <who answers>"; every missing fact 
 | `acceptance` | Tiêu chí chấp nhận (Mã, Nội dung, Bao phủ) |
 | `out_of_scope` | Ngoài phạm vi |
 | `open_questions` | Câu hỏi mở |
+
+`acceptance[]` are the done items the user confirms before any code (`agent-hub/refs/docs-catalogue.md § Done items and the feature record`). `how` holds the way the sources say a line is verified and is not printed in the PDF; when they say none, leave it `""` and add an open question. Every `R` needs a line that covers it; an `R` without one is an open question too.
 
 A deadline, budget, rule or named system the customer gave is a requirement line of its own. Who uses it and who decides go into `summary`.
 
@@ -102,7 +104,7 @@ limits: [str]                # not done or changed against the request, and what
 | `not_done` / `fail` | `not-done` | the reason as the report states it |
 | `unknown` | `not-done` | `no_outcome` |
 
-A dropped id (`(bỏ)` in `yeu-cau.yaml`) gets `not-done` with the note `bỏ`. Kind names for `how_to_check`: happy Luồng chính · edge Dữ liệu biên · error Lỗi · fallback Dự phòng · timeout Quá thời gian · retry Thử lại · security Bảo mật · partial_failure Lỗi giữa chừng · concurrency Chạy đồng thời · migration Chuyển dữ liệu cũ.
+A `done` row with an empty `note` fails the end check. A dropped id (`(bỏ)` in `yeu-cau.yaml`) gets `not-done` with the note `bỏ`. Kind names for `how_to_check`: happy Luồng chính · edge Dữ liệu biên · error Lỗi · fallback Dự phòng · timeout Quá thời gian · retry Thử lại · security Bảo mật · partial_failure Lỗi giữa chừng · concurrency Chạy đồng thời · migration Chuyển dữ liệu cũ.
 
 | Field | PDF label |
 |---|---|

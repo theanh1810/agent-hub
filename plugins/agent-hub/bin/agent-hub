@@ -30,6 +30,7 @@ SUBCOMMANDS = {  # subcommand -> script file in scripts/
     "test-integrity": "test-integrity.py",  # test-integrity (--base REF | --base-dir DIR) [--root DIR] [--frozen FILE]
     "test": "test_run.py",  # test <related <file>... | full>: one heavy run at a time, green full runs reused
     "batch": "batch.py",  # batch <status | close>: the commits marked `Review: batch` and the point up to which they are reviewed
+    "feature": "feature.py",  # feature <confirm|check|link|status|close>: one record per feature, from done items to close
     "docs": "docs.py",  # docs <build|check|clean> ...: the human docs set (PDF, manifest, gate checks, leftovers)
     "project": "project.py",  # project <init|add-repo> NAME --repo PATH ...: a parent project folder of symlinked repos
     "astra-files": "astra-files.py",  # astra-files <tasks.md> <task_id>: write .cm-tmp/astra-files.txt

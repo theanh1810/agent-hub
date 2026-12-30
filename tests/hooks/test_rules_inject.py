@@ -178,7 +178,7 @@ class RealCore(unittest.TestCase):
             m = re.match(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/([a-z_]+)\.py"( .*)?$', c)
             self.assertIsNotNone(m, c)
             scripts.append(m.group(1))
-        self.assertEqual(set(scripts), {"rules_inject", "cache_index", "clear_handoff", "post_compact_pointer", "moment", "git_guard", "commit_tests_guard", "pipe_guard", "main_guard", "env_guard", "env_approve", "correction_nudge", "read_guard", "worktree_create", "return_check", "worktree_remove", "format_on_edit", "spawn_checks", "astra_guard", "research_egress_guard", "stop_note", "worktree_reap", "docs_gate", "keep_awake"})
+        self.assertEqual(set(scripts), {"rules_inject", "cache_index", "clear_handoff", "post_compact_pointer", "moment", "git_guard", "commit_tests_guard", "pipe_guard", "main_guard", "env_guard", "env_approve", "correction_nudge", "read_guard", "worktree_create", "return_check", "worktree_remove", "format_on_edit", "spawn_checks", "astra_guard", "research_egress_guard", "stop_note", "worktree_reap", "docs_gate", "keep_awake", "feature_note"})
         for ev in ("SessionStart", "SubagentStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SessionEnd", "WorktreeCreate", "WorktreeRemove"):
             self.assertIn(ev, data["hooks"])
         post = [h["command"] for g in data["hooks"]["PostToolUse"] for h in g["hooks"]]

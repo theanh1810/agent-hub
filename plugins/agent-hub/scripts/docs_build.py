@@ -12,7 +12,6 @@ Exit: 0 built or no-op; 1 no Chrome or the PDF was not produced; 2 bad usage or 
 import argparse
 import datetime
 import html
-import json
 import os
 import re
 import shutil
@@ -226,7 +225,7 @@ def build(root, slug, doc, note, source_rel, wording_only=False):
         yc = manifest['docs'].get('yeu-cau')
         answers = {'yeu-cau': yc['version']} if yc else {}
     # the requirements version a doc answers is part of what it renders: a new yeu-cau version rebuilds ke-hoach and ban-giao
-    source_sha = M.sha256_bytes(source.read_bytes() + template.read_bytes() + json.dumps(answers, sort_keys=True).encode())
+    source_sha = M.build_sha(source, doc, answers)
     pdf_rel = f'docs/ba/{slug}/{doc}.pdf'
     pdf = root / pdf_rel
     if M.unchanged(entry, source_sha) and pdf.is_file():
@@ -267,7 +266,8 @@ def build(root, slug, doc, note, source_rel, wording_only=False):
     finally:
         remove_work_files(work, doc)
     entry = M.bump(manifest, doc, file=pdf_rel, source=source_rel, pdf_sha=M.sha256_file(pdf),
-           source_sha=source_sha, note=note, date=today, answers=answers, wording_only=wording_only)
+           source_sha=source_sha, note=note, date=today, answers=answers, wording_only=wording_only,
+           input_sha=M.sha256_file(source))
     M.save(root, slug, manifest)
     print(f'BUILT {doc} version {version} -> {pdf_rel}')
     if wording_only:

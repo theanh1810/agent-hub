@@ -92,7 +92,7 @@ Rewording `design.md` or `plan.vi.md` keeps the stamp valid. A new or removed ta
 
 ## Close
 
-At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once, and only when every task box in `tasks.md` is ticked, or its open line says what is left as `(partial: <note>)`, because `--yes` does not check it and the command needs `--yes` to run non-interactively. It merges the deltas into `openspec/specs/` and moves the folder, extra files included, to `openspec/changes/archive/<YYYY-MM-DD>-<change>/`; a change name cannot be archived twice on one day. Archive does not commit. Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
+At closeout, after the user's `Approve` at the final gate and never before (`refs/closeout.md` step 4), main thread runs `openspec archive <change> --yes` once, and only when every task box in `tasks.md` is ticked, or its open line says what is left as `(partial: <note>)`, because `--yes` does not check it and the command needs `--yes` to run non-interactively. It merges the deltas into `openspec/specs/` and moves the folder, extra files included, to `openspec/changes/archive/<YYYY-MM-DD>-<change>/`; a change name cannot be archived twice on one day. Archive does not commit. The docs gate refuses the archive until the feature record is ready, and the move changes the paths of files in the change folder: link each evidence file recorded there again with its archived path (`refs/docs-catalogue.md § Done items and the feature record`). Fix rounds write into the change folder until then. After archiving, nothing in the archive is edited.
 
 ## Old open plans
 

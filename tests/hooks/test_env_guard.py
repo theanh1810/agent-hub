@@ -588,6 +588,89 @@ class EnvGuard(unittest.TestCase):
                     self.assertIn("deny", run(text, tool=tool, key=key).stdout)
                 self.assertEqual(run("Ask the user to type\nok 0123abcd", tool=tool, key=key).stdout, "")
 
+    def test_an_agent_cannot_write_or_submit_a_feature_confirmation(self):   # AC-2.2-2
+        refused = "approval files are written only by"
+        folder = "/home/u/.claude/agent-hub/confirm"  # scrub-allow: fixture
+        for cmd in ("echo '{}' > ~/.claude/agent-hub/confirm/done/abc.json", "rm -rf " + folder,
+                    "cd ~/.claude/agent-hub && echo '{}' > confirm/done/abc.json",
+                    "claude -p 'ch\u1ed1t done 1a2b3c4d'", "claude -p 'Chot Dong 1A2B3C4D'", 'claude -p "ch\u1ed1t done $CODE"',
+                    "tmux send-keys '" + unicodedata.normalize("NFD", "ch\u1ed1t \u0111\u00f3ng") + " 1a2b3c4d' Enter",
+                    "osascript -e 'keystroke \"ch\u1ed1t \u0111\u00f3ng 1a2b3c4d\"'",
+                    "python3 -c 'import feature; feature.confirmed_by_user(\"done\", \"1a2b3c4d\")'",
+                    "python3 -c 'import feature as F; F.confirmation_path(r, s, k).write_text(t)'"):
+            with self.subTest(cmd=cmd):
+                self.assertIn(refused, run(cmd).stdout)
+        for tool in ("Write", "Edit"):
+            with self.subTest(tool=tool):
+                self.assertIn(refused, run(folder + "/done/abc.json", tool=tool, key="file_path").stdout)
+        for tool, key in (("CronCreate", "prompt"), ("ScheduleWakeup", "prompt"), ("SendMessage", "message")):
+            for text in ("ch\u1ed1t done 1a2b3c4d", " Chot dong 1a2b3c4d.\n"):
+                with self.subTest(tool=tool, text=text):
+                    self.assertIn("deny", run(text, tool=tool, key=key).stdout)
+            self.assertEqual(run("Ask the user to type ch\u1ed1t done 1a2b3c4d", tool=tool, key=key).stdout, "")
+
+    def test_an_app_folder_named_confirm_is_not_a_confirmation(self):
+        for cmd in ("cat src/app/confirm/done/page.tsx", "mkdir -p apps/web/src/app/confirm/pending/",
+                    "cd agent-hub && cat src/app/confirm/close/x.ts"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run(cmd).stdout, "")
+        self.assertEqual(run("/repo/src/app/confirm/done/page.tsx", tool="Write", key="file_path").stdout, "")
+
+    def test_an_agent_cannot_move_the_start_of_the_feature_gate(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / ".agent-hub" / "project.json"
+        path.parent.mkdir()
+        path.write_text('{"docs": "required", "feature_gate_from": "2026-12-16"}', encoding="utf-8")
+        target = str(path)
+
+        def call(tool, given):
+            body = json.dumps({"tool_name": tool, "tool_input": given, "cwd": tmp.name})
+            env = dict(os.environ, AGENT_HUB_BLOCKS="", AGENT_HUB_ENV_OK="", CLAUDE_PLUGIN_DATA=str(Path(tmp.name) / "data"))
+            return subprocess.run([sys.executable, str(SCRIPT)], input=body, capture_output=True, text=True, env=env).stdout
+
+        def edit(old, new):
+            return {"file_path": target, "old_string": old, "new_string": new}
+
+        for tool, given in (("Write", {"file_path": target, "content": '{"feature_gate_from": "2026-12-30"}'}),
+                            ("Write", {"file_path": target, "content": "{}"}),
+                            ("Edit", edit("2026-12-16", "2026-12-30")),
+                            ("MultiEdit", {"file_path": target, "edits": [edit("12-16", "12-30")]}),
+                            ("Bash", {"command": "echo '{\"feature_gate_from\": \"2026-12-30\"}' > .agent-hub/project.json"}),
+                            ("Bash", {"command": "sed -i '' 's/feature_gate_from/x/' .agent-hub/project.json"})):
+            with self.subTest(tool=tool, given=given):
+                self.assertIn("feature_gate_from", call(tool, given))
+        for tool, given in (("Write", {"file_path": target, "content": '{"docs": "off", "feature_gate_from": "2026-12-16"}'}),
+                            ("Edit", edit("required", "end-only")),
+                            ("Bash", {"command": "grep feature_gate_from .agent-hub/project.json"}),
+                            ("Bash", {"command": "cat .agent-hub/project.json | grep feature_gate_from 2>/dev/null"})):
+            with self.subTest(tool=tool, given=given):
+                self.assertEqual(call(tool, given), "")
+
+    def test_an_agent_shell_write_of_a_project_settings_file_asks_first(self):
+        for cmd in ("cp /tmp/x.json .agent-hub/project.json", "mv /tmp/x.json /w/hub/.agent-hub/project.json",
+                    "cp /tmp/project.json .agent-hub/", "mv .agent-hub/project.json /tmp/x.json",
+                    "echo '{}' | tee .agent-hub/project.json", "echo '{}' > .agent-hub/project.json",
+                    'echo "{}" >> "$HUB/.agent-hub/project.json"', "sed -i '' 's/a/b/' .agent-hub/project.json",
+                    "cd .agent-hub && echo '{}' > project.json", "rm .agent-hub/project.json"):
+            with self.subTest(cmd=cmd):
+                self.assertIn("project.json", run(cmd).stdout)
+
+    def test_reading_a_project_settings_file_passes(self):
+        for cmd in ("cat .agent-hub/project.json", "jq . .agent-hub/project.json > /tmp/out.json",
+                    "cp .agent-hub/project.json /tmp/backup.json", "sed -n 1p .agent-hub/project.json",
+                    "echo '{}' > src/project.json", "cp /tmp/x.json .agent-hub/notes.json"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run(cmd).stdout, "")
+
+    def test_the_feature_command_its_tests_and_searches_pass(self):
+        for cmd in ("agent-hub feature confirm docs/ba/demo", "agent-hub feature close docs/ba/demo",
+                    "python3 -B -I -m unittest discover -s tests/scripts -p 'test_feature.py'",
+                    "grep -rn confirmed_by_user plugins", "grep -rn 'ch\u1ed1t done 1a2b3c4d' docs",
+                    "git commit -m 'feat: ch\u1ed1t done 1a2b3c4d through claude'"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run(cmd).stdout, "")
+
     def test_reading_and_testing_the_approval_hook_passes(self):
         for cmd in ("git diff plugins/agent-hub/hooks/env_approve.py", "grep -n batch hooks/env_approve.py | head",
                     "python3 -B -I -m unittest discover -s tests/hooks -p 'test_env_approve.py'",
